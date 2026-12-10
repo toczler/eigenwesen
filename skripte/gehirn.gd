@@ -39,7 +39,7 @@ func von_genom(g: RefCounted, rng: RandomNumberGenerator) -> void:
 func bewertung(triebe: PackedFloat32Array, k: int, a: int) -> float:
 	var s := 0.0
 	for t in C.TRIEBE:
-		s += triebe[t] * w[idx(t, k, a)]
+		s += triebe[t] * C.TRIEB_DRANG[t] * w[idx(t, k, a)]
 	return s
 
 

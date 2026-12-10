@@ -8,6 +8,7 @@ const rechts := 2280.0
 const BAUM_X := 520.0
 const TEICH_A := 1880.0
 const TEICH_B := 2100.0
+const HOEHLE_X := 2225.0  # the Grummel's cave
 
 var zeit := 0.0
 
@@ -79,6 +80,39 @@ func _draw() -> void:
 	draw_colored_polygon(teich, Color("4aa3d9"))
 	draw_polyline(teich, C.UMRISS, 3.0)
 	draw_line(Vector2(TEICH_A + 30, boden_y(TEICH_A + 30) + 8), Vector2(TEICH_A + 80, boden_y(TEICH_A + 80) + 8), Color("bfe6fb"), 3.0)
+	# bridge over the pond
+	var brett := PackedVector2Array()
+	for i in 12:
+		var tx := lerpf(TEICH_A - 10, TEICH_B + 10, i / 11.0)
+		brett.append(Vector2(tx, boden_y(tx) + 1))
+	for i in range(brett.size() - 1, -1, -1):
+		brett.append(brett[i] + Vector2(0, 9))
+	draw_colored_polygon(brett, Color("b07c4a"))
+	brett.append(brett[0])
+	draw_polyline(brett, C.UMRISS, 3.0)
+	for i in range(1, 22):
+		var tx := lerpf(TEICH_A - 10, TEICH_B + 10, i / 22.0)
+		draw_line(Vector2(tx, boden_y(tx) + 1), Vector2(tx, boden_y(tx) + 10), Color("80552e"), 2.0)
+	for tx in [TEICH_A + 20, (TEICH_A + TEICH_B) / 2.0, TEICH_B - 20]:
+		draw_line(Vector2(tx, boden_y(tx) + 9), Vector2(tx, boden_y(tx) + 30), C.UMRISS, 5.0)
+		draw_line(Vector2(tx, boden_y(tx) + 9), Vector2(tx, boden_y(tx) + 30), Color("80552e"), 3.0)
+	# the cave of the Grummel
+	var h := Vector2(HOEHLE_X, boden_y(HOEHLE_X) + 4)
+	var huegel := PackedVector2Array()
+	for i in 17:
+		var a := PI + PI * i / 16.0
+		huegel.append(h + Vector2(cos(a) * 70.0, sin(a) * 62.0))
+	draw_colored_polygon(huegel, Color("8a8478"))
+	huegel.append(huegel[0])
+	draw_polyline(huegel, C.UMRISS, 4.0)
+	var loch := PackedVector2Array()
+	for i in 13:
+		var a := PI + PI * i / 12.0
+		loch.append(h + Vector2(cos(a) * 30.0, sin(a) * 38.0))
+	draw_colored_polygon(loch, Color("2b2530"))
+	draw_polyline(loch, C.UMRISS, 3.0)
+	for p in [Vector2(-50, -20), Vector2(42, -34), Vector2(-28, -50)]:
+		draw_circle(h + p, 5.0, Color("9f998c"))
 	# tree
 	var b := Vector2(BAUM_X, boden_y(BAUM_X))
 	var stamm := PackedVector2Array([b + Vector2(-16, 4), b + Vector2(16, 4), b + Vector2(10, -150), b + Vector2(-10, -150)])

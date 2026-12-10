@@ -11,6 +11,9 @@ const TEMPO := 70.0
 const KIND_AB := 600.0
 const ERWACHSEN_AB := 1800.0  # game seconds until fully grown
 const TRAGZEIT := 90.0  # pregnancy until the egg is laid
+const KRANK_DAUER := 300.0
+const IMMUN_DAUER := 600.0
+const WORT_SICHER := 0.3  # a word counts as known from this strength on
 
 var spiel: Node  # main.gd: welt, objekte, alle_wesen, hand_pos, hand_aktiv(), entfernen(o), ei_legen(...)
 var gehirn := Gehirn.new()
@@ -29,6 +32,17 @@ var tot := false
 var tot_seit := 0.0
 var ursache := ""
 var schwanger := -1.0  # < 0: not pregnant, else time since conception
+var krank := 0.0  # remaining time of the sniffles (0 = healthy)
+var immun := 0.0  # remaining immunity after an illness
+var niesen := 0.0
+# language: word -> [concept, strength]; concepts are categories (nouns) or actions (verbs)
+var nomen := {}
+var verben := {}
+var gehorsam := 0.3  # how much a command counts; grows when obeying pays off
+var befehl := {}  # {"k": category or -1, "a": action or -1, "zeit": remaining}
+var befolgt := false  # the current action follows a command
+var sprechblase := ""
+var sprech_zeit := 0.0
 var vater_genom: RefCounted = null
 var vater_id := -1
 
@@ -133,6 +147,29 @@ func _chemie(dt: float) -> void:
 	triebe[C.SCHMERZ] -= dt * 0.02
 	triebe[C.EINSAM] += dt * 0.0025
 	triebe[C.LIEBE] += dt * (0.004 if fruchtbar() and schwanger < 0.0 else -0.01)
+	sprech_zeit = maxf(0.0, sprech_zeit - dt)
+	if not befehl.is_empty():
+		befehl["zeit"] -= dt
+		if befehl["zeit"] <= 0.0:
+			befehl = {}
+	immun = maxf(0.0, immun - dt)
+	if krank > 0.0:
+		krank -= dt
+		triebe[C.MUEDE] += dt * 0.004
+		if triebe[C.SCHMERZ] < 0.5:
+			triebe[C.SCHMERZ] += dt * 0.03  # aches, but not dangerously
+		niesen += dt
+		if niesen > 8.0:
+			niesen = rng.randf_range(0.0, 3.0)
+			_effekt("hatschi")
+			for w in spiel.alle_wesen:
+				if w != self and not w.tot and absf(w.position.x - position.x) < 90.0 and rng.randf() < 0.5:
+					w.anstecken()
+		if krank <= 0.0:
+			krank = 0.0
+			immun = IMMUN_DAUER
+	elif immun <= 0.0 and rng.randf() < dt / 4000.0:
+		anstecken()  # rarely catches something by itself
 	for t in C.TRIEBE:
 		triebe[t] = clampf(triebe[t], 0.0, 1.0)
 	# health: starving, strong pain and old age wear it down, otherwise it recovers
@@ -144,6 +181,10 @@ func _chemie(dt: float) -> void:
 	if triebe[C.SCHMERZ] >= 0.8:
 		schaden += 0.006
 		grund = "Schmerz"
+	if krank > 0.0:
+		schaden += 0.0015
+		if grund == "":
+			grund = "Krankheit"
 	if alter > genom.gene["lebensdauer"]:
 		schaden += 0.003
 		grund = "Alter"
@@ -169,6 +210,9 @@ func _kandidaten() -> Array:
 	for w in spiel.alle_wesen:
 		if w != self and not w.tot and absf(w.position.x - position.x) < SICHT:
 			liste.append([w, C.K_WESEN])
+	for g in spiel.grummel:
+		if not g.flieht and absf(g.position.x - position.x) < SICHT:
+			liste.append([g, C.K_GRUMMEL])
 	return liste
 
 
@@ -187,6 +231,7 @@ func _entscheiden() -> void:
 			weg = absf(kand[0].position.x - position.x) / SICHT * 0.08
 		for a in aktionen:
 			var s: float = gehirn.bewertung(triebe, k, a) + rng.randf() * gehirn.neugier - weg
+			s += _befehl_bonus(k, a)
 			if s > beste:
 				beste = s
 				wahl = [kand[0], k, a]
@@ -195,6 +240,11 @@ func _entscheiden() -> void:
 	ziel = wahl[0]
 	ziel_kat = wahl[1]
 	aktion = wahl[2]
+	befolgt = _befehl_bonus(ziel_kat, aktion) > 0.0
+	if befolgt:
+		befehl = {}
+	if befolgt or rng.randf() < 0.35:
+		_sprechen()
 	aktion_zeit = 0.0
 	gesamt_zeit = 0.0
 	am_ziel = ziel_kat == C.K_NICHTS
@@ -214,7 +264,7 @@ func _grund() -> int:
 	var m := 0
 	var beste := -INF
 	for t in C.TRIEBE:
-		var v: float = triebe[t] * gehirn.gewicht(t, ziel_kat, aktion)
+		var v: float = triebe[t] * C.TRIEB_DRANG[t] * gehirn.gewicht(t, ziel_kat, aktion)
 		if v > beste:
 			beste = v
 			m = t
@@ -285,6 +335,16 @@ func _ausfuehren(dt: float) -> void:
 					triebe[C.SCHMERZ] += 0.55
 					_effekt("bah")
 					spiel.entfernen(ziel)
+				C.K_KRAUT:
+					triebe[C.HUNGER] -= 0.05
+					if krank > 0.0:
+						krank = 0.0
+						immun = IMMUN_DAUER
+						triebe[C.SCHMERZ] -= 0.4
+						_effekt("herz")
+					spiel.entfernen(ziel)
+				C.K_GRUMMEL:
+					geschlagen(ziel)
 				_:
 					_effekt("?")
 			_beenden()
@@ -312,7 +372,11 @@ func _ausfuehren(dt: float) -> void:
 					ziel.triebe[C.EINSAM] = maxf(0.0, ziel.triebe[C.EINSAM] - dt * 0.02)
 					schritt += dt * 6.0
 					am_ziel = absf(ziel.position.x - position.x) < 50.0
-				C.K_FRUCHT, C.K_PILZ:
+				C.K_GRUMMEL:
+					geschlagen(ziel)
+					_beenden()
+					return
+				C.K_FRUCHT, C.K_PILZ, C.K_KRAUT:
 					triebe[C.LANGEWEILE] -= dt * 0.02
 					if absf(ziel.geschw.x) < 10.0:
 						ziel.geschw = Vector2(blick * 60.0, -80.0)
@@ -337,6 +401,10 @@ func _ausfuehren(dt: float) -> void:
 					angekommen = true
 					aktion_zeit = 0.0
 				return
+			if ziel_kat == C.K_GRUMMEL:
+				geschlagen(ziel)
+				_beenden()
+				return
 			if ziel_kat == C.K_WESEN:
 				triebe[C.EINSAM] -= dt * 0.06
 				ziel.triebe[C.EINSAM] = maxf(0.0, ziel.triebe[C.EINSAM] - dt * 0.03)
@@ -353,7 +421,9 @@ func _ausfuehren(dt: float) -> void:
 
 
 func _weg(o) -> bool:
-	if o is Node2D and o.get("tot") != null:
+	if o.get("flieht") != null:
+		return o.flieht
+	if o.get("tot") != null:
 		return o.tot
 	return o.getragen
 
@@ -379,10 +449,126 @@ func _beenden() -> void:
 	if aktion < 0:
 		return
 	var belohnung: float = gehirn.lernen(triebe_vorher, triebe, ziel_kat, aktion, extern, AUFWAND)
+	if befolgt:
+		# obeying pays off (or not): next time a command counts more (or less)
+		gehorsam = clampf(gehorsam + 0.3 * belohnung, 0.05, 1.0)
+		befolgt = false
 	letzte_belohnung = belohnung
 	freude = clampf(freude + belohnung * 2.0, -1.0, 1.0)
 	aktion = -1
 	ziel = null
+
+
+# ---------------------------------------------------------------- illness, the Grummel
+
+func anstecken() -> void:
+	if tot or krank > 0.0 or immun > 0.0:
+		return
+	krank = KRANK_DAUER
+	niesen = 0.0
+
+
+## Hit by a Grummel (it attacked, or the creature bothered it).
+func geschlagen(g) -> void:
+	triebe[C.SCHMERZ] = minf(1.0, triebe[C.SCHMERZ] + 0.25)
+	freude = -1.0
+	_effekt("au")
+	if g != null:
+		g.wut = 1.0
+	if rng.randf() < 0.35:
+		anstecken()
+
+
+# ---------------------------------------------------------------- language
+
+## Learn that `wort` means `konzept` (strength grows; a word used for something else weakens first).
+static func _lernen_wort(liste: Dictionary, wort: String, konzept: int, menge: float) -> void:
+	if liste.has(wort) and liste[wort][0] == konzept:
+		liste[wort][1] = minf(1.0, liste[wort][1] + menge)
+	elif liste.has(wort):
+		liste[wort][1] -= menge
+		if liste[wort][1] <= 0.0:
+			liste[wort] = [konzept, menge]
+	else:
+		liste[wort] = [konzept, menge]
+
+
+func lernen_nomen(wort: String, k: int, menge := 0.35) -> void:
+	_lernen_wort(nomen, wort, k, menge)
+
+
+func lernen_verb(wort: String, a: int, menge := 0.35) -> void:
+	_lernen_wort(verben, wort, a, menge)
+
+
+static func _wort_fuer(liste: Dictionary, konzept: int) -> String:
+	var bestes := ""
+	var staerke := WORT_SICHER
+	for wort in liste:
+		if liste[wort][0] == konzept and liste[wort][1] >= staerke:
+			bestes = wort
+			staerke = liste[wort][1]
+	return bestes
+
+
+func woerter() -> int:
+	var n := 0
+	for l in [nomen, verben]:
+		for wort in l:
+			if l[wort][1] >= WORT_SICHER:
+				n += 1
+	return n
+
+
+## A command from the player, e.g. "ball spielen". Returns false if no word was understood.
+func befehlen(text: String) -> bool:
+	var k := -1
+	var a := -1
+	for wort in text.to_lower().split(" ", false):
+		if nomen.has(wort) and nomen[wort][1] >= WORT_SICHER:
+			k = nomen[wort][0]
+		elif verben.has(wort) and verben[wort][1] >= WORT_SICHER:
+			a = verben[wort][0]
+	if k < 0 and a < 0:
+		_sagen("?")
+		return false
+	befehl = {"k": k, "a": a, "zeit": 20.0}
+	if aktion >= 0 and not angekommen:
+		_beenden()  # rethink now
+	return true
+
+
+func _befehl_bonus(k: int, a: int) -> float:
+	if befehl.is_empty():
+		return 0.0
+	if befehl["k"] >= 0 and befehl["k"] != k:
+		return 0.0
+	if befehl["a"] >= 0 and befehl["a"] != a:
+		return 0.0
+	return gehorsam * 1.2
+
+
+## Say what it is about to do, with the words it knows. Others nearby pick the words up.
+func _sprechen() -> void:
+	var n := _wort_fuer(nomen, ziel_kat) if ziel_kat != C.K_NICHTS else ""
+	var v := _wort_fuer(verben, aktion)
+	var satz := ("%s %s" % [n, v]).strip_edges()
+	if satz == "":
+		if lebensphase() == "Baby" and rng.randf() < 0.5:
+			_sagen(["ba", "mimi", "dada", "uu"][rng.randi() % 4])
+		return
+	_sagen(satz + "!")
+	for w in spiel.alle_wesen:
+		if w != self and not w.tot and absf(w.position.x - position.x) < 260.0:
+			if n != "":
+				w.lernen_nomen(n, ziel_kat, 0.08)
+			if v != "":
+				w.lernen_verb(v, aktion, 0.08)
+
+
+func _sagen(text: String) -> void:
+	sprechblase = text
+	sprech_zeit = 2.5
 
 
 # ---------------------------------------------------------------- player
@@ -420,19 +606,24 @@ func speichern() -> Dictionary:
 		"triebe": triebe, "gesundheit": gesundheit, "tot": tot, "tot_seit": tot_seit, "ursache": ursache,
 		"schwanger": schwanger, "vater_id": vater_id,
 		"vater_genom": vater_genom.speichern() if vater_genom else null,
-		"genom": genom.speichern(), "w": gehirn.w, "x": position.x, "seed": rng.seed, "state": rng.state}
+		"genom": genom.speichern(), "w": gehirn.w, "x": position.x, "seed": rng.seed, "state": rng.state,
+		"krank": krank, "immun": immun, "nomen": nomen, "verben": verben, "gehorsam": gehorsam, "kategorien": C.KATEGORIEN}
 
 
 func laden(d: Dictionary) -> void:
-	genom = Genom.aus(d["genom"])
+	var alte_kat: int = d.get("kategorien", 7)  # v0.2 had 7 categories
+	genom = Genom.aus(d["genom"], alte_kat)
 	gehirn.lernrate = genom.gene["lernrate"]
 	gehirn.neugier = genom.gene["neugier"]
-	gehirn.w = d["w"]
+	gehirn.w = C.umbauen(d["w"], alte_kat)
+	for n in ["krank", "immun", "nomen", "verben", "gehorsam"]:
+		if d.has(n):
+			set(n, d[n])
 	farbe = genom.farbe()
 	for n in ["id", "eltern", "generation", "alter", "triebe", "gesundheit", "tot", "tot_seit", "ursache", "schwanger", "vater_id"]:
 		set(n, d[n])
 	name_text = d["name"]
-	vater_genom = Genom.aus(d["vater_genom"]) if d["vater_genom"] != null else null
+	vater_genom = Genom.aus(d["vater_genom"], alte_kat) if d["vater_genom"] != null else null
 	position.x = d["x"]
 	rng.seed = d["seed"]
 	rng.state = d["state"]
@@ -600,6 +791,9 @@ func _draw() -> void:
 	if traurig and not tot and not schlaeft:
 		draw_line(Vector2(12, -48), Vector2(20, -46), C.UMRISS, 2.5)
 		draw_line(Vector2(-3, -47), Vector2(4, -49), C.UMRISS, 2.5)
+	if krank > 0.0 and not tot:
+		draw_circle(Vector2(27, -31), 4.0, C.UMRISS)
+		draw_circle(Vector2(27, -31), 3.0, Color("e8505b"))
 	# cheeks
 	var rot := Color(1.0, 0.45, 0.55, 0.3 + 0.35 * maxf(freude, 0.0))
 	draw_colored_polygon(_ellipse(Vector2(25, -27), Vector2(4.5, 3), 12), rot)
@@ -624,6 +818,8 @@ func _draw() -> void:
 		draw_arc(mund + Vector2(-2.2, -1), 2.3, 0.2, PI - 0.2, 6, C.UMRISS, 2.0)
 		draw_arc(mund + Vector2(2.2, -1), 2.3, 0.2, PI - 0.2, 6, C.UMRISS, 2.0)
 	draw_set_transform(Vector2.ZERO)
+	if sprech_zeit > 0.0 and not tot:
+		_blase(Vector2(0, -92 * s - 26), sprechblase)
 	if schlaeft:
 		var z := fmod(alter, 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(20, -76 * s - z * 12), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 1.0 - z / 2.0))
@@ -637,6 +833,18 @@ func _draw() -> void:
 				_stern(p, Color(1, 0.85, 0.2, a))
 			_:
 				draw_string(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(C.UMRISS, a))
+
+
+func _blase(p: Vector2, text: String) -> void:
+	var font := ThemeDB.fallback_font
+	var b := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0
+	var r := Rect2(p - Vector2(b / 2.0, 14), Vector2(b, 24))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 9), p + Vector2(5, 9), p + Vector2(0, 17)]), Color.WHITE)
+	draw_rect(r, Color.WHITE)
+	draw_rect(r, C.UMRISS, false, 2.0)
+	draw_line(p + Vector2(-5, 10), p + Vector2(0, 17), C.UMRISS, 2.0)
+	draw_line(p + Vector2(5, 10), p + Vector2(0, 17), C.UMRISS, 2.0)
+	draw_string(font, r.position + Vector2(8, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C.UMRISS)
 
 
 func _herz(p: Vector2, f: Color) -> void:

@@ -61,7 +61,7 @@ func _draw() -> void:
 	var unten := size.y - 14.0
 	_text(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d") % [spiel.lebende(), eier, gen], 16,
 		Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Tab: nächstes Wesen · A/D: Kamera · Leertaste: Pause · B: Gehirn · T: Stammbaum"),
+	_text(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · T: Stammbaum"),
 		14, Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if meldung_zeit > 0.0:
 		_text(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -73,7 +73,7 @@ func _draw() -> void:
 			_text(Vector2(0, 200), tr("Alle Wesen sind gestorben – lege ein neues Ei."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	# --- status panel
-	_box(Rect2(12, 12, 330, 306))
+	_box(Rect2(12, 12, 330, 326))
 	draw_circle(Vector2(36, 38), 12.0, TEXT)
 	draw_circle(Vector2(36, 38), 9.5, w.farbe)
 	_text(Vector2(56, 44), w.name_text, 22)
@@ -89,10 +89,15 @@ func _draw() -> void:
 	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("3fa35a") if w.gesundheit > 0.4 else Color("d64c4c"))
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, Color("6b5f74"))
+	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, Color("6b5f74"))
+	var zeile := ""
+	if w.krank > 0.0:
+		zeile = tr("Erkältet (noch %d min)") % ceili(w.krank / 60.0)
 	if w.schwanger >= 0.0:
-		_text(Vector2(24, gy + 60), tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0), 13, Color("c0567f"))
-	_text(Vector2(24, gy + 82), w.gedanke, 15, TEXT, 306)
-	_text(Vector2(24, gy + 102), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, Color("6b5f74"))
+		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
+	_text(Vector2(24, gy + 78), zeile, 13, Color("c0567f"))
+	_text(Vector2(24, gy + 102), w.gedanke, 15, TEXT, 306)
+	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, Color("6b5f74"))
 	if gehirn_sichtbar:
 		_gehirn(w)
 
@@ -104,7 +109,7 @@ func _farbe_wert(v: float) -> Color:
 
 func _gehirn(w) -> void:
 	var x0 := size.x - 560.0
-	var r := Rect2(x0, 12, 548, 462)
+	var r := Rect2(x0, 12, 548, 478)
 	_box(r)
 	_text(Vector2(x0 + 16, 38), tr("Gehirn – was würde es jetzt tun?"), 18)
 	var zelle := 58.0
@@ -112,18 +117,19 @@ func _gehirn(w) -> void:
 	var oy := 70.0
 	for a in C.AKTIONEN:
 		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), 10, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
+	var zh := 26.0
 	for k in C.KATEGORIEN:
-		_text(Vector2(x0 + 16, oy + k * zelle * 0.6 + 18), tr(C.KAT_NAMEN[k]), 14)
+		_text(Vector2(x0 + 16, oy + k * zh + 18), tr(C.KAT_NAMEN[k]), 13)
 		for a in C.AKTIONEN:
 			var v: float = w.gehirn.bewertung(w.triebe, k, a)
-			var zr := Rect2(ox + a * zelle + 2, oy + k * zelle * 0.6 + 2, zelle - 4, zelle * 0.6 - 4)
+			var zr := Rect2(ox + a * zelle + 2, oy + k * zh + 2, zelle - 4, zh - 4)
 			draw_rect(zr, _farbe_wert(v))
 			if w.aktion == a and w.ziel_kat == k:
 				draw_rect(zr.grow(2), TEXT, false, 3.0)
 	# per-drive weight grids
-	var my := oy + C.KATEGORIEN * zelle * 0.6 + 34.0
+	var my := oy + C.KATEGORIEN * zh + 34.0
 	_text(Vector2(x0 + 16, my - 10), tr("Gewichte je Trieb (Zeile = Gegenstand, Spalte = Handlung)"), 13)
-	var mz := 11.0
+	var mz := 10.0
 	for t in C.TRIEBE:
 		var mx := x0 + 18.0 + t * 88.0
 		_text(Vector2(mx, my + 12), tr(C.TRIEB_NAMEN[t]), 12, C.TRIEB_FARBEN[t].darkened(0.3))

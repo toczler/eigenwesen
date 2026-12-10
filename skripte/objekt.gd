@@ -21,6 +21,8 @@ func radius() -> float:
 			return 11.0
 		C.K_EI:
 			return 13.0
+		C.K_KRAUT:
+			return 12.0
 	return 10.0
 
 
@@ -55,6 +57,23 @@ func sim(dt: float) -> void:
 
 func _draw() -> void:
 	match kat:
+		C.K_KRAUT:
+			# healing herb: three leaves and a blue flower
+			draw_line(Vector2(0, 12), Vector2(0, -8), C.UMRISS, 4.0)
+			draw_line(Vector2(0, 12), Vector2(0, -8), Color("4f9a34"), 2.0)
+			for b in [[Vector2(-7, 4), -0.7], [Vector2(7, 2), 0.7], [Vector2(-5, -4), -0.4]]:
+				var blatt := PackedVector2Array()
+				for i in 12:
+					var a := TAU * i / 12.0
+					blatt.append(b[0] + Vector2(cos(a) * 7.0, sin(a) * 3.5).rotated(b[1]))
+				draw_colored_polygon(blatt, Color("6fcf5a"))
+				blatt.append(blatt[0])
+				draw_polyline(blatt, C.UMRISS, 2.0)
+			for i in 5:
+				draw_circle(Vector2(0, -11) + Vector2(0, -4).rotated(TAU * i / 5.0), 3.6, C.UMRISS)
+			for i in 5:
+				draw_circle(Vector2(0, -11) + Vector2(0, -4).rotated(TAU * i / 5.0), 2.6, Color("6fa8ff"))
+			draw_circle(Vector2(0, -11), 2.2, Color("fff4c2"))
 		C.K_EI:
 			var brut: float = daten.get("brut", 0.0) / 120.0
 			var wackeln := sin(phase * 14.0) * 0.12 * brut if brut > 0.6 else 0.0

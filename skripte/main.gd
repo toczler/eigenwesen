@@ -7,6 +7,9 @@ extends Node2D
 ##   --gehirn                 open the brain view
 ##   --keinspeichern          do not load or save the save file
 ##   --sprache=en|de
+##   --grummel                a Grummel appears at once (screenshots)
+##   --woerter                all creatures know the basic words (screenshots)
+##   --kamera=<x>             camera stays at this x position
 
 const C = preload("res://skripte/konst.gd")
 const Welt = preload("res://skripte/welt.gd")
@@ -15,6 +18,7 @@ const Objekt = preload("res://skripte/objekt.gd")
 const Hud = preload("res://skripte/hud.gd")
 const Sprache = preload("res://skripte/sprache.gd")
 const Genom = preload("res://skripte/genom.gd")
+const Grummel = preload("res://skripte/grummel.gd")
 
 const SPEICHER := "user://spielstand.dat"
 const AUTOSAVE := 300.0
@@ -46,6 +50,11 @@ var seit_autosave := 0.0
 var speichern_an := true
 var frucht_timer := 0.0
 var pilz_timer := 0.0
+var kraut_timer := 0.0
+var grummel: Array = []
+var grummel_timer := 0.0
+var grummel_naechster := 900.0  # game seconds until the next Grummel comes out
+var eingabe: LineEdit
 var knopf_tempo: Button
 
 
@@ -76,7 +85,21 @@ func _ready() -> void:
 		var n := int(float(args["vorlauf"]) / SCHRITT)
 		for i in n:
 			_sim(SCHRITT)
+	if args.has("grummel"):
+		var g := _neuer_grummel()
+		g.position.x = auswahl.position.x + 160.0 if auswahl else 1200.0
+		if auswahl:
+			auswahl.anstecken()
+	if args.has("woerter"):
+		for w in alle_wesen:
+			for k in range(1, C.KATEGORIEN):
+				w.lernen_nomen(tr(C.KAT_NAMEN[k]).to_lower(), k, 0.8)
+			for a in C.AKTIONEN:
+				w.lernen_verb(tr(C.AKT_NAMEN[a]).to_lower(), a, 0.8)
 	kamera.position = Vector2(auswahl.position.x if auswahl else 1000.0, 380)
+	if args.has("kamera"):
+		folgen = false
+		kamera.position.x = float(args["kamera"])
 	kamera.reset_smoothing()
 	if args.has("shot"):
 		_foto(args["shot"], float(args.get("sek", "2")))
@@ -106,6 +129,10 @@ func _neue_welt(saat: int) -> void:
 	for w in alle_wesen:
 		w.queue_free()
 	alle_wesen.clear()
+	for g in grummel:
+		g.queue_free()
+	grummel.clear()
+	grummel_timer = 0.0
 	auswahl = null
 	stammbaum.clear()
 	naechste_id = 1
@@ -178,6 +205,60 @@ func ei_legen(mutter: Node2D) -> void:
 		"generation": maxi(mutter.generation, _eintrag(mutter.vater_id).get("generation", 1)) + 1, "brut": 0.0}
 	mutter.vater_genom = null
 	hud.zeige(tr("%s hat ein Ei gelegt") % mutter.name_text)
+
+
+func _neuer_grummel() -> Node2D:
+	var g := Grummel.new()
+	g.spiel = self
+	g.rng.seed = rng.randi()
+	g.position = Vector2(welt.HOEHLE_X, welt.boden_y(welt.HOEHLE_X))
+	add_child(g)
+	grummel.append(g)
+	hud.zeige(tr("Ein Grummel kommt aus seiner Höhle!"))
+	return g
+
+
+## The player says something (text box). Pointing at a thing teaches its name to the creatures nearby;
+## otherwise words the selected creature knows are a command, unknown words name what it is doing.
+func sagen(text: String) -> void:
+	text = text.strip_edges().to_lower()
+	if text == "" or auswahl == null:
+		return
+	var woerter := text.split(" ", false)
+	var kat := _gezeigt()
+	if kat >= 0 and woerter.size() == 1:
+		var p := hand_pos
+		for w in alle_wesen:
+			if not w.tot and absf(w.position.x - p.x) < 400.0 and not (w.aktion == C.A_RUHEN and w.am_ziel):
+				w.lernen_nomen(woerter[0], kat)
+		hud.zeige("„%s“ = %s" % [woerter[0], tr(C.KAT_NAMEN[kat])])
+		return
+	var bekannt := false
+	for wort in woerter:
+		for l in [auswahl.nomen, auswahl.verben]:
+			if l.has(wort) and l[wort][1] >= auswahl.WORT_SICHER:
+				bekannt = true
+	if bekannt or woerter.size() > 1:
+		auswahl.befehlen(text)
+	elif auswahl.aktion >= 0:
+		auswahl.lernen_verb(woerter[0], auswahl.aktion)
+		hud.zeige("„%s“ = %s" % [woerter[0], tr(C.AKT_NAMEN[auswahl.aktion])])
+
+
+## Category of the thing the hand points at (-1 = nothing).
+func _gezeigt() -> int:
+	if not hand_aktiv():
+		return -1
+	for o in objekte:
+		if o.kat != C.K_EI and o.position.distance_to(hand_pos) < o.radius() + 30.0:
+			return o.kat
+	for g in grummel:
+		if g.treffer(hand_pos):
+			return C.K_GRUMMEL
+	for w in alle_wesen:
+		if not w.tot and w.treffer(hand_pos) and w != auswahl:
+			return C.K_WESEN
+	return -1
 
 
 func gestorben(w: Node2D) -> void:
@@ -259,6 +340,22 @@ func _sim(dt: float) -> void:
 	if pilz_timer > 60.0 and _zaehle(C.K_PILZ) < 3:
 		pilz_timer = 0.0
 		_objekt(C.K_PILZ, Vector2(rng.randf_range(1350, 1850), 0))
+	# healing herbs grow by the pond
+	kraut_timer += dt
+	if kraut_timer > 120.0 and _zaehle(C.K_KRAUT) < 2:
+		kraut_timer = 0.0
+		_objekt(C.K_KRAUT, Vector2(rng.randf_range(1700, 1860), 0))
+	# now and then a Grummel comes out of its cave
+	grummel_timer += dt
+	if grummel.is_empty() and grummel_timer > grummel_naechster and lebende() >= 2:
+		grummel_timer = 0.0
+		grummel_naechster = rng.randf_range(1200.0, 2400.0)
+		_neuer_grummel()
+	for g in grummel.duplicate():
+		g.sim(dt)
+		if g.weg:
+			grummel.erase(g)
+			g.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -269,12 +366,14 @@ func _process(delta: float) -> void:
 			_sim(SCHRITT)
 			rest -= SCHRITT
 			n += 1
-	# camera
-	var dx := Input.get_axis("ui_left", "ui_right")
-	if Input.is_key_pressed(KEY_A):
-		dx -= 1.0
-	if Input.is_key_pressed(KEY_D):
-		dx += 1.0
+	# camera (not while typing)
+	var dx := 0.0
+	if not eingabe.has_focus():
+		dx = Input.get_axis("ui_left", "ui_right")
+		if Input.is_key_pressed(KEY_A):
+			dx -= 1.0
+		if Input.is_key_pressed(KEY_D):
+			dx += 1.0
 	if dx != 0.0:
 		folgen = false
 		kamera.position.x += dx * 700.0 * delta
@@ -297,9 +396,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		hand_pos = neu
 		hand_zuletzt = zeit
 	elif e is InputEventMouseButton:
+		eingabe.release_focus()
 		hand_pos = get_global_mouse_position()
 		hand_zuletzt = zeit
 		var w := _wesen_bei(hand_pos)
+		if e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
+			for g in grummel:
+				if g.treffer(hand_pos):
+					g.klapsen()
+					if g.flieht:
+						hud.zeige(tr("Der Grummel läuft weg!"))
+					return
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			if w:
 				auswahl = w
@@ -321,6 +428,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.keycode:
 			KEY_SPACE:
 				_pause()
+			KEY_ENTER, KEY_KP_ENTER:
+				eingabe.grab_focus()
 			KEY_B:
 				hud.gehirn_sichtbar = not hud.gehirn_sichtbar
 			KEY_T:
@@ -365,7 +474,7 @@ func _oberflaeche() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ebene.add_child(hud)
 	var leiste := HBoxContainer.new()
-	leiste.position = Vector2(12, 328)
+	leiste.position = Vector2(12, 348)
 	leiste.add_theme_constant_override("separation", 6)
 	ebene.add_child(leiste)
 	knopf_tempo = _knopf(leiste, "1×", _tempo_wechsel)
@@ -374,6 +483,21 @@ func _oberflaeche() -> void:
 	_knopf(leiste, tr("Stammbaum"), func(): hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar)
 	_knopf(leiste, tr("Neues Ei"), neues_ei)
 	_knopf(leiste, tr("Neu"), _neu_beginnen)
+	eingabe = LineEdit.new()
+	eingabe.placeholder_text = tr("Sprich mit deinem Wesen … (Enter)")
+	eingabe.anchor_left = 0.5
+	eingabe.anchor_right = 0.5
+	eingabe.anchor_top = 1.0
+	eingabe.anchor_bottom = 1.0
+	eingabe.offset_left = -220
+	eingabe.offset_right = 220
+	eingabe.offset_top = -98
+	eingabe.offset_bottom = -66
+	eingabe.text_submitted.connect(func(t):
+		sagen(t)
+		eingabe.clear()
+		eingabe.release_focus())
+	ebene.add_child(eingabe)
 
 
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
@@ -416,7 +540,8 @@ func _speichern() -> void:
 	seit_autosave = 0.0
 	if not speichern_an or alle_wesen.is_empty() and objekte.is_empty():
 		return
-	var d := {"version": 2, "zeit": zeit, "naechste_id": naechste_id, "stammbaum": stammbaum,
+	var d := {"version": 3, "grummel": grummel.map(func(g): return g.speichern()),
+		"timer": [frucht_timer, pilz_timer, kraut_timer, grummel_timer, grummel_naechster], "zeit": zeit, "naechste_id": naechste_id, "stammbaum": stammbaum,
 		"auswahl": auswahl.id if auswahl else -1, "wesen": [], "objekte": [], "sprache": TranslationServer.get_locale()}
 	for w in alle_wesen:
 		d["wesen"].append(w.speichern())
@@ -440,8 +565,9 @@ func _laden() -> bool:
 		return false
 	var d = f.get_var()
 	f.close()
-	if typeof(d) != TYPE_DICTIONARY or d.get("version", 0) != 2:
-		return false  # older saves (v0.1) are not compatible
+	if typeof(d) != TYPE_DICTIONARY or not d.get("version", 0) in [2, 3]:
+		return false  # saves from v0.1 are not compatible
+	var alte_kat: int = 7 if d["version"] == 2 else C.KATEGORIEN
 	_neue_welt(0)
 	for o in objekte:
 		o.queue_free()
@@ -466,7 +592,17 @@ func _laden() -> bool:
 		var o := _objekt(od[0], Vector2(od[1], od[2]))
 		if od[0] == C.K_EI:
 			o.daten = od[3].duplicate()
-			o.daten["genom"] = Genom.aus(od[3]["genom"])
+			o.daten["genom"] = Genom.aus(od[3]["genom"], alte_kat)
+	for gd in d.get("grummel", []):
+		var g := _neuer_grummel()
+		g.laden(gd)
+		g.position.y = welt.boden_y(g.position.x)
+	if d.has("timer"):
+		frucht_timer = d["timer"][0]
+		pilz_timer = d["timer"][1]
+		kraut_timer = d["timer"][2]
+		grummel_timer = d["timer"][3]
+		grummel_naechster = d["timer"][4]
 	if not _args().has("sprache"):
 		TranslationServer.set_locale(d.get("sprache", "de"))
 	return true

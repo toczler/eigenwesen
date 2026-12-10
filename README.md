@@ -14,7 +14,7 @@ slapping and handing them things.
 - **Body:** six drives rise over time. Eating, resting, playing, cuddling and being petted lower them.
   Starving, strong pain and old age wear down health; at zero the creature dies. A fully exhausted creature falls asleep.
 - **Brain:** a single-layer network. Its inputs are the drives together with the kind of object the creature looks at
-  (nothing, fruit, mushroom, ball, nest, your hand, another creature). Its outputs are seven actions
+  (nothing, fruit, mushroom, ball, nest, your hand, another creature, herb, Grummel). Its outputs are seven actions
   (wait, wander, eat, play, rest, go away, cuddle). The creature picks the best object/action pair, with a little random curiosity.
 - **Learning:** when an action ends, each drive's weight learns from how much that drive went down. Harm (a drive going up),
   your petting (+) or slapping (−) and a small effort cost are shared among the drives that were active.
@@ -23,6 +23,15 @@ slapping and handing them things.
   instincts (the brain's starting weights). Two adults of different sex who cuddle may conceive an egg. The child gets
   each gene from one parent (with crossing over) and a few mutations. Eggs hatch after two game minutes.
 - **Life:** baby → child → adult (fertile) → old. Up to 8 young and adult creatures plus eggs; old ones do not count.
+- **Language:** type a word into the text box (Enter) while pointing at something, and the creatures nearby learn its name.
+  A new word typed while the selected creature does something names that action. Words it knows make a command,
+  e.g. "ball play". Whether it obeys depends on its obedience, which grows when obeying paid off (pet it!).
+  Creatures say what they are about to do in speech bubbles, and others nearby pick up the words.
+- **Illness:** a contagious cold (sneezing, tiredness, aches, slowly lowers health). A healing herb grows by the pond;
+  eating it cures the cold and gives immunity for a while. You can also carry the herb to a sick creature.
+- **The Grummel:** now and then a grumpy rival comes out of its cave. It steals fruit, hits creatures and passes on the cold.
+  Slap it three times (right click) and it runs back into its cave.
+- **Urgency:** hunger and pain count more than boredom or loneliness when a creature decides.
 - **Brain view (B)** shows what the selected creature would do right now (green = likes it, red = avoids it) and the weights per drive.
   **Family tree (T)** shows the last five generations with causes of death.
 
@@ -30,7 +39,9 @@ slapping and handing them things.
 | Input | Action |
 |---|---|
 | Left click on a creature | select it and pet it (reward) |
-| Right click on the creature | slap (punishment) |
+| Right click on a creature | slap (punishment) |
+| Right click on the Grummel | slap it (three times: it runs away) |
+| Enter | talk: type a word or command, Enter again to say it |
 | Left drag on an object or egg | carry and throw |
 | Tab | next creature |
 | T | family tree |
@@ -50,6 +61,7 @@ Tests (headless):
 godot --headless --path . -s tests/lernen_test.gd -- --keinspeichern        # learning, 5 islands x 1 game hour
 godot --headless --path . -s tests/bevoelkerung_test.gd -- --keinspeichern  # breeding, 3 islands x 8 game hours
 godot --headless --path . -s tests/genom_test.gd -- --keinspeichern         # inheritance, save/load
+godot --headless --path . -s tests/sprache_test.gd -- --keinspeichern       # words, commands, cold, herb, Grummel
 ```
 
 ## Notes
@@ -57,8 +69,7 @@ godot --headless --path . -s tests/genom_test.gd -- --keinspeichern         # in
 - All graphics are drawn in code (`_draw`). There are no external assets.
 
 ## Roadmap
-- v0.3: words and commands, illnesses, a rival species, more areas
-- v0.4: ecosystem (plants, small animals), genome and chemistry viewers
+- v0.4: more areas, ecosystem (plants, small animals), genome and chemistry viewers
 
 ## License
 MIT, see [LICENSE](LICENSE).

@@ -51,6 +51,8 @@ static func zufall(rng: RandomNumberGenerator) -> RefCounted:
 	g.instinkte[idx(C.EINSAM, C.K_HAND, C.A_SPIELEN)] += 0.1
 	g.instinkte[idx(C.EINSAM, C.K_WESEN, C.A_SPIELEN)] += rng.randf_range(0.1, 0.2)
 	g.instinkte[idx(C.LIEBE, C.K_WESEN, C.A_KUSCHELN)] += rng.randf_range(0.2, 0.35)
+	g.instinkte[idx(C.SCHMERZ, C.K_GRUMMEL, C.A_WEG)] += rng.randf_range(0.1, 0.2)
+	g.instinkte[idx(C.SCHMERZ, C.K_KRAUT, C.A_ESSEN)] += rng.randf_range(0.0, 0.1)
 	return g
 
 
@@ -96,8 +98,8 @@ func speichern() -> Dictionary:
 	return {"gene": gene, "instinkte": instinkte}
 
 
-static func aus(d: Dictionary) -> RefCounted:
+static func aus(d: Dictionary, alte_kat := C.KATEGORIEN) -> RefCounted:
 	var g = load("res://skripte/genom.gd").new()
 	g.gene = d["gene"]
-	g.instinkte = d["instinkte"]
+	g.instinkte = C.umbauen(d["instinkte"], alte_kat)
 	return g

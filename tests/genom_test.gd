@@ -39,6 +39,25 @@ func _lauf() -> void:
 		print("FAIL inheritance is one-sided")
 		fehler += 1
 
+	# weights from v0.2 (7 categories) keep their meaning after conversion
+	var alt := PackedFloat32Array()
+	alt.resize(C.TRIEBE * 7 * C.AKTIONEN)
+	for i in alt.size():
+		alt[i] = i
+	var neu := C.umbauen(alt, 7)
+	var umbau_ok := neu.size() == C.TRIEBE * C.KATEGORIEN * C.AKTIONEN
+	for t in C.TRIEBE:
+		for k in 7:
+			for a in C.AKTIONEN:
+				if neu[Genom.idx(t, k, a)] != alt[(t * 7 + k) * C.AKTIONEN + a]:
+					umbau_ok = false
+		for a in C.AKTIONEN:
+			if neu[Genom.idx(t, C.K_GRUMMEL, a)] != 0.0:
+				umbau_ok = false
+	print("conversion of v0.2 weights: %s" % ("ok" if umbau_ok else "FAIL"))
+	if not umbau_ok:
+		fehler += 1
+
 	# save and load a running world
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)

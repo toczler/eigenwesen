@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 – unreleased
+- Words: point at a thing and type its name; type a new word while a creature acts to name the action.
+  Commands from known words ("ball play"), obedience learned from the outcome. Speech bubbles; creatures pass words on.
+- Illness: a contagious cold; healing herb by the pond cures it and gives immunity.
+- The Grummel: a rival from the cave that steals fruit, hits creatures and spreads the cold; three slaps chase it away.
+- Drive urgency (hunger and pain first) – creatures no longer starve while fruit is plentiful.
+- Bridge over the pond, cave on the island, text box for talking.
+- Saves from 0.2 are converted (new brain categories start at zero).
+
 ## 0.2.0 – unreleased
 - Genome (colour, size, ears, lifespan, metabolism, learning rate, curiosity, sex, instincts), crossing over and mutation.
 - Several creatures: they see each other, play together and cuddle. Fertile adults conceive eggs, eggs hatch.
