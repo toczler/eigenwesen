@@ -19,6 +19,7 @@ const Hud = preload("res://skripte/hud.gd")
 const Sprache = preload("res://skripte/sprache.gd")
 const Genom = preload("res://skripte/genom.gd")
 const Grummel = preload("res://skripte/grummel.gd")
+const Kulisse = preload("res://skripte/kulisse.gd")
 
 const SPEICHER := "user://spielstand.dat"
 const AUTOSAVE := 300.0
@@ -74,6 +75,10 @@ func _ready() -> void:
 	kamera.limit_right = 2600
 	kamera.position_smoothing_enabled = true
 	add_child(kamera)
+	var kulisse := Kulisse.new()
+	kulisse.kamera = kamera
+	add_child(kulisse)
+	move_child(kulisse, 0)
 	_oberflaeche()
 	if not (speichern_an and _laden()):
 		_neue_welt(rng.randi())
@@ -473,7 +478,9 @@ func _oberflaeche() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ebene.add_child(hud)
+	var thema := _thema()
 	var leiste := HBoxContainer.new()
+	leiste.theme = thema
 	leiste.position = Vector2(12, 348)
 	leiste.add_theme_constant_override("separation", 6)
 	ebene.add_child(leiste)
@@ -484,6 +491,7 @@ func _oberflaeche() -> void:
 	_knopf(leiste, tr("Neues Ei"), neues_ei)
 	_knopf(leiste, tr("Neu"), _neu_beginnen)
 	eingabe = LineEdit.new()
+	eingabe.theme = thema
 	eingabe.placeholder_text = tr("Sprich mit deinem Wesen … (Enter)")
 	eingabe.anchor_left = 0.5
 	eingabe.anchor_right = 0.5
@@ -498,6 +506,37 @@ func _oberflaeche() -> void:
 		eingabe.clear()
 		eingabe.release_focus())
 	ebene.add_child(eingabe)
+
+
+## Dark panels with a thin border, amber when hovered or focused.
+func _thema() -> Theme:
+	var S = preload("res://skripte/stimmung.gd")
+	var t := Theme.new()
+	var flach := func(hinten: Color, rand: Color) -> StyleBoxFlat:
+		var b := StyleBoxFlat.new()
+		b.bg_color = hinten
+		b.border_color = rand
+		b.set_border_width_all(2)
+		b.set_corner_radius_all(3)
+		b.content_margin_left = 10
+		b.content_margin_right = 10
+		b.content_margin_top = 4
+		b.content_margin_bottom = 4
+		return b
+	t.set_stylebox("normal", "Button", flach.call(S.PANEL, S.PANEL_RAND))
+	t.set_stylebox("hover", "Button", flach.call(S.PANEL, S.AKZENT))
+	t.set_stylebox("pressed", "Button", flach.call(S.PANEL_RAND, S.AKZENT))
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_stylebox("normal", "LineEdit", flach.call(S.PANEL, S.PANEL_RAND))
+	t.set_stylebox("focus", "LineEdit", flach.call(S.PANEL, S.AKZENT))
+	t.set_stylebox("panel", "AcceptDialog", flach.call(Color(S.PANEL, 1.0), S.AKZENT))
+	for typ in ["Button", "LineEdit", "Label"]:
+		t.set_color("font_color", typ, S.TEXT)
+	t.set_color("font_hover_color", "Button", S.AKZENT)
+	t.set_color("font_pressed_color", "Button", S.AKZENT)
+	t.set_color("font_placeholder_color", "LineEdit", S.TEXT_DUNKEL)
+	t.set_color("caret_color", "LineEdit", S.AKZENT)
+	return t
 
 
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
@@ -528,6 +567,7 @@ func _sprache_wechsel() -> void:
 
 func _neu_beginnen() -> void:
 	var d := ConfirmationDialog.new()
+	d.theme = _thema()
 	d.dialog_text = tr("Wirklich neu beginnen? Alle Wesen gehen verloren.")
 	d.confirmed.connect(func(): _neue_welt(rng.randi()))
 	hud.get_parent().add_child(d)

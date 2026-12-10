@@ -66,7 +66,7 @@ godot --headless --path . -s tests/sprache_test.gd -- --keinspeichern       # wo
 
 ## Notes
 - Identifiers in the code are German (`wesen` = creature, `gehirn` = brain, `triebe` = drives, `genom` = genome); comments are English.
-- All graphics are drawn in code (`_draw`). There are no external assets.
+- All graphics are drawn in code (`_draw`): flat colours, dark outlines, a few glowing details. There are no external assets.
 
 ## Roadmap
 - v0.4: more areas, ecosystem (plants, small animals), genome and chemistry viewers

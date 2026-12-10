@@ -91,7 +91,7 @@ func weiblich() -> bool:
 
 
 func farbe() -> Color:
-	return Color.from_hsv(gene["farbe"], 0.45, gene["helligkeit"])
+	return Color.from_hsv(gene["farbe"], 0.58, gene["helligkeit"] * 0.92)
 
 
 func speichern() -> Dictionary:

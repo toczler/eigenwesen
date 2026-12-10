@@ -9,8 +9,10 @@ var stammbaum_sichtbar := false
 var meldung := ""
 var meldung_zeit := 0.0
 
-const PANEL := Color(0.98, 0.96, 0.9, 0.92)
-const TEXT := Color("2a2233")
+const S = preload("res://skripte/stimmung.gd")
+const PANEL := S.PANEL
+const TEXT := S.TEXT
+const GEDIMMT := S.TEXT_DUNKEL
 
 
 func zeige(text: String) -> void:
@@ -25,10 +27,17 @@ func _process(delta: float) -> void:
 
 func _box(r: Rect2) -> void:
 	draw_rect(r, PANEL)
-	draw_rect(r, TEXT, false, 3.0)
+	draw_rect(r, S.PANEL_RAND, false, 2.0)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), S.AKZENT)
 
 
 func _text(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string(ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
+
+
+## Text over the game world: light with a dark outline.
+func _text_umriss(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string_outline(ThemeDB.fallback_font, p, s, ausr, breite, groesse, 5, Color(S.UMRISS, farbe.a))
 	draw_string(ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
 
 
@@ -44,9 +53,9 @@ func _geschlecht(p: Vector2, weiblich: bool, farbe := TEXT) -> void:
 
 
 func _balken(r: Rect2, wert: float, farbe: Color) -> void:
-	draw_rect(r, Color("e4ddcc"))
+	draw_rect(r, S.BALKEN_LEER)
 	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(wert, 0.0, 1.0), r.size.y)), farbe)
-	draw_rect(r, TEXT, false, 2.0)
+	draw_rect(r, S.UMRISS, false, 2.0)
 
 
 func _draw() -> void:
@@ -59,22 +68,22 @@ func _draw() -> void:
 	for e in spiel.stammbaum:
 		gen = maxi(gen, e["generation"])
 	var unten := size.y - 14.0
-	_text(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d") % [spiel.lebende(), eier, gen], 16,
+	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d") % [spiel.lebende(), eier, gen], 16,
 		Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · T: Stammbaum"),
+	_text_umriss(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · T: Stammbaum"),
 		14, Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if meldung_zeit > 0.0:
-		_text(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+		_text_umriss(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if stammbaum_sichtbar:
 		_stammbaum()
 	var w = spiel.auswahl
 	if w == null:
 		if spiel.lebende() == 0 and eier == 0:
-			_text(Vector2(0, 200), tr("Alle Wesen sind gestorben – lege ein neues Ei."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			_text_umriss(Vector2(0, 200), tr("Alle Wesen sind gestorben – lege ein neues Ei."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	# --- status panel
 	_box(Rect2(12, 12, 330, 326))
-	draw_circle(Vector2(36, 38), 12.0, TEXT)
+	draw_circle(Vector2(36, 38), 12.0, S.UMRISS)
 	draw_circle(Vector2(36, 38), 9.5, w.farbe)
 	_text(Vector2(56, 44), w.name_text, 22)
 	var nb := ThemeDB.fallback_font.get_string_size(w.name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
@@ -86,25 +95,25 @@ func _draw() -> void:
 		_balken(Rect2(132, y + 2, 196, 15), w.triebe[t], C.TRIEB_FARBEN[t])
 	var gy := 58.0 + C.TRIEBE * 25.0
 	_text(Vector2(24, gy + 15), tr("Gesundheit"), 15)
-	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("3fa35a") if w.gesundheit > 0.4 else Color("d64c4c"))
+	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("4fd18b") if w.gesundheit > 0.4 else Color("ff5a5a"))
 	var g = w.genom
-	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, Color("6b5f74"))
-	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, Color("6b5f74"))
+	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, GEDIMMT)
+	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
 	var zeile := ""
 	if w.krank > 0.0:
 		zeile = tr("Erkältet (noch %d min)") % ceili(w.krank / 60.0)
 	if w.schwanger >= 0.0:
 		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
-	_text(Vector2(24, gy + 78), zeile, 13, Color("c0567f"))
+	_text(Vector2(24, gy + 78), zeile, 13, Color("ff8fb0"))
 	_text(Vector2(24, gy + 102), w.gedanke, 15, TEXT, 306)
-	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, Color("6b5f74"))
+	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, GEDIMMT)
 	if gehirn_sichtbar:
 		_gehirn(w)
 
 
-func _farbe_wert(v: float) -> Color:
-	var g := clampf(absf(v) * 1.6, 0.0, 1.0)
-	return Color("f3eee2").lerp(Color("3fa35a") if v > 0 else Color("d64c4c"), g)
+func _farbe_wert(v: float, faktor := 1.6) -> Color:
+	var g := clampf(absf(v) * faktor, 0.0, 1.0)
+	return S.BALKEN_LEER.lerp(Color("4fd18b") if v > 0 else Color("ff5a5a"), g)
 
 
 func _gehirn(w) -> void:
@@ -123,7 +132,7 @@ func _gehirn(w) -> void:
 		for a in C.AKTIONEN:
 			var v: float = w.gehirn.bewertung(w.triebe, k, a)
 			var zr := Rect2(ox + a * zelle + 2, oy + k * zh + 2, zelle - 4, zh - 4)
-			draw_rect(zr, _farbe_wert(v))
+			draw_rect(zr, _farbe_wert(v, 3.0))
 			if w.aktion == a and w.ziel_kat == k:
 				draw_rect(zr.grow(2), TEXT, false, 3.0)
 	# per-drive weight grids
@@ -140,9 +149,10 @@ func _gehirn(w) -> void:
 
 ## Family tree: one row per generation (the last five), lines from parents to children.
 func _stammbaum() -> void:
-	var r := Rect2(size.x / 2 - 460, 370, 920, size.y - 440)
+	var r := Rect2(size.x / 2 - 460, 390, 920, size.y - 494)
 	draw_rect(r, Color(PANEL, 1.0))
-	draw_rect(r, TEXT, false, 3.0)
+	draw_rect(r, S.PANEL_RAND, false, 2.0)
+	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), S.AKZENT)
 	_text(r.position + Vector2(16, 26), tr("Stammbaum"), 18)
 	var baum: Array = spiel.stammbaum
 	if baum.is_empty():
@@ -174,9 +184,9 @@ func _stammbaum() -> void:
 			continue
 		var von: Vector2 = pos[ep[0]] if ep.size() == 1 else (pos[ep[0]] + pos[ep[1]]) / 2.0
 		if ep.size() == 2:
-			draw_line(pos[ep[0]] + Vector2(0, 14), von + Vector2(0, 22), Color("b3a99a"), 2.0)
-			draw_line(pos[ep[1]] + Vector2(0, 14), von + Vector2(0, 22), Color("b3a99a"), 2.0)
-		draw_line(von + Vector2(0, 22), pos[e["id"]] - Vector2(0, 14), Color("b3a99a"), 2.0)
+			draw_line(pos[ep[0]] + Vector2(0, 14), von + Vector2(0, 22), Color("5a4f6e"), 2.0)
+			draw_line(pos[ep[1]] + Vector2(0, 14), von + Vector2(0, 22), Color("5a4f6e"), 2.0)
+		draw_line(von + Vector2(0, 22), pos[e["id"]] - Vector2(0, 14), Color("5a4f6e"), 2.0)
 	for e in baum:
 		if not pos.has(e["id"]):
 			continue
@@ -184,14 +194,14 @@ func _stammbaum() -> void:
 		var tot: bool = e["gestorben"] >= 0.0
 		var f: Color = e["farbe"]
 		if tot:
-			f = f.lerp(Color("b8b0a8"), 0.6)
-		draw_circle(p, 14.0, TEXT)
+			f = f.lerp(Color("6f6680"), 0.6)
+		draw_circle(p, 14.0, S.UMRISS)
 		draw_circle(p, 11.5, f)
 		if spiel.auswahl and spiel.auswahl.id == e["id"]:
-			draw_arc(p, 18.0, 0, TAU, 24, TEXT, 2.5)
-		_geschlecht(p + Vector2(20, -6), e["weiblich"], Color("6b5f74"))
-		_text(p + Vector2(-50, 30), e["name"], 13, TEXT if not tot else Color("8a8178"), 100, HORIZONTAL_ALIGNMENT_CENTER)
+			draw_arc(p, 18.0, 0, TAU, 24, S.AKZENT, 2.5)
+		_geschlecht(p + Vector2(20, -6), e["weiblich"], GEDIMMT)
+		_text(p + Vector2(-50, 30), e["name"], 13, TEXT if not tot else Color("7d7290"), 100, HORIZONTAL_ALIGNMENT_CENTER)
 		if tot:
-			draw_line(p + Vector2(-20, -22), p + Vector2(-20, -8), Color("8a8178"), 2.0)
-			draw_line(p + Vector2(-24, -18), p + Vector2(-16, -18), Color("8a8178"), 2.0)
-			_text(p + Vector2(-50, 44), tr(e["ursache"]), 11, Color("8a8178"), 100, HORIZONTAL_ALIGNMENT_CENTER)
+			draw_line(p + Vector2(-20, -22), p + Vector2(-20, -8), Color("7d7290"), 2.0)
+			draw_line(p + Vector2(-24, -18), p + Vector2(-16, -18), Color("7d7290"), 2.0)
+			_text(p + Vector2(-50, 44), tr(e["ursache"]), 11, Color("7d7290"), 100, HORIZONTAL_ALIGNMENT_CENTER)

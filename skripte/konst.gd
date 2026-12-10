@@ -43,7 +43,7 @@ const AKT_NAMEN := ["warten", "umhergehen", "essen", "spielen", "ruhen", "weggeh
 const MAX_WESEN := 8  # young and adult creatures + eggs; above this nobody becomes pregnant
 const MAX_GESAMT := 12  # hard limit including old creatures
 
-const UMRISS := Color("2a2233")
+const UMRISS := Color("160f1f")
 
 
 ## Weights/instincts saved with fewer categories (older versions): new categories are appended

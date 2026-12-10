@@ -147,8 +147,8 @@ func _draw() -> void:
 	var s := 1.25
 	draw_colored_polygon(_kreis(Vector2.ZERO, Vector2(32, 6)), Color(0, 0, 0, 0.16))
 	draw_set_transform(Vector2(0, -hops), 0.0, Vector2(blick * s, s))
-	var haut := Color("5b4a6b")
-	var dunkel := Color("3e3150")
+	var haut := Color("3d2f4a")
+	var dunkel := Color("281e33")
 	var fuss := sin(schritt) * 5.0
 	_form(_kreis(Vector2(-9 + fuss, -3), Vector2(8, 4.5)), dunkel)
 	# thin tail with a spike
@@ -164,16 +164,18 @@ func _draw() -> void:
 			r = 21.0  # smooth belly
 		koerper.append(Vector2(0, -26) + Vector2(cos(a) * r, sin(a) * r * 0.95))
 	_form(koerper, haut)
-	draw_colored_polygon(_kreis(Vector2(6, -16), Vector2(11, 8)), Color("7d6a8e"))
+	draw_colored_polygon(_kreis(Vector2(6, -16), Vector2(11, 8)), Color("54425f"))
 	# horns
 	_form(PackedVector2Array([Vector2(-8, -44), Vector2(-14, -58), Vector2(-2, -46)]), Color("e8dcc0"), 2.0)
 	_form(PackedVector2Array([Vector2(6, -46), Vector2(10, -60), Vector2(14, -43)]), Color("e8dcc0"), 2.0)
 	_form(_kreis(Vector2(10 - fuss, -3), Vector2(8, 4.5)), dunkel)
 	# angry eyes
 	for o in [Vector2(3, -30), Vector2(15, -29)]:
-		draw_circle(o, 5.5, C.UMRISS)
-		draw_circle(o, 4.0, Color("ffcf4a"))
-		draw_circle(o + Vector2(1.2, 0.5), 2.0, C.UMRISS)
+		for i in 3:
+			draw_circle(o, 5.0 * (1.0 + i * 0.6), Color(1.0, 0.25, 0.2, 0.16 - i * 0.045))
+		draw_circle(o, 5.0, C.UMRISS)
+		draw_rect(Rect2(o - Vector2(2.5, 2), Vector2(5, 4)), Color("ff4a3d"))
+		draw_rect(Rect2(o - Vector2(2.5, 2), Vector2(2, 2)), Color("ffd0c0"))
 	draw_line(Vector2(-3, -38), Vector2(7, -35), C.UMRISS, 3.0)
 	draw_line(Vector2(21, -37), Vector2(12, -34), C.UMRISS, 3.0)
 	# grin with teeth
@@ -196,7 +198,8 @@ func _draw() -> void:
 				pts.append(p + Vector2(cos(w), sin(w)) * r)
 			draw_colored_polygon(pts, Color(1, 0.85, 0.2, a))
 		else:
-			draw_string(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(C.UMRISS, a))
+			draw_string_outline(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, 4, Color(C.UMRISS, a))
+			draw_string(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("efe6d8", a))
 
 
 func _kreis(m: Vector2, r: Vector2) -> PackedVector2Array:

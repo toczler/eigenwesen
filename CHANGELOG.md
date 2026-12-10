@@ -8,6 +8,9 @@
 - Drive urgency (hunger and pain first) – creatures no longer starve while fruit is plentiful.
 - Bridge over the pond, cave on the island, text box for talking.
 - Saves from 0.2 are converted (new brain categories start at zero).
+- New look: an alien evening with moon, stars and three hazy mountain ranges (parallax), dark rock with a lit grass edge,
+  glowing fruit, herbs and lamps. Creatures are compact critters with a glowing visor, antennae (round tips: female,
+  pointed: male) and a tail fin; the Grummel has glowing red eyes. Dark panels with amber accents.
 
 ## 0.2.0 – unreleased
 - Genome (colour, size, ears, lifespan, metabolism, learning rate, curiosity, sex, instincts), crossing over and mutation.
