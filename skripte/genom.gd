@@ -22,7 +22,12 @@ const BEREICH := {
 	"lernrate": [0.2, 0.5],
 	"neugier": [0.06, 0.2],
 	"geschlecht": [0.0, 1.0],     # < 0.5 female, otherwise male
+	"entgiftung": [0.004, 0.012], # how fast poison is broken down
+	"abwehr": [0.6, 1.4],         # how fast the immune response rises
 }
+const GEN_NAMEN := {"farbe": "Fellfarbe", "helligkeit": "Helligkeit", "groesse": "Größe", "ohren": "Fühler", "flecken": "Muster",
+	"lebensdauer": "Lebensdauer", "stoffwechsel": "Stoffwechsel", "lernrate": "Lernrate", "neugier": "Neugier",
+	"entgiftung": "Entgiftung", "abwehr": "Abwehrkraft"}
 
 var gene := {}
 var instinkte := PackedFloat32Array()
@@ -101,5 +106,8 @@ func speichern() -> Dictionary:
 static func aus(d: Dictionary, alte_kat := C.KATEGORIEN) -> RefCounted:
 	var g = load("res://skripte/genom.gd").new()
 	g.gene = d["gene"]
+	for n in BEREICH:
+		if not g.gene.has(n):  # genes added in later versions
+			g.gene[n] = (BEREICH[n][0] + BEREICH[n][1]) / 2.0
 	g.instinkte = C.umbauen(d["instinkte"], alte_kat)
 	return g

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 – unreleased
+- The big house in the middle of the island, seen in cutaway: kitchen with a pantry that refills, bedroom with two nests
+  and a warm egg lamp (eggs under it hatch faster), playroom with a ball. Two light lifts carry creatures between floors.
+  Creatures sleep better inside; the Grummel leaves them alone there.
+- The grove: a second, mossy island to the left, reached over a hanging bridge.
+- Ecosystem: berry bushes grow, drop berries, age and wither; uneaten berries rot and may sprout.
+  Hoppers (small animals) eat fruit and berries, carry the seeds away, have young when well fed and die of age or hunger.
+  The Grummel hunts hoppers. Creatures can chase hoppers (fun) or cuddle them.
+- Body chemistry: sugar, poison, adrenaline, happy hormone and antibodies act on the drives. New genes: detox and immunity.
+  Poisoning can kill; antibodies end a cold early.
+- Body view (K): substances now and over the last 4 minutes, all genes, and creatures/hoppers/bushes over 2 hours.
+- New test `oeko_test.gd`. Saves from 0.2 and 0.3 are converted (the grove is added).
+
 ## 0.3.0 – unreleased
 - Words: point at a thing and type its name; type a new word while a creature acts to name the action.
   Commands from known words ("ball play"), obedience learned from the outcome. Speech bubbles; creatures pass words on.

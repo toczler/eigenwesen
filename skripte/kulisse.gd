@@ -72,27 +72,27 @@ func _berge_zeichnen(n: Node2D, i: int) -> void:
 	var basis: float = [430.0, 500.0, 580.0][i]
 	var hoehe: float = [170.0, 140.0, 110.0][i]
 	var pts := PackedVector2Array()
-	var x := -1600.0
+	var x := -3200.0
 	while x < 4200.0:
 		pts.append(Vector2(x, basis - r.randf_range(0.2, 1.0) * hoehe))
 		x += r.randf_range(80.0, 220.0)
 		pts.append(Vector2(x, basis - r.randf_range(0.0, 0.35) * hoehe))
 		x += r.randf_range(60.0, 160.0)
 	pts.append(Vector2(4200, 1600))
-	pts.append(Vector2(-1600, 1600))
+	pts.append(Vector2(-3200, 1600))
 	n.draw_colored_polygon(pts, S.BERGE[i])
 	# lit edges on the right side of each peak
 	for j in range(0, pts.size() - 3, 2):
 		n.draw_line(pts[j], pts[j + 1], Color(S.HIMMEL[5], 0.25 + i * 0.1), 2.0)
 	# haze in front of the range
-	n.draw_rect(Rect2(-1600, basis - 30, 5800, 1700), S.DUNST)
+	n.draw_rect(Rect2(-3200, basis - 30, 7400, 1700), S.DUNST)
 
 
 func _wolken_zeichnen() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 3
-	for i in 12:
-		var p := Vector2(r.randf_range(-1200, 3600), r.randf_range(40, 260))
+	for i in 16:
+		var p := Vector2(r.randf_range(-2800, 3600), r.randf_range(40, 260))
 		var b := r.randf_range(120, 320)
 		wolken.draw_rect(Rect2(p, Vector2(b, 6)), Color(S.HIMMEL[5], 0.35))
 		wolken.draw_rect(Rect2(p + Vector2(b * 0.2, 6), Vector2(b * 0.7, 4)), Color(S.HIMMEL[4], 0.3))

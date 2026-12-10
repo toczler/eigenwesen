@@ -6,6 +6,7 @@ const C = preload("res://skripte/konst.gd")
 var spiel: Node
 var gehirn_sichtbar := false
 var stammbaum_sichtbar := false
+var koerper_sichtbar := false
 var meldung := ""
 var meldung_zeit := 0.0
 
@@ -13,6 +14,7 @@ const S = preload("res://skripte/stimmung.gd")
 const PANEL := S.PANEL
 const TEXT := S.TEXT
 const GEDIMMT := S.TEXT_DUNKEL
+const Genom = preload("res://skripte/genom.gd")
 
 
 func zeige(text: String) -> void:
@@ -68,9 +70,10 @@ func _draw() -> void:
 	for e in spiel.stammbaum:
 		gen = maxi(gen, e["generation"])
 	var unten := size.y - 14.0
-	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d") % [spiel.lebende(), eier, gen], 16,
+	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d · Büsche: %d · Hüpfer: %d") % [
+		spiel.lebende(), eier, gen, spiel.pflanzen.size(), spiel.tiere.size()], 16,
 		Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text_umriss(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · T: Stammbaum"),
+	_text_umriss(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · K: Körper · T: Stammbaum"),
 		14, Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if meldung_zeit > 0.0:
 		_text_umriss(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -104,11 +107,15 @@ func _draw() -> void:
 		zeile = tr("Erkältet (noch %d min)") % ceili(w.krank / 60.0)
 	if w.schwanger >= 0.0:
 		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
+	if w.stoffe[C.GIFT] > 0.3:
+		zeile += (" · " if zeile != "" else "") + tr("Vergiftet")
 	_text(Vector2(24, gy + 78), zeile, 13, Color("ff8fb0"))
 	_text(Vector2(24, gy + 102), w.gedanke, 15, TEXT, 306)
 	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, GEDIMMT)
 	if gehirn_sichtbar:
 		_gehirn(w)
+	elif koerper_sichtbar:
+		_koerper(w)
 
 
 func _farbe_wert(v: float, faktor := 1.6) -> Color:
@@ -126,7 +133,7 @@ func _gehirn(w) -> void:
 	var oy := 70.0
 	for a in C.AKTIONEN:
 		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), 10, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
-	var zh := 26.0
+	var zh := 24.0
 	for k in C.KATEGORIEN:
 		_text(Vector2(x0 + 16, oy + k * zh + 18), tr(C.KAT_NAMEN[k]), 13)
 		for a in C.AKTIONEN:
@@ -205,3 +212,69 @@ func _stammbaum() -> void:
 			draw_line(p + Vector2(-20, -22), p + Vector2(-20, -8), Color("7d7290"), 2.0)
 			draw_line(p + Vector2(-24, -18), p + Vector2(-16, -18), Color("7d7290"), 2.0)
 			_text(p + Vector2(-50, 44), tr(e["ursache"]), 11, Color("7d7290"), 100, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Body view: chemistry now and over the last minutes, the genes, and life on the islands.
+func _koerper(w) -> void:
+	var x0 := size.x - 560.0
+	var r := Rect2(x0, 12, 548, size.y - 130.0)
+	_box(r)
+	_text(Vector2(x0 + 16, 38), tr("Körper – Chemie und Gene"), 18)
+	# --- substances: name, value, history curve
+	var y := 56.0
+	var kurve := Rect2(x0 + 300, y, 232, C.STOFFE * 22.0)
+	draw_rect(kurve, S.BALKEN_LEER)
+	for i in C.STOFFE:
+		var zy := y + i * 22.0
+		_text(Vector2(x0 + 16, zy + 15), tr(C.STOFF_NAMEN[i]), 14, C.STOFF_FARBEN[i])
+		_balken(Rect2(x0 + 150, zy + 4, 136, 13), w.stoffe[i], C.STOFF_FARBEN[i])
+	var verlauf: Array = w.stoff_verlauf
+	if verlauf.size() > 1:
+		for i in C.STOFFE:
+			var linie := PackedVector2Array()
+			for j in verlauf.size():
+				linie.append(Vector2(kurve.position.x + kurve.size.x * j / 119.0, kurve.end.y - 2 - verlauf[j][i] * (kurve.size.y - 4)))
+			draw_polyline(linie, C.STOFF_FARBEN[i], 2.0)
+	draw_rect(kurve, S.UMRISS, false, 2.0)
+	_text(Vector2(kurve.position.x, kurve.end.y + 14), tr("letzte 4 Minuten"), 11, GEDIMMT)
+	# --- genes: where each value lies in its possible range
+	y = kurve.end.y + 36.0
+	_text(Vector2(x0 + 16, y), tr("Gene (Strich = Mitte des Bereichs)"), 14)
+	var namen: Array = Genom.GEN_NAMEN.keys()
+	for i in namen.size():
+		var n: String = namen[i]
+		var spalte := i % 2
+		var gx := x0 + 16.0 + spalte * 262.0
+		var gy := y + 10.0 + int(i / 2) * 22.0
+		var b: Array = Genom.BEREICH[n]
+		var v: float = w.genom.gene[n]
+		var anteil: float = (v - b[0]) / (b[1] - b[0])
+		_text(Vector2(gx, gy + 14), tr(Genom.GEN_NAMEN[n]), 13)
+		var br := Rect2(gx + 108, gy + 4, 132, 12)
+		var f := Color.from_hsv(v, 0.58, 0.9) if n == "farbe" else S.AKZENT
+		_balken(br, anteil, f)
+		draw_line(Vector2(br.position.x + br.size.x / 2, br.position.y - 2), Vector2(br.position.x + br.size.x / 2, br.end.y + 2), TEXT, 1.5)
+	# --- the islands: creatures, hoppers and bushes over time
+	y += 10.0 + ceili(namen.size() / 2.0) * 22.0 + 26.0
+	_text(Vector2(x0 + 16, y), tr("Insel – Bewohner in den letzten 2 Stunden"), 14)
+	var g := Rect2(x0 + 16, y + 10, 516, r.end.y - y - 44)
+	if g.size.y < 40:
+		return
+	draw_rect(g, S.BALKEN_LEER)
+	var daten: Array = spiel.verlauf
+	var farben := [S.AKZENT, Color("e8c15a").lightened(0.2), Color("3f9e8c").lightened(0.2)]
+	var maximum := 4.0
+	for e in daten:
+		maximum = maxf(maximum, maxf(e[1], maxf(e[2], e[3])))
+	if daten.size() > 1:
+		for k in 3:
+			var linie := PackedVector2Array()
+			for j in daten.size():
+				linie.append(Vector2(g.position.x + g.size.x * j / 239.0, g.end.y - 2 - daten[j][k + 1] / maximum * (g.size.y - 4)))
+			draw_polyline(linie, farben[k], 2.0)
+	draw_rect(g, S.UMRISS, false, 2.0)
+	var legende := [tr("Wesen"), tr("Hüpfer"), tr("Büsche")]
+	for k in 3:
+		draw_rect(Rect2(g.position.x + 8 + k * 110, g.end.y + 8, 10, 10), farben[k])
+		_text(Vector2(g.position.x + 24 + k * 110, g.end.y + 18), legende[k], 12, TEXT)
+	_text(Vector2(g.end.x - 60, g.end.y + 18), "max %d" % int(maximum), 12, GEDIMMT, 60, HORIZONTAL_ALIGNMENT_RIGHT)

@@ -7,9 +7,13 @@ const S = preload("res://skripte/stimmung.gd")
 var kat := C.K_FRUCHT
 var geschw := Vector2.ZERO
 var getragen := false
+var ebene := 0  # floor (see welt.gd)
 var welt: Node2D  # provides boden_y(x), links, rechts
 var phase := 0.0
-var daten := {}  # eggs: genom, eltern, generation, brut (time incubated)
+var daten := {}  # eggs: genom, eltern, generation, brut (time incubated); berries: beere, alter
+var spiel: Node  # main.gd (berries rot: spiel.verrottet(o))
+
+const VERROTTET := 420.0  # an uneaten berry rots after this many game seconds
 
 
 func radius() -> float:
@@ -31,7 +35,12 @@ func sim(dt: float) -> void:
 	phase += dt
 	if getragen:
 		return
-	var boden: float = welt.boden_y(position.x) - radius()
+	if daten.has("beere"):
+		daten["alter"] += dt
+		if daten["alter"] > VERROTTET and spiel:
+			spiel.verrottet(self)
+			return
+	var boden: float = welt.boden_y(position.x, ebene) - radius()
 	geschw.y += 900.0 * dt
 	position += geschw * dt
 	if position.y >= boden:
@@ -43,13 +52,13 @@ func sim(dt: float) -> void:
 		geschw.x *= pow(0.25 if kat != C.K_BALL else 0.6, dt)
 		# roll down slopes a little
 		if kat == C.K_BALL:
-			var steig: float = welt.boden_y(position.x + 4.0) - welt.boden_y(position.x - 4.0)
+			var steig: float = welt.boden_y(position.x + 4.0, ebene) - welt.boden_y(position.x - 4.0, ebene)
 			geschw.x += steig * 12.0 * dt
-	if position.x < welt.links + radius():
-		position.x = welt.links + radius()
+	if position.x < welt.wand_links(ebene) + radius():
+		position.x = welt.wand_links(ebene) + radius()
 		geschw.x = absf(geschw.x) * 0.5
-	elif position.x > welt.rechts - radius():
-		position.x = welt.rechts - radius()
+	elif position.x > welt.wand_rechts(ebene) - radius():
+		position.x = welt.wand_rechts(ebene) - radius()
 		geschw.x = -absf(geschw.x) * 0.5
 	if kat == C.K_BALL and absf(geschw.x) > 1.0:
 		rotation += geschw.x * dt / radius()
@@ -96,6 +105,19 @@ func _draw() -> void:
 				draw_polyline(PackedVector2Array([Vector2(-8, -2), Vector2(-3, 2), Vector2(1, -3), Vector2(6, 1)]), C.UMRISS, 1.5)
 			draw_set_transform(Vector2.ZERO)
 		C.K_FRUCHT:
+			if daten.has("beere"):
+				# a cluster of three violet berries, browning before they rot
+				var welk := clampf((daten["alter"] - VERROTTET * 0.7) / (VERROTTET * 0.3), 0.0, 1.0)
+				var bf := Color("8f7dff").lerp(Color("5a4a46"), welk)
+				if welk < 0.5:
+					S.glimmen(self, Vector2(0, 2), 9.0, bf)
+				for p in [Vector2(-5, 3), Vector2(5, 3), Vector2(0, -4)]:
+					draw_circle(p, 6.5, C.UMRISS)
+				for p in [Vector2(-5, 3), Vector2(5, 3), Vector2(0, -4)]:
+					draw_circle(p, 5.0, bf)
+					draw_rect(Rect2(p + Vector2(-2.5, -2.5), Vector2(2, 2)), bf.lightened(0.5))
+				draw_line(Vector2(0, -9), Vector2(-2, -14), C.UMRISS, 2.5)
+				return
 			S.glimmen(self, Vector2.ZERO, 10.0, S.FRUCHT)
 			draw_circle(Vector2.ZERO, 11.0, C.UMRISS)
 			draw_circle(Vector2.ZERO, 9.0, S.FRUCHT.darkened(0.25))

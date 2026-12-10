@@ -29,6 +29,12 @@ var farbe := Color("f0a35e")
 var alter := 0.0
 var triebe := PackedFloat32Array([0.3, 0.1, 0.3, 0.0, 0.3, 0.0])
 var gesundheit := 1.0
+var ebene := 0  # floor: 0 = ground, 1 and 2 only inside the house
+var schwebt := false  # floating in a light lift
+var schwebe_ziel := 0
+var stoffe := PackedFloat32Array([0.2, 0.0, 0.0, 0.0, 0.0])  # body chemistry, see konst.gd
+var stoff_verlauf: Array = []  # one sample of stoffe every 2 s (last 4 minutes), for the body view
+var verlauf_zeit := 0.0
 var tot := false
 var tot_seit := 0.0
 var ursache := ""
@@ -52,6 +58,7 @@ var aktion := -1
 var ziel: Node2D = null  # null = no object (category "nichts") or the hand
 var ziel_kat := C.K_NICHTS
 var ziel_x := 0.0
+var ziel_e := 0  # floor for wandering / going away
 var aktion_zeit := 0.0  # time since arriving at the target (or since the start)
 var gesamt_zeit := 0.0  # time since the decision; never reset, ends any action after 25 s
 var angekommen := false
@@ -119,9 +126,12 @@ func sim(dt: float) -> void:
 			spiel.ei_legen(self)
 	if aktion < 0:
 		_entscheiden()
+	if schwebt:
+		_schweben(dt)
 	_ausfuehren(dt)
 	_abstand(dt)
-	position.y = spiel.welt.boden_y(position.x)
+	if not schwebt:
+		position.y = spiel.welt.boden_y(position.x, ebene)
 	freude = move_toward(freude, 0.0, dt * 0.3)
 	for e in effekte:
 		e[2] += dt
@@ -130,14 +140,16 @@ func sim(dt: float) -> void:
 
 ## Keep a little distance from others, unless playing or cuddling with them.
 func _abstand(dt: float) -> void:
+	if schwebt:
+		return
 	for w in spiel.alle_wesen:
-		if w == self or w.tot or w == ziel or w.ziel == self:
+		if w == self or w.tot or w == ziel or w.ziel == self or w.ebene != ebene or w.schwebt:
 			continue
 		var dx: float = position.x - w.position.x
 		var min_abstand: float = 30.0 * (groesse() + w.groesse())
 		if absf(dx) < min_abstand:
 			var richtung := signf(dx) if dx != 0.0 else (1.0 if id > w.id else -1.0)
-			position.x = clampf(position.x + richtung * 40.0 * dt, spiel.welt.links + 20, spiel.welt.rechts - 20)
+			position.x = clampf(position.x + richtung * 40.0 * dt, spiel.welt.wand_links(ebene) + 20, spiel.welt.wand_rechts(ebene) - 20)
 
 
 func _chemie(dt: float) -> void:
@@ -148,6 +160,7 @@ func _chemie(dt: float) -> void:
 	triebe[C.SCHMERZ] -= dt * 0.02
 	triebe[C.EINSAM] += dt * 0.0025
 	triebe[C.LIEBE] += dt * (0.004 if fruchtbar() and schwanger < 0.0 else -0.01)
+	_stoffe(dt)
 	sprech_zeit = maxf(0.0, sprech_zeit - dt)
 	if not befehl.is_empty():
 		befehl["zeit"] -= dt
@@ -156,6 +169,10 @@ func _chemie(dt: float) -> void:
 	immun = maxf(0.0, immun - dt)
 	if krank > 0.0:
 		krank -= dt
+		# the immune response builds up and ends the illness (how fast is in the genes)
+		stoffe[C.ABWEHR] = minf(1.0, stoffe[C.ABWEHR] + dt * 0.0035 * genom.gene["abwehr"])
+		if stoffe[C.ABWEHR] >= 0.8:
+			krank = 0.0
 		triebe[C.MUEDE] += dt * 0.004
 		if triebe[C.SCHMERZ] < 0.5:
 			triebe[C.SCHMERZ] += dt * 0.03  # aches, but not dangerously
@@ -182,6 +199,9 @@ func _chemie(dt: float) -> void:
 	if triebe[C.SCHMERZ] >= 0.8:
 		schaden += 0.006
 		grund = "Schmerz"
+	if stoffe[C.GIFT] > 0.6:
+		schaden += 0.003
+		grund = "Vergiftung"
 	if krank > 0.0:
 		schaden += 0.0015
 		if grund == "":
@@ -201,6 +221,39 @@ func _chemie(dt: float) -> void:
 		spiel.gestorben(self)
 
 
+## Substances change slowly and act on the drives.
+func _stoffe(dt: float) -> void:
+	# sugar is burnt and keeps hunger down
+	var verbrannt := minf(stoffe[C.ZUCKER], dt * 0.01)
+	stoffe[C.ZUCKER] -= verbrannt
+	triebe[C.HUNGER] -= verbrannt * 0.5
+	# poison hurts until the body has broken it down
+	triebe[C.SCHMERZ] += stoffe[C.GIFT] * 0.015 * dt
+	stoffe[C.GIFT] = maxf(0.0, stoffe[C.GIFT] - genom.gene["entgiftung"] * dt)
+	# adrenaline: a Grummel nearby frightens; it makes faster but tires
+	for g in spiel.grummel:
+		if not g.flieht and absf(g.position.x - position.x) < 200.0:
+			stoffe[C.ADRENALIN] = maxf(stoffe[C.ADRENALIN], 0.4)
+	triebe[C.MUEDE] += stoffe[C.ADRENALIN] * 0.004 * dt
+	stoffe[C.ADRENALIN] = maxf(0.0, stoffe[C.ADRENALIN] - 0.03 * dt)
+	# happiness eases pain and boredom
+	triebe[C.SCHMERZ] -= stoffe[C.GLUECK] * 0.02 * dt
+	triebe[C.LANGEWEILE] -= stoffe[C.GLUECK] * 0.004 * dt
+	stoffe[C.GLUECK] = maxf(0.0, stoffe[C.GLUECK] - 0.01 * dt)
+	if krank <= 0.0:
+		stoffe[C.ABWEHR] = maxf(0.0, stoffe[C.ABWEHR] - 0.0008 * dt)
+	verlauf_zeit += dt
+	if verlauf_zeit >= 2.0:
+		verlauf_zeit = 0.0
+		stoff_verlauf.append(stoffe.duplicate())
+		if stoff_verlauf.size() > 120:
+			stoff_verlauf.pop_front()
+
+
+func _stoff(n: int, menge: float) -> void:
+	stoffe[n] = clampf(stoffe[n] + menge, 0.0, 1.0)
+
+
 func _kandidaten() -> Array:
 	var liste: Array = [[null, C.K_NICHTS]]
 	for o in spiel.objekte:
@@ -214,6 +267,9 @@ func _kandidaten() -> Array:
 	for g in spiel.grummel:
 		if not g.flieht and absf(g.position.x - position.x) < SICHT:
 			liste.append([g, C.K_GRUMMEL])
+	for t in spiel.tiere:
+		if absf(t.position.x - position.x) < SICHT * 0.6:
+			liste.append([t, C.K_TIER])
 	return liste
 
 
@@ -230,6 +286,7 @@ func _entscheiden() -> void:
 		var weg := 0.0
 		if kand[0] != null:
 			weg = absf(kand[0].position.x - position.x) / SICHT * 0.08
+			weg += absi(_ebene_von(kand[0]) - ebene) * 0.03
 		for a in aktionen:
 			var s: float = gehirn.bewertung(triebe, k, a) + rng.randf() * gehirn.neugier - weg
 			s += _befehl_bonus(k, a)
@@ -252,11 +309,18 @@ func _entscheiden() -> void:
 	angekommen = am_ziel
 	extern = 0.0
 	triebe_vorher = triebe.duplicate()
+	ziel_e = ebene
 	if aktion == C.A_UMHER:
-		ziel_x = clampf(position.x + rng.randf_range(-320, 320), spiel.welt.links + 30, spiel.welt.rechts - 30)
+		if spiel.welt.im_haus(position.x) and rng.randf() < 0.3:
+			# explore another floor of the house
+			ziel_e = rng.randi() % spiel.welt.EBENEN
+			ziel_x = rng.randf_range(spiel.welt.HAUS_A + 60, spiel.welt.HAUS_B - 60)
+		else:
+			ziel_x = position.x + rng.randf_range(-320, 320)
 	elif aktion == C.A_WEG:
 		var von := _ziel_pos().x
-		ziel_x = clampf(position.x + signf(position.x - von + 0.01) * 220.0, spiel.welt.links + 30, spiel.welt.rechts - 30)
+		ziel_x = position.x + signf(position.x - von + 0.01) * 220.0
+	ziel_x = clampf(ziel_x, spiel.welt.wand_links(ziel_e) + 30, spiel.welt.wand_rechts(ziel_e) - 30)
 	gedanke = "%s → %s %s" % [tr(C.TRIEB_NAMEN[_grund()]), tr(C.KAT_NAMEN[ziel_kat]), tr(C.AKT_NAMEN[aktion])]
 
 
@@ -280,12 +344,60 @@ func _ziel_pos() -> Vector2:
 	return position
 
 
-func _gehe_zu(x: float, dt: float) -> bool:
+## Floor of a target (creatures, objects; the Grummel and hoppers are always on the ground).
+func _ebene_von(o) -> int:
+	var e = o.get("ebene")
+	return e if e != null else 0
+
+
+func _ziel_ebene() -> int:
+	if ziel_kat == C.K_HAND:
+		return spiel.welt.ebene_bei(spiel.hand_pos)
+	if ziel != null and is_instance_valid(ziel):
+		return _ebene_von(ziel)
+	return ebene
+
+
+## Close to the target: on the same floor and within d.
+func _nah(d: float) -> bool:
+	return ebene == _ziel_ebene() and not schwebt and absf(_ziel_pos().x - position.x) < d
+
+
+## Go to x on floor e (-1 = this floor). Another floor: walk to a light lift and float. True when there.
+func _gehe_zu(x: float, dt: float, e := -1) -> bool:
+	if e < 0:
+		e = ebene
+	if schwebt:
+		return false
+	if e != ebene:
+		if _laufen(spiel.welt.lift_x(position.x), dt, 4.0):
+			schwebt = true
+			schwebe_ziel = e
+		return false
+	return _laufen(x, dt)
+
+
+func _schweben(dt: float) -> void:
+	var zy: float = spiel.welt.boden_y(position.x, schwebe_ziel)
+	position.y = move_toward(position.y, zy, 110.0 * dt)
+	schritt += dt * 3.0
+	if absf(position.y - zy) < 0.5:
+		ebene = schwebe_ziel
+		schwebt = false
+
+
+func _laufen(x: float, dt: float, genau := -1.0) -> bool:
+	x = clampf(x, spiel.welt.wand_links(ebene) + 20, spiel.welt.wand_rechts(ebene) - 20)
 	var dx := x - position.x
-	if absf(dx) < 26.0 * groesse():
+	if genau > 0.0:
+		if absf(dx) < genau:
+			position.x = x
+			return true
+	elif absf(dx) < 26.0 * groesse():
 		return true
 	blick = signf(dx)
-	position.x += signf(dx) * minf(absf(dx), TEMPO * groesse() * dt)
+	var tempo := TEMPO * groesse() * (1.0 + 0.8 * stoffe[C.ADRENALIN])
+	position.x += signf(dx) * minf(absf(dx), tempo * dt)
 	schritt += dt * 9.0
 	return false
 
@@ -312,14 +424,14 @@ func _ausfuehren(dt: float) -> void:
 				_beenden()
 		C.A_UMHER:
 			triebe[C.LANGEWEILE] -= dt * 0.012
-			if _gehe_zu(ziel_x, dt) or aktion_zeit > 7.0:
+			if _gehe_zu(ziel_x, dt, ziel_e) or aktion_zeit > 12.0:
 				_beenden()
 		C.A_WEG:
-			if _gehe_zu(ziel_x, dt) or aktion_zeit > 5.0:
+			if _gehe_zu(ziel_x, dt, ziel_e) or aktion_zeit > 5.0:
 				_beenden()
 		C.A_ESSEN:
 			if not am_ziel:
-				am_ziel = _gehe_zu(_ziel_pos().x, dt)
+				am_ziel = _gehe_zu(_ziel_pos().x, dt, _ziel_ebene())
 				if am_ziel and not angekommen:
 					angekommen = true
 					aktion_zeit = 0.0
@@ -328,16 +440,23 @@ func _ausfuehren(dt: float) -> void:
 				return
 			match ziel_kat:
 				C.K_FRUCHT:
-					triebe[C.HUNGER] -= 0.45
+					if ziel.daten.has("beere"):
+						triebe[C.HUNGER] -= 0.35
+						_stoff(C.ZUCKER, 0.25)
+					else:
+						triebe[C.HUNGER] -= 0.45
+						_stoff(C.ZUCKER, 0.35)
 					_effekt("mampf")
 					spiel.entfernen(ziel)
 				C.K_PILZ:
 					triebe[C.HUNGER] -= 0.1
-					triebe[C.SCHMERZ] += 0.55
+					triebe[C.SCHMERZ] += 0.4
+					_stoff(C.GIFT, 0.5)
 					_effekt("bah")
 					spiel.entfernen(ziel)
 				C.K_KRAUT:
 					triebe[C.HUNGER] -= 0.05
+					_stoff(C.ABWEHR, 0.6)
 					if krank > 0.0:
 						krank = 0.0
 						immun = IMMUN_DAUER
@@ -346,12 +465,15 @@ func _ausfuehren(dt: float) -> void:
 					spiel.entfernen(ziel)
 				C.K_GRUMMEL:
 					geschlagen(ziel)
+				C.K_TIER:
+					ziel.erschrecken(position.x)
+					_effekt("?")
 				_:
 					_effekt("?")
 			_beenden()
 		C.A_SPIELEN:
 			if not am_ziel:
-				am_ziel = _gehe_zu(_ziel_pos().x, dt)
+				am_ziel = _gehe_zu(_ziel_pos().x, dt, _ziel_ebene())
 				if am_ziel and not angekommen:
 					angekommen = true
 					aktion_zeit = 0.0
@@ -362,7 +484,7 @@ func _ausfuehren(dt: float) -> void:
 					triebe[C.MUEDE] += dt * 0.008
 					if absf(ziel.position.x - position.x) < 40.0 and absf(ziel.geschw.x) < 40.0:
 						ziel.geschw = Vector2(blick * rng.randf_range(120, 220), -rng.randf_range(150, 320))
-					am_ziel = absf(ziel.position.x - position.x) < 60.0
+					am_ziel = _nah(60.0)
 				C.K_HAND:
 					triebe[C.LANGEWEILE] -= dt * 0.05
 					triebe[C.EINSAM] -= dt * 0.04
@@ -372,32 +494,42 @@ func _ausfuehren(dt: float) -> void:
 					triebe[C.EINSAM] -= dt * 0.04
 					ziel.triebe[C.EINSAM] = maxf(0.0, ziel.triebe[C.EINSAM] - dt * 0.02)
 					schritt += dt * 6.0
-					am_ziel = absf(ziel.position.x - position.x) < 50.0
+					am_ziel = _nah(50.0)
 				C.K_GRUMMEL:
 					geschlagen(ziel)
 					_beenden()
 					return
+				C.K_TIER:
+					# chasing a hopper: great fun, it hops away
+					triebe[C.LANGEWEILE] -= dt * 0.07
+					_stoff(C.GLUECK, dt * 0.02)
+					if absf(ziel.position.x - position.x) < 50.0:
+						ziel.erschrecken(position.x)
+					am_ziel = _nah(90.0)
 				C.K_FRUCHT, C.K_PILZ, C.K_KRAUT:
 					triebe[C.LANGEWEILE] -= dt * 0.02
 					if absf(ziel.geschw.x) < 10.0:
 						ziel.geschw = Vector2(blick * 60.0, -80.0)
-					am_ziel = absf(ziel.position.x - position.x) < 50.0
+					am_ziel = _nah(50.0)
 			if aktion_zeit > 4.0:
 				_beenden()
 		C.A_RUHEN:
 			if not am_ziel:
-				am_ziel = _gehe_zu(_ziel_pos().x, dt)
+				am_ziel = _gehe_zu(_ziel_pos().x, dt, _ziel_ebene())
 				if am_ziel and not angekommen:
 					angekommen = true
 					aktion_zeit = 0.0
 				return
 			var gut := 0.07 if ziel_kat == C.K_NEST else 0.025
+			if spiel.welt.im_haus(position.x):
+				gut += 0.02  # sleeps better in the house
+				stoffe[C.ADRENALIN] = maxf(0.0, stoffe[C.ADRENALIN] - dt * 0.05)
 			triebe[C.MUEDE] -= dt * gut
 			if triebe[C.MUEDE] < 0.03 or aktion_zeit > 12.0:
 				_beenden()
 		C.A_KUSCHELN:
 			if not am_ziel:
-				am_ziel = _gehe_zu(_ziel_pos().x, dt)
+				am_ziel = _gehe_zu(_ziel_pos().x, dt, _ziel_ebene())
 				if am_ziel and not angekommen:
 					angekommen = true
 					aktion_zeit = 0.0
@@ -406,10 +538,15 @@ func _ausfuehren(dt: float) -> void:
 				geschlagen(ziel)
 				_beenden()
 				return
+			if ziel_kat == C.K_TIER:
+				ziel.kuscheln()
+				triebe[C.EINSAM] -= dt * 0.03
+				_stoff(C.GLUECK, dt * 0.03)
 			if ziel_kat == C.K_WESEN:
+				_stoff(C.GLUECK, dt * 0.04)
 				triebe[C.EINSAM] -= dt * 0.06
 				ziel.triebe[C.EINSAM] = maxf(0.0, ziel.triebe[C.EINSAM] - dt * 0.03)
-				if absf(ziel.position.x - position.x) > 60.0:
+				if not _nah(60.0):
 					am_ziel = false
 			elif ziel_kat == C.K_HAND:
 				triebe[C.EINSAM] -= dt * 0.04
@@ -463,7 +600,7 @@ func _beenden() -> void:
 # ---------------------------------------------------------------- illness, the Grummel
 
 func anstecken() -> void:
-	if tot or krank > 0.0 or immun > 0.0:
+	if tot or krank > 0.0 or immun > 0.0 or rng.randf() < stoffe[C.ABWEHR]:
 		return
 	krank = KRANK_DAUER
 	niesen = 0.0
@@ -472,6 +609,7 @@ func anstecken() -> void:
 ## Hit by a Grummel (it attacked, or the creature bothered it).
 func geschlagen(g) -> void:
 	triebe[C.SCHMERZ] = minf(1.0, triebe[C.SCHMERZ] + 0.25)
+	_stoff(C.ADRENALIN, 0.6)
 	freude = -1.0
 	_effekt("au")
 	if g != null:
@@ -578,6 +716,7 @@ func streicheln() -> void:
 	if tot:
 		return
 	extern += 0.35
+	_stoff(C.GLUECK, 0.4)
 	triebe[C.EINSAM] = maxf(0.0, triebe[C.EINSAM] - 0.2)
 	freude = 1.0
 	_effekt("herz")
@@ -587,6 +726,7 @@ func klapsen() -> void:
 	if tot:
 		return
 	extern -= 0.5
+	_stoff(C.ADRENALIN, 0.3)
 	triebe[C.SCHMERZ] = minf(1.0, triebe[C.SCHMERZ] + 0.25)
 	freude = -1.0
 	_effekt("au")
@@ -608,7 +748,8 @@ func speichern() -> Dictionary:
 		"schwanger": schwanger, "vater_id": vater_id,
 		"vater_genom": vater_genom.speichern() if vater_genom else null,
 		"genom": genom.speichern(), "w": gehirn.w, "x": position.x, "seed": rng.seed, "state": rng.state,
-		"krank": krank, "immun": immun, "nomen": nomen, "verben": verben, "gehorsam": gehorsam, "kategorien": C.KATEGORIEN}
+		"krank": krank, "immun": immun, "nomen": nomen, "verben": verben, "gehorsam": gehorsam, "kategorien": C.KATEGORIEN,
+		"stoffe": stoffe, "ebene": ebene}
 
 
 func laden(d: Dictionary) -> void:
@@ -617,7 +758,7 @@ func laden(d: Dictionary) -> void:
 	gehirn.lernrate = genom.gene["lernrate"]
 	gehirn.neugier = genom.gene["neugier"]
 	gehirn.w = C.umbauen(d["w"], alte_kat)
-	for n in ["krank", "immun", "nomen", "verben", "gehorsam"]:
+	for n in ["krank", "immun", "nomen", "verben", "gehorsam", "stoffe", "ebene"]:
 		if d.has(n):
 			set(n, d[n])
 	farbe = genom.farbe()

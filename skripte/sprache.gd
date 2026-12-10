@@ -28,6 +28,19 @@ const EN := {
 	"Gehirn – was würde es jetzt tun?": "Brain – what would it do now?",
 	"Gewichte je Trieb (Zeile = Gegenstand, Spalte = Handlung)": "Weights per drive (row = object, column = action)",
 	"Letzte Belohnung: %+.2f": "Last reward: %+.2f",
+	"Hüpfer": "hopper", "Zucker": "Sugar", "Gift": "Poison", "Adrenalin": "Adrenaline", "Glückshormon": "Happy hormone",
+	"Abwehrstoff": "Antibodies", "Vergiftung": "poisoning", "Vergiftet": "Poisoned", "Körper": "Body",
+	"Körper – Chemie und Gene": "Body – chemistry and genes", "letzte 4 Minuten": "last 4 minutes",
+	"Gene (Strich = Mitte des Bereichs)": "Genes (line = middle of the range)",
+	"Insel – Bewohner in den letzten 2 Stunden": "Islands – inhabitants over the last 2 hours", "Büsche": "Bushes",
+	"Fellfarbe": "Fur colour", "Helligkeit": "Brightness", "Größe": "Size", "Fühler": "Antennae", "Muster": "Pattern",
+	"Lebensdauer": "Lifespan", "Stoffwechsel": "Metabolism", "Lernrate": "Learning rate", "Neugier": "Curiosity",
+	"Entgiftung": "Detox", "Abwehrkraft": "Immunity",
+	"Zwei Hüpfer sind in den Hain gesprungen": "Two hoppers have hopped into the grove",
+	"Lebend: %d · Eier: %d · Generationen: %d · Büsche: %d · Hüpfer: %d": "Alive: %d · Eggs: %d · Generations: %d · Bushes: %d · Hoppers: %d",
+	"Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · K: Körper · T: Stammbaum":
+		"Left click: select, pet, carry · Right click: slap · Enter: talk · Tab: next · A/D: camera · Space: pause · B: brain · K: body · T: family tree",
+	"Küche": "Kitchen", "Schlafzimmer": "Bedroom", "Spielzimmer": "Playroom",
 	"Gespeichert": "Saved", "Pause": "Paused", "Kamera folgt": "Camera follows",
 }
 

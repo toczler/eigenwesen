@@ -72,6 +72,11 @@ func _lauf() -> void:
 	var a = main.alle_wesen[0]
 	var b = main.alle_wesen[1]
 	b.position.x = a.position.x + 40.0
+	b.ebene = a.ebene
+	for x in [a, b]:  # start healthy, without immunity or antibodies
+		x.krank = 0.0
+		x.immun = 0.0
+		x.stoffe[C.ABWEHR] = 0.0
 	a.anstecken()
 	_pruefe(a.krank > 0.0, "infected")
 	var angesteckt := false

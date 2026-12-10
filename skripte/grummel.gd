@@ -14,7 +14,7 @@ var schlaege := 0
 var flieht := false
 var ziel: Node2D = null
 var ziel_x := 0.0
-var plan := "umher"  # umher, frucht, aergern
+var plan := "umher"  # umher, frucht, aergern, jagen
 var plan_zeit := 0.0
 var blick := -1.0
 var schritt := 0.0
@@ -55,8 +55,16 @@ func sim(dt: float) -> void:
 					_neuer_plan()
 			else:
 				plan_zeit = 0.0
+		"jagen":
+			if ziel == null or ziel.tot or plan_zeit > 14.0:
+				_neuer_plan()
+			elif _gehe_zu(ziel.position.x, dt, 1.3):
+				ziel.tot = true  # caught a hopper
+				_effekt("mampf")
+				satt = 60.0
+				_neuer_plan()
 		"aergern":
-			if ziel == null or ziel.tot or plan_zeit > 15.0:
+			if ziel == null or ziel.tot or plan_zeit > 15.0 or spiel.welt.im_haus(ziel.position.x) or ziel.ebene > 0:
 				_neuer_plan()
 			elif _gehe_zu(ziel.position.x, dt):
 				ziel.geschlagen(self)
@@ -73,16 +81,22 @@ func _neuer_plan() -> void:
 	plan_zeit = 0.0
 	ziel = null
 	var r := rng.randf()
+	if r < 0.2 and satt <= 0.0:
+		for t in spiel.tiere:
+			if not t.tot and absf(t.position.x - position.x) < 500.0:
+				ziel = t
+				plan = "jagen"
+				return
 	if r < 0.35 and satt <= 0.0:
 		for o in spiel.objekte:
-			if o.kat == C.K_FRUCHT and not o.getragen and absf(o.position.x - position.x) < 700.0:
+			if o.kat == C.K_FRUCHT and not o.getragen and o.ebene == 0 and absf(o.position.x - position.x) < 700.0:
 				if ziel == null or absf(o.position.x - position.x) < absf(ziel.position.x - position.x):
 					ziel = o
 		if ziel:
 			plan = "frucht"
 			return
 	if r < 0.65 and ruhe <= 0.0:
-		var opfer: Array = spiel.alle_wesen.filter(func(w): return not w.tot and absf(w.position.x - position.x) < 600.0)
+		var opfer: Array = spiel.alle_wesen.filter(func(w): return not w.tot and w.ebene == 0 and absf(w.position.x - position.x) < 600.0 and not spiel.welt.im_haus(w.position.x))
 		if not opfer.is_empty():
 			ziel = opfer[rng.randi() % opfer.size()]
 			plan = "aergern"

@@ -25,9 +25,20 @@ const K_HAND := 5
 const K_WESEN := 6  # another creature
 const K_KRAUT := 7  # healing herb
 const K_GRUMMEL := 8  # the rival species
-const KATEGORIEN := 9
-const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Ball", "Nest", "Hand", "Wesen", "Kraut", "Grummel"]
+const K_TIER := 9  # hopper, a small animal
+const KATEGORIEN := 10
+const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Ball", "Nest", "Hand", "Wesen", "Kraut", "Grummel", "Hüpfer"]
 const K_EI := 100  # eggs are objects, but creatures do not attend to them
+
+# Body chemistry: substances in the blood (0..1). They change slowly and act on the drives.
+const ZUCKER := 0  # from food; burnt slowly, keeps hunger down
+const GIFT := 1  # from mushrooms; causes pain, broken down by the gene "entgiftung"
+const ADRENALIN := 2  # fright (hits, the Grummel nearby); faster, but tires
+const GLUECK := 3  # petting, playing, cuddling; eases pain and boredom
+const ABWEHR := 4  # immune response; rises during an illness and ends it
+const STOFFE := 5
+const STOFF_NAMEN := ["Zucker", "Gift", "Adrenalin", "Glückshormon", "Abwehrstoff"]
+const STOFF_FARBEN := [Color("ffb347"), Color("9be564"), Color("ff6b6b"), Color("ff9ad5"), Color("6fd3ff")]
 
 # Actions
 const A_WARTEN := 0
@@ -42,6 +53,8 @@ const AKT_NAMEN := ["warten", "umhergehen", "essen", "spielen", "ruhen", "weggeh
 
 const MAX_WESEN := 8  # young and adult creatures + eggs; above this nobody becomes pregnant
 const MAX_GESAMT := 12  # hard limit including old creatures
+const MAX_TIERE := 10  # hoppers
+const MAX_PFLANZEN := 14  # berry bushes
 
 const UMRISS := Color("160f1f")
 

@@ -10,6 +10,7 @@ extends Node2D
 ##   --grummel                a Grummel appears at once (screenshots)
 ##   --woerter                all creatures know the basic words (screenshots)
 ##   --kamera=<x>             camera stays at this x position
+##   --koerper                open the body view (chemistry, genes, island)
 
 const C = preload("res://skripte/konst.gd")
 const Welt = preload("res://skripte/welt.gd")
@@ -20,6 +21,8 @@ const Sprache = preload("res://skripte/sprache.gd")
 const Genom = preload("res://skripte/genom.gd")
 const Grummel = preload("res://skripte/grummel.gd")
 const Kulisse = preload("res://skripte/kulisse.gd")
+const Pflanze = preload("res://skripte/pflanze.gd")
+const Tier = preload("res://skripte/tier.gd")
 
 const SPEICHER := "user://spielstand.dat"
 const AUTOSAVE := 300.0
@@ -55,6 +58,15 @@ var kraut_timer := 0.0
 var grummel: Array = []
 var grummel_timer := 0.0
 var grummel_naechster := 900.0  # game seconds until the next Grummel comes out
+var pflanzen: Array = []
+var tiere: Array = []
+var pflanzen_knoten: Node2D  # bushes are drawn behind everything else
+var vorrat_timer := 0.0
+var tier_timer := 0.0  # time without hoppers
+var samen_timer := 0.0  # time without bushes
+var verlauf: Array = []  # [game time, creatures, hoppers, bushes] every VERLAUF_TAKT
+var verlauf_timer := 0.0
+const VERLAUF_TAKT := 30.0
 var eingabe: LineEdit
 var knopf_tempo: Button
 
@@ -68,10 +80,12 @@ func _ready() -> void:
 	rng.randomize()
 	welt = Welt.new()
 	add_child(welt)
+	pflanzen_knoten = Node2D.new()
+	add_child(pflanzen_knoten)
 	kamera = Camera2D.new()
 	kamera.limit_top = -400
 	kamera.limit_bottom = 1000
-	kamera.limit_left = -200
+	kamera.limit_left = int(welt.links) - 300
 	kamera.limit_right = 2600
 	kamera.position_smoothing_enabled = true
 	add_child(kamera)
@@ -86,6 +100,8 @@ func _ready() -> void:
 		hud.gehirn_sichtbar = true
 	if args.has("stammbaum"):
 		hud.stammbaum_sichtbar = true
+	if args.has("koerper"):
+		hud.koerper_sichtbar = true
 	if args.has("vorlauf"):
 		var n := int(float(args["vorlauf"]) / SCHRITT)
 		for i in n:
@@ -101,7 +117,7 @@ func _ready() -> void:
 				w.lernen_nomen(tr(C.KAT_NAMEN[k]).to_lower(), k, 0.8)
 			for a in C.AKTIONEN:
 				w.lernen_verb(tr(C.AKT_NAMEN[a]).to_lower(), a, 0.8)
-	kamera.position = Vector2(auswahl.position.x if auswahl else 1000.0, 380)
+	kamera.position = Vector2(auswahl.position.x if auswahl else 1000.0, 355)
 	if args.has("kamera"):
 		folgen = false
 		kamera.position.x = float(args["kamera"])
@@ -138,17 +154,27 @@ func _neue_welt(saat: int) -> void:
 		g.queue_free()
 	grummel.clear()
 	grummel_timer = 0.0
+	for p in pflanzen:
+		p.queue_free()
+	pflanzen.clear()
+	for t in tiere:
+		t.queue_free()
+	tiere.clear()
+	verlauf.clear()
 	auswahl = null
 	stammbaum.clear()
 	naechste_id = 1
 	zeit = 0.0
 	rng.seed = saat
-	_objekt(C.K_NEST, Vector2(1150, 0))
-	_objekt(C.K_BALL, Vector2(880, 0))
+	_objekt(C.K_NEST, Vector2(1080, 0), 1)
+	_objekt(C.K_NEST, Vector2(1300, 0), 1)
+	_objekt(C.K_BALL, Vector2(1150, 0), 2)
+	_objekt(C.K_BALL, Vector2(1700, 0))
 	for x in [470.0, 560.0, 610.0]:
 		_objekt(C.K_FRUCHT, Vector2(x, 0))
-	for x in [1450.0, 1600.0]:
+	for x in [1680.0, 1780.0]:
 		_objekt(C.K_PILZ, Vector2(x, 0))
+	_hain_bevoelkern()
 	# a female and a male to start with
 	for i in 2:
 		var g = Genom.zufall(rng)
@@ -156,7 +182,71 @@ func _neue_welt(saat: int) -> void:
 		_neues_wesen(g, [-1, -1], 1, 900.0 + i * 200.0)
 
 
-func _neues_wesen(g: RefCounted, eltern: Array, gen: int, x: float) -> Node2D:
+## The grove starts with a few grown bushes and four hoppers.
+func _hain_bevoelkern() -> void:
+	for x in [-1650.0, -1380.0, -1120.0, -860.0, -560.0]:
+		var p := _neue_pflanze(x + rng.randf_range(-40, 40))
+		p.alter = rng.randf_range(Pflanze.WACHSEN, 1500.0)
+	for i in 4:
+		_neues_tier(rng.randf_range(-1600, -500), 600.0)
+
+
+func _neue_pflanze(x: float) -> Node2D:
+	var p := Pflanze.new()
+	p.spiel = self
+	p.lebensdauer = rng.randf_range(3000.0, 6000.0)
+	p.naechste = rng.randf_range(30.0, 80.0)
+	p.position = Vector2(x, welt.boden_y(x) + 2.0)
+	pflanzen_knoten.add_child(p)
+	pflanzen.append(p)
+	return p
+
+
+func _neues_tier(x: float, alter := 0.0) -> Node2D:
+	var t := Tier.new()
+	t.spiel = self
+	t.alter = alter
+	t.lebensdauer = rng.randf_range(1800.0, 3000.0)
+	t.farbe = Color.from_hsv(rng.randf_range(0.08, 0.14), rng.randf_range(0.45, 0.65), rng.randf_range(0.8, 0.95))
+	t.position = Vector2(x, welt.boden_y(x))
+	t.ziel_x = x
+	add_child(t)
+	tiere.append(t)
+	return t
+
+
+## A bush drops a berry at p.
+func beere(p: Vector2) -> void:
+	var o := _objekt(C.K_FRUCHT, p)
+	o.daten = {"beere": true, "alter": 0.0}
+	o.geschw = Vector2(rng.randf_range(-30, 30), 0)
+
+
+## An uneaten berry has rotted: sometimes its seed takes root.
+func verrottet(o: Node2D) -> void:
+	var x: float = o.position.x
+	entfernen(o)
+	if rng.randf() < 0.35:
+		samen(x)
+
+
+## A seed lands at x (dropped by a hopper or from a rotten berry): a bush grows if there is room.
+func samen(x: float) -> void:
+	if pflanzen.size() >= C.MAX_PFLANZEN or not welt.pflanze_erlaubt(x):
+		return
+	for p in pflanzen:
+		if absf(p.position.x - x) < 90.0:
+			return
+	_neue_pflanze(x)
+
+
+## A well-fed hopper has a young one.
+func tier_geboren(mutter: Node2D) -> void:
+	if tiere.size() < C.MAX_TIERE:
+		_neues_tier(mutter.position.x - mutter.blick * 14.0)
+
+
+func _neues_wesen(g: RefCounted, eltern: Array, gen: int, x: float, ebene := 0) -> Node2D:
 	var w := Wesen.new()
 	w.spiel = self
 	w.schluepfen(g, naechste_id, eltern, gen, rng.randi())
@@ -164,7 +254,8 @@ func _neues_wesen(g: RefCounted, eltern: Array, gen: int, x: float) -> Node2D:
 	var namen := stammbaum.map(func(e): return e["name"])
 	while w.name_text in namen:
 		w.name_text = Genom.name_neu(w.rng)
-	w.position = Vector2(x, welt.boden_y(x))
+	w.ebene = ebene
+	w.position = Vector2(x, welt.boden_y(x, ebene))
 	add_child(w)
 	alle_wesen.append(w)
 	stammbaum.append({"id": w.id, "name": w.name_text, "farbe": w.farbe, "eltern": eltern, "generation": gen,
@@ -204,7 +295,7 @@ func platz_frei() -> bool:
 func ei_legen(mutter: Node2D) -> void:
 	if mutter.vater_genom == null:
 		return
-	var o := _objekt(C.K_EI, Vector2(mutter.position.x - mutter.blick * 30.0, 0))
+	var o := _objekt(C.K_EI, Vector2(mutter.position.x - mutter.blick * 30.0, 0), mutter.ebene)
 	o.daten = {"genom": Genom.kreuzen(mutter.genom, mutter.vater_genom, rng),
 		"eltern": [mutter.id, mutter.vater_id],
 		"generation": maxi(mutter.generation, _eintrag(mutter.vater_id).get("generation", 1)) + 1, "brut": 0.0}
@@ -260,6 +351,9 @@ func _gezeigt() -> int:
 	for g in grummel:
 		if g.treffer(hand_pos):
 			return C.K_GRUMMEL
+	for t in tiere:
+		if t.treffer(hand_pos):
+			return C.K_TIER
 	for w in alle_wesen:
 		if not w.tot and w.treffer(hand_pos) and w != auswahl:
 			return C.K_WESEN
@@ -277,19 +371,26 @@ func neues_ei() -> void:
 	if not platz_frei():
 		hud.zeige(tr("Die Insel ist voll"))
 		return
-	var x := rng.randf_range(800, 1300)
-	var o := _objekt(C.K_EI, Vector2(x, 0))
+	var x := rng.randf_range(welt.BRUT_X - 60.0, welt.BRUT_X + 60.0)
+	var o := _objekt(C.K_EI, Vector2(x, 0), 1)  # under the egg lamp
 	o.daten = {"genom": Genom.zufall(rng), "eltern": [-1, -1], "generation": 1, "brut": 0.0}
 
 
-func _objekt(kat: int, p: Vector2) -> Node2D:
+func _objekt(kat: int, p: Vector2, ebene := 0) -> Node2D:
 	var o := Objekt.new()
 	o.kat = kat
+	o.ebene = ebene
 	o.welt = welt
-	o.position = Vector2(p.x, welt.boden_y(p.x) - 10.0 if p.y == 0 else p.y)
+	o.spiel = self
+	o.position = Vector2(p.x, welt.boden_y(p.x, ebene) - 10.0 if p.y == 0 else p.y)
 	add_child(o)
 	objekte.append(o)
 	return o
+
+
+## Eggs under the egg lamp in the bedroom are kept warm and hatch faster.
+func unter_brutlampe(o: Node2D) -> bool:
+	return o.ebene == 1 and absf(o.position.x - welt.BRUT_X) < 110.0
 
 
 func entfernen(o: Node2D) -> void:
@@ -328,9 +429,9 @@ func _sim(dt: float) -> void:
 	for o in objekte.duplicate():
 		o.sim(dt)
 		if o.kat == C.K_EI and not o.getragen:
-			o.daten["brut"] += dt
+			o.daten["brut"] += dt * (1.6 if unter_brutlampe(o) else 1.0)
 			if o.daten["brut"] >= BRUTZEIT:
-				var w := _neues_wesen(o.daten["genom"], o.daten["eltern"], o.daten["generation"], o.position.x)
+				var w := _neues_wesen(o.daten["genom"], o.daten["eltern"], o.daten["generation"], o.position.x, o.ebene)
 				hud.zeige(tr("%s ist geschlüpft") % w.name_text)
 				entfernen(o)
 	# the tree drops fruit (faster when more mouths need feeding), mushrooms grow near the pond
@@ -344,12 +445,23 @@ func _sim(dt: float) -> void:
 	pilz_timer += dt
 	if pilz_timer > 60.0 and _zaehle(C.K_PILZ) < 3:
 		pilz_timer = 0.0
-		_objekt(C.K_PILZ, Vector2(rng.randf_range(1350, 1850), 0))
+		_objekt(C.K_PILZ, Vector2(rng.randf_range(1640, 1850), 0))
 	# healing herbs grow by the pond
 	kraut_timer += dt
 	if kraut_timer > 120.0 and _zaehle(C.K_KRAUT) < 2:
 		kraut_timer = 0.0
 		_objekt(C.K_KRAUT, Vector2(rng.randf_range(1700, 1860), 0))
+	# the pantry in the kitchen fills up slowly
+	vorrat_timer += dt
+	if vorrat_timer > 150.0:
+		vorrat_timer = 0.0
+		var da := 0
+		for o in objekte:
+			if o.kat == C.K_FRUCHT and o.ebene == 0 and absf(o.position.x - welt.VORRAT_X) < 120.0:
+				da += 1
+		if da < 2:
+			var o := _objekt(C.K_FRUCHT, Vector2(welt.VORRAT_X + rng.randf_range(-10, 10), welt.HAUS_Y - 60.0))
+			o.geschw = Vector2(rng.randf_range(40, 90), -120)
 	# now and then a Grummel comes out of its cave
 	grummel_timer += dt
 	if grummel.is_empty() and grummel_timer > grummel_naechster and lebende() >= 2:
@@ -361,6 +473,37 @@ func _sim(dt: float) -> void:
 		if g.weg:
 			grummel.erase(g)
 			g.queue_free()
+	_oekosystem(dt)
+
+
+## Bushes and hoppers live and die; if one kind dies out, a few come back after a while.
+func _oekosystem(dt: float) -> void:
+	for p in pflanzen.duplicate():
+		p.sim(dt)
+		if p.welk:
+			pflanzen.erase(p)
+			p.queue_free()
+	for t in tiere.duplicate():
+		t.sim(dt)
+		if t.tot:
+			tiere.erase(t)
+			t.queue_free()
+	tier_timer = tier_timer + dt if tiere.is_empty() else 0.0
+	if tier_timer > 900.0:
+		tier_timer = 0.0
+		for i in 2:
+			_neues_tier(welt.links + 60.0 + i * 30.0, 400.0)
+		hud.zeige(tr("Zwei Hüpfer sind in den Hain gesprungen"))
+	samen_timer = samen_timer + dt if pflanzen.size() < 2 else 0.0
+	if samen_timer > 600.0:
+		samen_timer = 0.0
+		samen(rng.randf_range(welt.links + 100.0, welt.B_RECHTS - 100.0))
+	verlauf_timer += dt
+	if verlauf_timer >= VERLAUF_TAKT:
+		verlauf_timer = 0.0
+		verlauf.append([zeit, lebende(), tiere.size(), pflanzen.size()])
+		if verlauf.size() > 240:
+			verlauf.pop_front()
 
 
 func _process(delta: float) -> void:
@@ -384,7 +527,7 @@ func _process(delta: float) -> void:
 		kamera.position.x += dx * 700.0 * delta
 	elif folgen and auswahl:
 		kamera.position.x = auswahl.position.x
-	kamera.position.x = clampf(kamera.position.x, 400, 2000)
+	kamera.position.x = clampf(kamera.position.x, welt.links + 280.0, 2000.0)
 	if getragen:
 		getragen.position = hand_pos
 	seit_autosave += delta
@@ -425,6 +568,7 @@ func _unhandled_input(e: InputEvent) -> void:
 						break
 		elif not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and getragen:
 			getragen.getragen = false
+			getragen.ebene = welt.ebene_bei(getragen.position)
 			getragen.geschw = trage_geschw.limit_length(900.0)
 			getragen = null
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and w:
@@ -436,7 +580,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				eingabe.grab_focus()
 			KEY_B:
-				hud.gehirn_sichtbar = not hud.gehirn_sichtbar
+				_ansicht("gehirn")
+			KEY_K:
+				_ansicht("koerper")
 			KEY_T:
 				hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar
 			KEY_TAB:
@@ -485,7 +631,8 @@ func _oberflaeche() -> void:
 	leiste.add_theme_constant_override("separation", 6)
 	ebene.add_child(leiste)
 	knopf_tempo = _knopf(leiste, "1×", _tempo_wechsel)
-	_knopf(leiste, tr("Gehirn"), func(): hud.gehirn_sichtbar = not hud.gehirn_sichtbar)
+	_knopf(leiste, tr("Gehirn"), _ansicht.bind("gehirn"))
+	_knopf(leiste, tr("Körper"), _ansicht.bind("koerper"))
 	_knopf(leiste, "DE/EN", _sprache_wechsel)
 	_knopf(leiste, tr("Stammbaum"), func(): hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar)
 	_knopf(leiste, tr("Neues Ei"), neues_ei)
@@ -539,6 +686,16 @@ func _thema() -> Theme:
 	return t
 
 
+## Brain and body view share the right side: opening one closes the other.
+func _ansicht(welche: String) -> void:
+	if welche == "gehirn":
+		hud.gehirn_sichtbar = not hud.gehirn_sichtbar
+		hud.koerper_sichtbar = false
+	else:
+		hud.koerper_sichtbar = not hud.koerper_sichtbar
+		hud.gehirn_sichtbar = false
+
+
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -580,17 +737,18 @@ func _speichern() -> void:
 	seit_autosave = 0.0
 	if not speichern_an or alle_wesen.is_empty() and objekte.is_empty():
 		return
-	var d := {"version": 3, "grummel": grummel.map(func(g): return g.speichern()),
+	var d := {"version": 4, "grummel": grummel.map(func(g): return g.speichern()),
+		"pflanzen": pflanzen.map(func(p): return p.speichern()), "tiere": tiere.map(func(t): return t.speichern()),
+		"verlauf": verlauf, "oeko_timer": [tier_timer, samen_timer, verlauf_timer],
 		"timer": [frucht_timer, pilz_timer, kraut_timer, grummel_timer, grummel_naechster], "zeit": zeit, "naechste_id": naechste_id, "stammbaum": stammbaum,
 		"auswahl": auswahl.id if auswahl else -1, "wesen": [], "objekte": [], "sprache": TranslationServer.get_locale()}
 	for w in alle_wesen:
 		d["wesen"].append(w.speichern())
 	for o in objekte:
-		var daten := {}
+		var daten: Dictionary = o.daten.duplicate()
 		if o.kat == C.K_EI:
-			daten = o.daten.duplicate()
 			daten["genom"] = o.daten["genom"].speichern()
-		d["objekte"].append([o.kat, o.position.x, o.position.y, daten])
+		d["objekte"].append([o.kat, o.position.x, o.position.y, daten, o.ebene])
 	var f := FileAccess.open_compressed(speicher_pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f:
 		f.store_var(d)
@@ -605,9 +763,9 @@ func _laden() -> bool:
 		return false
 	var d = f.get_var()
 	f.close()
-	if typeof(d) != TYPE_DICTIONARY or not d.get("version", 0) in [2, 3]:
+	if typeof(d) != TYPE_DICTIONARY or not d.get("version", 0) in [2, 3, 4]:
 		return false  # saves from v0.1 are not compatible
-	var alte_kat: int = 7 if d["version"] == 2 else C.KATEGORIEN
+	var alte_kat: int = {2: 7, 3: 9}.get(d["version"], C.KATEGORIEN)
 	_neue_welt(0)
 	for o in objekte:
 		o.queue_free()
@@ -623,16 +781,32 @@ func _laden() -> bool:
 		var w := Wesen.new()
 		w.spiel = self
 		w.laden(wd)
-		w.position.y = welt.boden_y(w.position.x)
+		w.position.y = welt.boden_y(w.position.x, w.ebene)
 		add_child(w)
 		alle_wesen.append(w)
 		if w.id == d["auswahl"]:
 			auswahl = w
 	for od in d["objekte"]:
-		var o := _objekt(od[0], Vector2(od[1], od[2]))
+		var o := _objekt(od[0], Vector2(od[1], od[2]), od[4] if od.size() > 4 else 0)
+		o.daten = od[3].duplicate()
 		if od[0] == C.K_EI:
-			o.daten = od[3].duplicate()
 			o.daten["genom"] = Genom.aus(od[3]["genom"], alte_kat)
+	if d.has("pflanzen"):
+		for p in pflanzen:
+			p.queue_free()
+		pflanzen.clear()
+		for t in tiere:
+			t.queue_free()
+		tiere.clear()
+		for pd in d["pflanzen"]:
+			_neue_pflanze(pd[0]).laden(pd)
+		for td in d["tiere"]:
+			var t := _neues_tier(td[0])
+			t.laden(td)
+		verlauf = d["verlauf"]
+		tier_timer = d["oeko_timer"][0]
+		samen_timer = d["oeko_timer"][1]
+		verlauf_timer = d["oeko_timer"][2]
 	for gd in d.get("grummel", []):
 		var g := _neuer_grummel()
 		g.laden(gd)
