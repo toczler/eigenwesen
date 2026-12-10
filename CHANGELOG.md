@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0 – unreleased
+- Genome (colour, size, ears, lifespan, metabolism, learning rate, curiosity, sex, instincts), crossing over and mutation.
+- Several creatures: they see each other, play together and cuddle. Fertile adults conceive eggs, eggs hatch.
+- Health, ageing (baby, child, adult, old) and death by hunger, pain or old age.
+- Family tree view (T), select creatures by clicking or Tab, "New egg" and "Restart".
+- Learning credits each drive only for its own decrease; harm, petting and effort are shared.
+- Exhausted creatures fall asleep; actions end after 25 s at the latest.
+- New tests: breeding over 8 game hours, inheritance and save/load. Saves from 0.1 are not loaded.
+
 ## 0.1.0 – unreleased
 - Floating island with a tree that drops fruit, mushrooms that grow back, a ball and a nest.
 - One creature: five drives, a learning single-layer brain, growth from baby to adult.

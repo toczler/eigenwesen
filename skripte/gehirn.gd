@@ -4,9 +4,10 @@ extends RefCounted
 ## Input: the current drives together with the category of the object the creature
 ## is looking at (drive x category, one weight per action).
 ## Output: a score for every action. The creature picks the best (object, action) pair.
-## Learning: when an action ends, the reward is how much the drives went down plus
-## any petting (+) or slapping (-) by the player. The weights that took part in the
-## decision move towards that reward, in proportion to how strong each drive was.
+## Learning: when an action ends, each drive's weight learns from how much that drive went down.
+## Harm (a drive going up), the player's petting (+) or slapping (-) and a small effort cost
+## are shared out among the drives in proportion to how strong they were at the decision.
+## So "hungry -> cuddle" is not rewarded just because cuddling felt good for another drive.
 
 const C = preload("res://skripte/konst.gd")
 
@@ -27,19 +28,12 @@ func gewicht(t: int, k: int, a: int) -> float:
 	return w[idx(t, k, a)]
 
 
-## Innate starting weights: a weak urge to eat things, rest when tired and play when bored.
-## Everything else starts near zero and must be learned.
-func instinkte(rng: RandomNumberGenerator) -> void:
+## Starting weights come from the instinct genes (plus a little noise); learning rate and curiosity too.
+func von_genom(g: RefCounted, rng: RandomNumberGenerator) -> void:
 	for i in w.size():
-		w[i] = rng.randf_range(-0.04, 0.04)
-	for k in [C.K_FRUCHT, C.K_PILZ, C.K_BALL]:
-		w[idx(C.HUNGER, k, C.A_ESSEN)] += 0.25
-	for k in C.KATEGORIEN:
-		w[idx(C.MUEDE, k, C.A_RUHEN)] += 0.25
-		w[idx(C.LANGEWEILE, k, C.A_SPIELEN)] += 0.15
-	w[idx(C.LANGEWEILE, C.K_NICHTS, C.A_UMHER)] += 0.2
-	w[idx(C.SCHMERZ, C.K_HAND, C.A_WEG)] += 0.1
-	w[idx(C.EINSAM, C.K_HAND, C.A_SPIELEN)] += 0.1
+		w[i] = g.instinkte[i] + rng.randf_range(-0.02, 0.02)
+	lernrate = g.gene["lernrate"]
+	neugier = g.gene["neugier"]
 
 
 func bewertung(triebe: PackedFloat32Array, k: int, a: int) -> float:
@@ -49,13 +43,22 @@ func bewertung(triebe: PackedFloat32Array, k: int, a: int) -> float:
 	return s
 
 
-## Reinforce the decision (category k, action a) that was made with drives `triebe_vorher`.
-func lernen(triebe_vorher: PackedFloat32Array, k: int, a: int, belohnung: float) -> void:
+## Reinforce the decision (category k, action a) made with drives `vorher`, which are now `nachher`.
+## Returns the total reward (for display).
+func lernen(vorher: PackedFloat32Array, nachher: PackedFloat32Array, k: int, a: int, extern: float, aufwand: float) -> float:
 	var summe := 0.0
+	var geteilt := extern - aufwand
+	var gesamt := extern - aufwand
 	for t in C.TRIEBE:
-		summe += triebe_vorher[t]
+		summe += vorher[t]
+		var d := vorher[t] - nachher[t]
+		gesamt += d
+		if d < 0.0:
+			geteilt += d  # harm is blamed on every active drive
 	if summe < 0.001:
-		return
+		return gesamt
 	for t in C.TRIEBE:
+		var eigen := maxf(0.0, vorher[t] - nachher[t])
 		var i := idx(t, k, a)
-		w[i] = clampf(w[i] + lernrate * belohnung * triebe_vorher[t] / summe, -1.0, 1.0)
+		w[i] = clampf(w[i] + lernrate * (eigen + geteilt * vorher[t] / summe), -1.0, 1.0)
+	return gesamt

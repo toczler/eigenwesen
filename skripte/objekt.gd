@@ -8,6 +8,7 @@ var geschw := Vector2.ZERO
 var getragen := false
 var welt: Node2D  # provides boden_y(x), links, rechts
 var phase := 0.0
+var daten := {}  # eggs: genom, eltern, generation, brut (time incubated)
 
 
 func radius() -> float:
@@ -18,6 +19,8 @@ func radius() -> float:
 			return 30.0
 		C.K_PILZ:
 			return 11.0
+		C.K_EI:
+			return 13.0
 	return 10.0
 
 
@@ -52,6 +55,23 @@ func sim(dt: float) -> void:
 
 func _draw() -> void:
 	match kat:
+		C.K_EI:
+			var brut: float = daten.get("brut", 0.0) / 120.0
+			var wackeln := sin(phase * 14.0) * 0.12 * brut if brut > 0.6 else 0.0
+			draw_set_transform(Vector2(0, 0), wackeln)
+			var ei := PackedVector2Array()
+			for i in 20:
+				var a := TAU * i / 20.0
+				ei.append(Vector2(cos(a) * 11.0, sin(a) * (14.0 if sin(a) < 0 else 11.0)))
+			var f: Color = daten["genom"].farbe() if daten.has("genom") else Color.WHITE
+			draw_colored_polygon(ei, Color("f6f0e2"))
+			for p in [Vector2(-4, -6), Vector2(4, 2), Vector2(-2, 6)]:
+				draw_circle(p, 2.5, f)
+			ei.append(ei[0])
+			draw_polyline(ei, C.UMRISS, 2.5)
+			if brut > 0.8:
+				draw_polyline(PackedVector2Array([Vector2(-8, -2), Vector2(-3, 2), Vector2(1, -3), Vector2(6, 1)]), C.UMRISS, 1.5)
+			draw_set_transform(Vector2.ZERO)
 		C.K_FRUCHT:
 			draw_circle(Vector2.ZERO, 11.0, C.UMRISS)
 			draw_circle(Vector2.ZERO, 9.0, Color("e2503f"))

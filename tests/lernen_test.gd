@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless test: one creature lives alone for 60 game minutes.
-## It must learn that fruit is better to eat than mushrooms, and keep its hunger in check.
+## Headless test: the two starting creatures live for 60 game minutes.
+## Each must learn that fruit is better to eat than mushrooms, and keep its hunger in check.
 ## Run: godot --headless --path . -s tests/lernen_test.gd -- --keinspeichern
 
 const C = preload("res://skripte/konst.gd")
@@ -17,27 +17,28 @@ func _lauf() -> void:
 		root.add_child(main)
 		main.speichern_an = false
 		main._neue_welt(saat)
-		main.rng.seed = saat
-		var hunger_summe := 0.0
 		var schritte := int(3600.0 / main.SCHRITT)
-		var essen := {C.K_FRUCHT: 0, C.K_PILZ: 0}
+		var hunger := {}
 		for i in schritte:
-			var vorher: int = main.objekte.size()
-			var a: int = main.wesen.aktion
-			var k: int = main.wesen.ziel_kat
 			main._sim(main.SCHRITT)
-			if a == C.A_ESSEN and main.objekte.size() < vorher and essen.has(k):
-				essen[k] += 1
-			hunger_summe += main.wesen.triebe[C.HUNGER]
-		var g = main.wesen.gehirn
-		var frucht: float = g.gewicht(C.HUNGER, C.K_FRUCHT, C.A_ESSEN)
-		var pilz: float = g.gewicht(C.HUNGER, C.K_PILZ, C.A_ESSEN)
-		var hunger := hunger_summe / schritte
-		var ok := frucht > pilz + 0.2 and hunger < 0.5
-		print("seed %d: fruit-eat %.2f  mushroom-eat %.2f  mean hunger %.2f  eaten fruit %d mushroom %d  %s" % [
-			saat, frucht, pilz, hunger, essen[C.K_FRUCHT], essen[C.K_PILZ], "OK" if ok else "FAIL"])
-		if not ok:
-			fehler += 1
+			for w in main.alle_wesen:
+				hunger[w.id] = hunger.get(w.id, 0.0) + w.triebe[C.HUNGER] / schritte
+		var gefunden := 0
+		for w in main.alle_wesen:
+			if w.id > 2:
+				continue  # only the two starters are old enough to judge
+			var g = w.gehirn
+			var frucht: float = g.gewicht(C.HUNGER, C.K_FRUCHT, C.A_ESSEN)
+			var pilz: float = g.gewicht(C.HUNGER, C.K_PILZ, C.A_ESSEN)
+			var ok: bool = not w.tot and frucht > pilz + 0.2 and hunger[w.id] < 0.5
+			print("seed %d %s: fruit-eat %.2f  mushroom-eat %.2f  mean hunger %.2f  health %.2f  %s" % [
+				saat, w.name_text, frucht, pilz, hunger[w.id], w.gesundheit, "OK" if ok else "FAIL"])
+			gefunden += 1
+			if not ok:
+				fehler += 1
+		if gefunden < 2:
+			print("seed %d: a starting creature died  FAIL" % saat)
+			fehler += 2 - gefunden
 		main.free()
-	print("RESULT %d/5 failed" % fehler)
+	print("RESULT %d/10 failed" % fehler)
 	quit(1 if fehler else 0)

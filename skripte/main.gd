@@ -14,14 +14,21 @@ const Wesen = preload("res://skripte/wesen.gd")
 const Objekt = preload("res://skripte/objekt.gd")
 const Hud = preload("res://skripte/hud.gd")
 const Sprache = preload("res://skripte/sprache.gd")
+const Genom = preload("res://skripte/genom.gd")
 
 const SPEICHER := "user://spielstand.dat"
 const AUTOSAVE := 300.0
 const SCHRITT := 0.05  # fixed simulation step in game seconds
+const BRUTZEIT := 120.0  # egg hatches after this many game seconds
+const TOT_WEG := 30.0  # a dead body disappears after this
 
 var welt: Node2D
-var wesen: Node2D
+var alle_wesen: Array = []
+var auswahl: Node2D = null  # creature shown in the panel and followed by the camera
 var objekte: Array = []
+var stammbaum: Array = []  # every creature ever: {id, name, farbe, eltern, generation, geboren, gestorben, ursache, weiblich}
+var naechste_id := 1
+var speicher_pfad := SPEICHER
 var hud: Control
 var kamera: Camera2D
 var rng := RandomNumberGenerator.new()
@@ -63,11 +70,13 @@ func _ready() -> void:
 		_neue_welt(rng.randi())
 	if args.has("gehirn"):
 		hud.gehirn_sichtbar = true
+	if args.has("stammbaum"):
+		hud.stammbaum_sichtbar = true
 	if args.has("vorlauf"):
 		var n := int(float(args["vorlauf"]) / SCHRITT)
 		for i in n:
 			_sim(SCHRITT)
-	kamera.position = Vector2(wesen.position.x, 380)
+	kamera.position = Vector2(auswahl.position.x if auswahl else 1000.0, 380)
 	kamera.reset_smoothing()
 	if args.has("shot"):
 		_foto(args["shot"], float(args.get("sek", "2")))
@@ -94,20 +103,97 @@ func _neue_welt(saat: int) -> void:
 	for o in objekte:
 		o.queue_free()
 	objekte.clear()
-	if wesen:
-		wesen.queue_free()
+	for w in alle_wesen:
+		w.queue_free()
+	alle_wesen.clear()
+	auswahl = null
+	stammbaum.clear()
+	naechste_id = 1
 	zeit = 0.0
+	rng.seed = saat
 	_objekt(C.K_NEST, Vector2(1150, 0))
 	_objekt(C.K_BALL, Vector2(880, 0))
 	for x in [470.0, 560.0, 610.0]:
 		_objekt(C.K_FRUCHT, Vector2(x, 0))
 	for x in [1450.0, 1600.0]:
 		_objekt(C.K_PILZ, Vector2(x, 0))
-	wesen = Wesen.new()
-	wesen.spiel = self
-	wesen.neu(saat)
-	wesen.position = Vector2(1000, welt.boden_y(1000))
-	add_child(wesen)
+	# a female and a male to start with
+	for i in 2:
+		var g = Genom.zufall(rng)
+		g.gene["geschlecht"] = float(i)
+		_neues_wesen(g, [-1, -1], 1, 900.0 + i * 200.0)
+
+
+func _neues_wesen(g: RefCounted, eltern: Array, gen: int, x: float) -> Node2D:
+	var w := Wesen.new()
+	w.spiel = self
+	w.schluepfen(g, naechste_id, eltern, gen, rng.randi())
+	naechste_id += 1
+	var namen := stammbaum.map(func(e): return e["name"])
+	while w.name_text in namen:
+		w.name_text = Genom.name_neu(w.rng)
+	w.position = Vector2(x, welt.boden_y(x))
+	add_child(w)
+	alle_wesen.append(w)
+	stammbaum.append({"id": w.id, "name": w.name_text, "farbe": w.farbe, "eltern": eltern, "generation": gen,
+		"geboren": zeit, "gestorben": -1.0, "ursache": "", "weiblich": w.weiblich()})
+	if auswahl == null:
+		auswahl = w
+	return w
+
+
+func _eintrag(id: int) -> Dictionary:
+	for e in stammbaum:
+		if e["id"] == id:
+			return e
+	return {}
+
+
+func lebende() -> int:
+	var n := 0
+	for w in alle_wesen:
+		if not w.tot:
+			n += 1
+	return n
+
+
+## Old creatures do not count against MAX_WESEN, so the next generation can breed before they die.
+func platz_frei() -> bool:
+	var jung := 0
+	var eier := _zaehle(C.K_EI)
+	for w in alle_wesen:
+		if not w.tot and w.lebensphase() != "Alt":
+			jung += 1
+		if not w.tot and w.schwanger >= 0.0:
+			eier += 1  # an egg on the way
+	return jung + eier < C.MAX_WESEN and lebende() + eier < C.MAX_GESAMT
+
+
+func ei_legen(mutter: Node2D) -> void:
+	if mutter.vater_genom == null:
+		return
+	var o := _objekt(C.K_EI, Vector2(mutter.position.x - mutter.blick * 30.0, 0))
+	o.daten = {"genom": Genom.kreuzen(mutter.genom, mutter.vater_genom, rng),
+		"eltern": [mutter.id, mutter.vater_id],
+		"generation": maxi(mutter.generation, _eintrag(mutter.vater_id).get("generation", 1)) + 1, "brut": 0.0}
+	mutter.vater_genom = null
+	hud.zeige(tr("%s hat ein Ei gelegt") % mutter.name_text)
+
+
+func gestorben(w: Node2D) -> void:
+	var e := _eintrag(w.id)
+	e["gestorben"] = zeit
+	e["ursache"] = w.ursache
+	hud.zeige(tr("%s ist gestorben (%s)") % [w.name_text, tr(w.ursache)])
+
+
+func neues_ei() -> void:
+	if not platz_frei():
+		hud.zeige(tr("Die Insel ist voll"))
+		return
+	var x := rng.randf_range(800, 1300)
+	var o := _objekt(C.K_EI, Vector2(x, 0))
+	o.daten = {"genom": Genom.zufall(rng), "eltern": [-1, -1], "generation": 1, "brut": 0.0}
 
 
 func _objekt(kat: int, p: Vector2) -> Node2D:
@@ -141,12 +227,30 @@ func _zaehle(kat: int) -> int:
 
 func _sim(dt: float) -> void:
 	zeit += dt
-	wesen.sim(dt)
-	for o in objekte:
+	for w in alle_wesen.duplicate():
+		w.sim(dt)
+		if w.tot and w.tot_seit > TOT_WEG:
+			alle_wesen.erase(w)
+			w.queue_free()
+			if auswahl == w:
+				auswahl = null
+	if auswahl == null or auswahl.tot:
+		for w in alle_wesen:
+			if not w.tot:
+				auswahl = w
+				break
+	for o in objekte.duplicate():
 		o.sim(dt)
-	# the tree drops fruit, mushrooms grow near the pond
-	frucht_timer += dt
-	if frucht_timer > 20.0 and _zaehle(C.K_FRUCHT) < 4:
+		if o.kat == C.K_EI and not o.getragen:
+			o.daten["brut"] += dt
+			if o.daten["brut"] >= BRUTZEIT:
+				var w := _neues_wesen(o.daten["genom"], o.daten["eltern"], o.daten["generation"], o.position.x)
+				hud.zeige(tr("%s ist geschlüpft") % w.name_text)
+				entfernen(o)
+	# the tree drops fruit (faster when more mouths need feeding), mushrooms grow near the pond
+	var n := lebende()
+	frucht_timer += dt * maxf(1.0, n * 0.6)
+	if frucht_timer > 20.0 and _zaehle(C.K_FRUCHT) < 3 + n:
 		frucht_timer = 0.0
 		var x: float = welt.BAUM_X + rng.randf_range(-80, 80)
 		var o := _objekt(C.K_FRUCHT, Vector2(x, welt.boden_y(x) - 200))
@@ -174,8 +278,8 @@ func _process(delta: float) -> void:
 	if dx != 0.0:
 		folgen = false
 		kamera.position.x += dx * 700.0 * delta
-	elif folgen:
-		kamera.position.x = wesen.position.x
+	elif folgen and auswahl:
+		kamera.position.x = auswahl.position.x
 	kamera.position.x = clampf(kamera.position.x, 400, 2000)
 	if getragen:
 		getragen.position = hand_pos
@@ -195,9 +299,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton:
 		hand_pos = get_global_mouse_position()
 		hand_zuletzt = zeit
+		var w := _wesen_bei(hand_pos)
 		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			if wesen.treffer(hand_pos):
-				wesen.streicheln()
+			if w:
+				auswahl = w
+				folgen = true
+				w.streicheln()
 			else:
 				for o in objekte:
 					if o.position.distance_to(hand_pos) < o.radius() + 8.0:
@@ -208,19 +315,38 @@ func _unhandled_input(e: InputEvent) -> void:
 			getragen.getragen = false
 			getragen.geschw = trage_geschw.limit_length(900.0)
 			getragen = null
-		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and wesen.treffer(hand_pos):
-			wesen.klapsen()
+		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and w:
+			w.klapsen()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_SPACE:
 				_pause()
 			KEY_B:
 				hud.gehirn_sichtbar = not hud.gehirn_sichtbar
+			KEY_T:
+				hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar
+			KEY_TAB:
+				_naechstes()
 			KEY_F:
 				folgen = true
 				hud.zeige(tr("Kamera folgt"))
 			KEY_F5:
 				_speichern()
+
+
+func _wesen_bei(p: Vector2) -> Node2D:
+	for w in alle_wesen:
+		if not w.tot and w.treffer(p):
+			return w
+	return null
+
+
+func _naechstes() -> void:
+	var lebend := alle_wesen.filter(func(w): return not w.tot)
+	if lebend.is_empty():
+		return
+	auswahl = lebend[(lebend.find(auswahl) + 1) % lebend.size()]
+	folgen = true
 
 
 func _notification(what: int) -> void:
@@ -239,13 +365,15 @@ func _oberflaeche() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ebene.add_child(hud)
 	var leiste := HBoxContainer.new()
-	leiste.position = Vector2(12, 254)
+	leiste.position = Vector2(12, 328)
 	leiste.add_theme_constant_override("separation", 6)
 	ebene.add_child(leiste)
 	knopf_tempo = _knopf(leiste, "1×", _tempo_wechsel)
 	_knopf(leiste, tr("Gehirn"), func(): hud.gehirn_sichtbar = not hud.gehirn_sichtbar)
 	_knopf(leiste, "DE/EN", _sprache_wechsel)
-	_knopf(leiste, tr("Neues Ei"), _neues_ei)
+	_knopf(leiste, tr("Stammbaum"), func(): hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar)
+	_knopf(leiste, tr("Neues Ei"), neues_ei)
+	_knopf(leiste, tr("Neu"), _neu_beginnen)
 
 
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
@@ -274,9 +402,9 @@ func _sprache_wechsel() -> void:
 	get_tree().reload_current_scene()
 
 
-func _neues_ei() -> void:
+func _neu_beginnen() -> void:
 	var d := ConfirmationDialog.new()
-	d.dialog_text = tr("Wirklich ein neues Ei? Das jetzige Wesen geht verloren.")
+	d.dialog_text = tr("Wirklich neu beginnen? Alle Wesen gehen verloren.")
 	d.confirmed.connect(func(): _neue_welt(rng.randi()))
 	hud.get_parent().add_child(d)
 	d.popup_centered()
@@ -286,36 +414,59 @@ func _neues_ei() -> void:
 
 func _speichern() -> void:
 	seit_autosave = 0.0
-	if not speichern_an or wesen == null:
+	if not speichern_an or alle_wesen.is_empty() and objekte.is_empty():
 		return
-	var d := {"version": 1, "zeit": zeit, "wesen": wesen.speichern(), "objekte": [],
-		"sprache": TranslationServer.get_locale()}
+	var d := {"version": 2, "zeit": zeit, "naechste_id": naechste_id, "stammbaum": stammbaum,
+		"auswahl": auswahl.id if auswahl else -1, "wesen": [], "objekte": [], "sprache": TranslationServer.get_locale()}
+	for w in alle_wesen:
+		d["wesen"].append(w.speichern())
 	for o in objekte:
-		d["objekte"].append([o.kat, o.position.x, o.position.y])
-	var f := FileAccess.open_compressed(SPEICHER, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		var daten := {}
+		if o.kat == C.K_EI:
+			daten = o.daten.duplicate()
+			daten["genom"] = o.daten["genom"].speichern()
+		d["objekte"].append([o.kat, o.position.x, o.position.y, daten])
+	var f := FileAccess.open_compressed(speicher_pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f:
 		f.store_var(d)
 		f.close()
 
 
 func _laden() -> bool:
-	if not FileAccess.file_exists(SPEICHER):
+	if not FileAccess.file_exists(speicher_pfad):
 		return false
-	var f := FileAccess.open_compressed(SPEICHER, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open_compressed(speicher_pfad, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return false
 	var d = f.get_var()
 	f.close()
-	if typeof(d) != TYPE_DICTIONARY or d.get("version", 0) != 1:
-		return false
+	if typeof(d) != TYPE_DICTIONARY or d.get("version", 0) != 2:
+		return false  # older saves (v0.1) are not compatible
 	_neue_welt(0)
 	for o in objekte:
 		o.queue_free()
 	objekte.clear()
+	for w in alle_wesen:
+		w.queue_free()
+	alle_wesen.clear()
+	auswahl = null
 	zeit = d["zeit"]
-	wesen.laden(d["wesen"])
-	for o in d["objekte"]:
-		_objekt(o[0], Vector2(o[1], o[2]))
+	naechste_id = d["naechste_id"]
+	stammbaum = d["stammbaum"]
+	for wd in d["wesen"]:
+		var w := Wesen.new()
+		w.spiel = self
+		w.laden(wd)
+		w.position.y = welt.boden_y(w.position.x)
+		add_child(w)
+		alle_wesen.append(w)
+		if w.id == d["auswahl"]:
+			auswahl = w
+	for od in d["objekte"]:
+		var o := _objekt(od[0], Vector2(od[1], od[2]))
+		if od[0] == C.K_EI:
+			o.daten = od[3].duplicate()
+			o.daten["genom"] = Genom.aus(od[3]["genom"])
 	if not _args().has("sprache"):
 		TranslationServer.set_locale(d.get("sprache", "de"))
 	return true
