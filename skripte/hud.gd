@@ -73,25 +73,25 @@ func _draw() -> void:
 			_text(Vector2(0, 200), tr("Alle Wesen sind gestorben – lege ein neues Ei."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	# --- status panel
-	_box(Rect2(12, 12, 300, 306))
+	_box(Rect2(12, 12, 330, 306))
 	draw_circle(Vector2(36, 38), 12.0, TEXT)
 	draw_circle(Vector2(36, 38), 9.5, w.farbe)
 	_text(Vector2(56, 44), w.name_text, 22)
 	var nb := ThemeDB.fallback_font.get_string_size(w.name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	_geschlecht(Vector2(70 + nb, 36), w.weiblich())
-	_text(Vector2(172, 44), "%s · %s" % [tr(w.lebensphase()), tr("Alter: %d min") % int(w.alter / 60.0)], 14)
+	_text(Vector2(140, 44), "%s · %s" % [tr(w.lebensphase()), tr("Alter: %d min") % int(w.alter / 60.0)], 13, TEXT, 188, HORIZONTAL_ALIGNMENT_RIGHT)
 	for t in C.TRIEBE:
 		var y := 58.0 + t * 25.0
 		_text(Vector2(24, y + 15), tr(C.TRIEB_NAMEN[t]), 15)
-		_balken(Rect2(132, y + 2, 164, 15), w.triebe[t], C.TRIEB_FARBEN[t])
+		_balken(Rect2(132, y + 2, 196, 15), w.triebe[t], C.TRIEB_FARBEN[t])
 	var gy := 58.0 + C.TRIEBE * 25.0
 	_text(Vector2(24, gy + 15), tr("Gesundheit"), 15)
-	_balken(Rect2(132, gy + 2, 164, 15), w.gesundheit, Color("3fa35a") if w.gesundheit > 0.4 else Color("d64c4c"))
+	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("3fa35a") if w.gesundheit > 0.4 else Color("d64c4c"))
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, Color("6b5f74"))
 	if w.schwanger >= 0.0:
 		_text(Vector2(24, gy + 60), tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0), 13, Color("c0567f"))
-	_text(Vector2(24, gy + 82), w.gedanke, 15, TEXT, 276)
+	_text(Vector2(24, gy + 82), w.gedanke, 15, TEXT, 306)
 	_text(Vector2(24, gy + 102), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, Color("6b5f74"))
 	if gehirn_sichtbar:
 		_gehirn(w)

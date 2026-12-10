@@ -6,6 +6,7 @@ brain that learns from what happens to it, and a genome it passes on to its youn
 slapping and handing them things.
 
 ![Island](docs/screen1.png)
+![Creatures in all moods](docs/creatures.png)
 ![Brain view](docs/screen2.png)
 ![Family tree](docs/screen3.png)
 

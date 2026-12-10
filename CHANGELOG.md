@@ -7,6 +7,9 @@
 - Family tree view (T), select creatures by clicking or Tab, "New egg" and "Restart".
 - Learning credits each drive only for its own decrease; harm, petting and effort are shared.
 - Exhausted creatures fall asleep; actions end after 25 s at the latest.
+- New creature design: soft round bodies, big shiny eyes, rounded ears, fluffy tail, blushing cheeks;
+  moods, sleep, old age and death are visible in the face. Female: flower, male: curl. New gene: fur pattern
+  (plain, spots, stripes). Creatures are larger and keep a little distance from each other.
 - New tests: breeding over 8 game hours, inheritance and save/load. Saves from 0.1 are not loaded.
 
 ## 0.1.0 – unreleased

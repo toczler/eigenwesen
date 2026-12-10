@@ -16,6 +16,7 @@ const BEREICH := {
 	"helligkeit": [0.75, 1.0],
 	"groesse": [0.85, 1.15],
 	"ohren": [0.6, 1.4],          # ear length
+	"flecken": [0.0, 1.0],        # fur pattern: plain, spots or stripes
 	"lebensdauer": [10800.0, 18000.0],  # game seconds (3-5 h)
 	"stoffwechsel": [0.8, 1.2],   # how fast hunger rises
 	"lernrate": [0.2, 0.5],
@@ -59,7 +60,8 @@ static func kreuzen(mutter: RefCounted, vater: RefCounted, rng: RandomNumberGene
 	for n in BEREICH:
 		if rng.randf() < 0.3:
 			von_mutter = not von_mutter
-		g.gene[n] = mutter.gene[n] if von_mutter else vater.gene[n]
+		var mitte: float = (BEREICH[n][0] + BEREICH[n][1]) / 2.0  # older saves may lack a gene
+		g.gene[n] = mutter.gene.get(n, mitte) if von_mutter else vater.gene.get(n, mitte)
 		if rng.randf() < MUTATION:
 			var b: Array = BEREICH[n]
 			g.gene[n] = clampf(g.gene[n] + rng.randfn(0.0, (b[1] - b[0]) * 0.15), b[0], b[1])

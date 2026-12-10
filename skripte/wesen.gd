@@ -54,7 +54,7 @@ var letzte_belohnung := 0.0
 
 
 func groesse() -> float:
-	return lerpf(0.55, 1.0, clampf(alter / ERWACHSEN_AB, 0.0, 1.0)) * genom.gene["groesse"]
+	return lerpf(0.7, 1.25, clampf(alter / ERWACHSEN_AB, 0.0, 1.0)) * genom.gene["groesse"]
 
 
 func lebensphase() -> String:
@@ -105,11 +105,24 @@ func sim(dt: float) -> void:
 	if aktion < 0:
 		_entscheiden()
 	_ausfuehren(dt)
+	_abstand(dt)
 	position.y = spiel.welt.boden_y(position.x)
 	freude = move_toward(freude, 0.0, dt * 0.3)
 	for e in effekte:
 		e[2] += dt
 	effekte = effekte.filter(func(e): return e[2] < 1.5)
+
+
+## Keep a little distance from others, unless playing or cuddling with them.
+func _abstand(dt: float) -> void:
+	for w in spiel.alle_wesen:
+		if w == self or w.tot or w == ziel or w.ziel == self:
+			continue
+		var dx: float = position.x - w.position.x
+		var min_abstand: float = 30.0 * (groesse() + w.groesse())
+		if absf(dx) < min_abstand:
+			var richtung := signf(dx) if dx != 0.0 else (1.0 if id > w.id else -1.0)
+			position.x = clampf(position.x + richtung * 40.0 * dt, spiel.welt.links + 20, spiel.welt.rechts - 20)
 
 
 func _chemie(dt: float) -> void:
@@ -447,81 +460,173 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+func _ellipse_rot(m: Vector2, r: Vector2, winkel: float, n := 20) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		p.append(m + Vector2(cos(a) * r.x, sin(a) * r.y).rotated(winkel))
+	return p
+
+
+## Soft round body: a taller dome on top (the head), a flatter bottom.
+func _koerper(m: Vector2, b: float, h_oben: float, h_unten: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in 32:
+		var a := TAU * i / 32.0
+		var y := sin(a)
+		p.append(m + Vector2(cos(a) * b, y * (h_unten if y > 0.0 else h_oben)))
+	return p
+
+
+func _auge(p: Vector2, e: float, zustand: String, haut: Color) -> void:
+	match zustand:
+		"tot":
+			draw_line(p + Vector2(-4, -4) * e, p + Vector2(4, 4) * e, C.UMRISS, 3.0)
+			draw_line(p + Vector2(-4, 4) * e, p + Vector2(4, -4) * e, C.UMRISS, 3.0)
+		"schlaf":
+			draw_arc(p + Vector2(0, -2) * e, 5.0 * e, 0.35, PI - 0.35, 10, C.UMRISS, 3.0)
+		"froh":
+			draw_arc(p + Vector2(0, 3) * e, 5.0 * e, PI + 0.4, TAU - 0.4, 10, C.UMRISS, 3.0)
+		_:
+			var weiss := _ellipse(p, Vector2(6.5, 8.0) * e, 18)
+			draw_colored_polygon(weiss, Color.WHITE)
+			draw_colored_polygon(_ellipse(p + Vector2(1.5, 1.0) * e, Vector2(4.4, 5.8) * e, 16), C.UMRISS)
+			draw_circle(p + Vector2(3.0, -2.0) * e, 2.1 * e, Color.WHITE)
+			draw_circle(p + Vector2(-0.2, 3.2) * e, 1.0 * e, Color.WHITE)
+			if zustand == "alt":
+				# heavy eyelid
+				var lid := PackedVector2Array()
+				for i in 11:
+					var a := PI + PI * i / 10.0
+					lid.append(p + Vector2(cos(a) * 7.0, sin(a) * 8.5 + 2.0) * e)
+				draw_colored_polygon(lid, haut)
+				draw_line(p + Vector2(-7, 2) * e, p + Vector2(7, 2) * e, C.UMRISS, 2.0)
+			weiss.append(weiss[0])
+			draw_polyline(weiss, C.UMRISS, 2.5)
+
+
 func _draw() -> void:
 	var s := groesse()
-	var schlaeft := aktion == C.A_RUHEN and am_ziel
-	var hops := 0.0 if schlaeft or tot else absf(sin(schritt)) * 4.0
+	var wachs := clampf(alter / ERWACHSEN_AB, 0.0, 1.0)
+	var schlaeft := aktion == C.A_RUHEN and am_ziel and not tot
+	var bewegt := not (schlaeft or tot)
+	var hops := absf(sin(schritt)) * 4.0 if bewegt else 0.0
+	var quetsch := 1.0 + (sin(schritt * 2.0) * 0.03 if bewegt else 0.0)
+	if schlaeft:
+		quetsch = 0.88 + sin(alter * 2.0) * 0.015  # slow breathing
 	modulate.a = clampf(1.0 - (tot_seit - 20.0) / 10.0, 0.0, 1.0)
 	if spiel and spiel.auswahl == self and not tot:
-		var p := Vector2(0, -100 * s - 8)
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, -10), p + Vector2(8, -10), p]), Color.WHITE)
-		draw_polyline(PackedVector2Array([p + Vector2(-8, -10), p + Vector2(8, -10), p, p + Vector2(-8, -10)]), C.UMRISS, 2.0)
+		var p := Vector2(0, -92 * s - 10)
+		var pfeil := PackedVector2Array([p + Vector2(-8, -10), p + Vector2(8, -10), p])
+		draw_colored_polygon(pfeil, Color.WHITE)
+		pfeil.append(pfeil[0])
+		draw_polyline(pfeil, C.UMRISS, 2.0)
 	if tot:
-		# lying on its back
 		draw_set_transform(Vector2(0, -26 * s), PI / 2 * blick, Vector2(s * blick, s))
 	else:
-		draw_set_transform(Vector2(0, -hops), 0.0, Vector2(s * blick, s))
-		# shadow
-		draw_colored_polygon(_ellipse(Vector2(0, hops / s), Vector2(26, 5)), Color(0, 0, 0, 0.18))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
+		draw_colored_polygon(_ellipse(Vector2(0, 0), Vector2(28, 5)), Color(0, 0, 0, 0.16))
+		draw_set_transform(Vector2(0, -hops), 0.0, Vector2(s * blick, s * quetsch))
+	var alt := lebensphase() == "Alt"
 	var haut := farbe
-	if lebensphase() == "Alt" or tot:
-		haut = haut.lerp(Color("b8b0a8"), 0.45)
-	var dunkel := haut.darkened(0.25)
-	# feet
-	var fuss := sin(schritt) * 6.0
-	_form(_ellipse(Vector2(-11 + fuss, -4), Vector2(9, 5), 12), dunkel)
-	_form(_ellipse(Vector2(11 - fuss, -4), Vector2(9, 5), 12), dunkel)
-	# tail
-	_form(_ellipse(Vector2(-30, -30), Vector2(10, 8), 12), haut.lightened(0.2))
-	# ears
-	var ohr := 0.0 if freude >= 0 else 6.0
-	var lang: float = 28.0 * genom.gene["ohren"]
-	_form(PackedVector2Array([Vector2(-16, -56), Vector2(-26, -56 - lang + ohr), Vector2(-4, -62)]), dunkel)
-	_form(PackedVector2Array([Vector2(6, -62), Vector2(18, -58 - lang + ohr), Vector2(22, -56)]), dunkel)
-	if not weiblich():
-		for i in 3:
-			draw_line(Vector2(-4 + i * 5, -62), Vector2(-8 + i * 7, -74), C.UMRISS, 2.5)
+	if alt or tot:
+		haut = haut.lerp(Color("c4bdb5"), 0.45)
+	var dunkel := haut.darkened(0.22)
+	var hell := haut.lightened(0.4)
+	var rosa := haut.lerp(Color("ff9fb5"), 0.55)
+	var froh := freude > 0.3
+	var traurig := freude < -0.2 or triebe[C.SCHMERZ] > 0.4
+	var fuss := sin(schritt) * 5.0 if bewegt else 0.0
+
+	# tail: a fluffy puff behind
+	for o in [Vector2(-31, -22), Vector2(-36, -28), Vector2(-30, -31)]:
+		draw_circle(o, 9.0, C.UMRISS)
+	for o in [Vector2(-31, -22), Vector2(-36, -28), Vector2(-30, -31)]:
+		draw_circle(o, 7.0, hell)
+	# back paw
+	_form(_ellipse(Vector2(-12 + fuss, -3), Vector2(10, 5.5), 14), dunkel)
+	# ears (rounded leaves); they droop when sad or asleep
+	var lang: float = 15.0 * genom.gene["ohren"]
+	var haengen := 0.45 if traurig or schlaeft or tot else 0.0
+	for ohr in [[Vector2(-10, -53), -0.45 - haengen], [Vector2(9, -55), 0.3 + haengen]]:
+		var basis: Vector2 = ohr[0]
+		var w: float = ohr[1]
+		var mitte := basis + Vector2(0, -lang).rotated(w)
+		_form(_ellipse_rot(mitte, Vector2(9.0, lang + 2.0), w), haut)
+		draw_colored_polygon(_ellipse_rot(mitte + Vector2(0, 2).rotated(w), Vector2(4.5, lang - 3.0), w), rosa)
 	# body
-	var koerper_h := 30.0 if not schlaeft else 24.0
-	_form(_ellipse(Vector2(0, -34 + (30.0 - koerper_h)), Vector2(30, koerper_h)), haut)
-	var bauch := 1.25 if schwanger >= 0.0 else 1.0
-	_form(_ellipse(Vector2(4, -24), Vector2(16, 13) * bauch, 16), haut.lightened(0.35))
-	# eyes
-	var auge := Vector2(10, -44)
+	var bauch := 1.2 if schwanger >= 0.0 else 1.0
+	_form(_koerper(Vector2(0, -30), 31.0, 31.0, 26.0 * (0.95 + 0.05 * bauch)), haut)
+	draw_colored_polygon(_ellipse(Vector2(4, -50), Vector2(16, 7)), haut.lightened(0.15))
+	# inherited fur pattern
+	var muster: float = genom.gene.get("flecken", 0.0)
+	if muster > 0.66:
+		for i in 3:
+			var x := -22.0 + i * 8.0
+			draw_line(Vector2(x, -52 + i * 2), Vector2(x - 4, -40 + i * 2), dunkel, 4.0)
+	elif muster > 0.33:
+		for f in [[Vector2(-18, -44), 5.0], [Vector2(-22, -30), 3.5], [Vector2(-9, -55), 3.0]]:
+			draw_circle(f[0], f[1], dunkel)
+	# belly
+	draw_colored_polygon(_ellipse(Vector2(9, -19), Vector2(15, 12) * bauch, 18), hell)
+	# front paw
+	_form(_ellipse(Vector2(12 - fuss, -3), Vector2(10, 5.5), 14), dunkel)
+	# sex: a small flower (female) or a curly tuft (male)
+	if weiblich():
+		var bl := Vector2(13, -60)
+		for i in 5:
+			draw_circle(bl + Vector2(0, -4.5).rotated(TAU * i / 5.0), 3.6, C.UMRISS)
+		for i in 5:
+			draw_circle(bl + Vector2(0, -4.5).rotated(TAU * i / 5.0), 2.6, Color("fff4c2"))
+		draw_circle(bl, 2.6, Color("f2a93b"))
+	else:
+		draw_arc(Vector2(1, -64), 5.0, PI * 0.1, PI * 1.5, 12, C.UMRISS, 5.0)
+		draw_arc(Vector2(1, -64), 5.0, PI * 0.1, PI * 1.5, 12, dunkel, 2.5)
+	# face
+	var ae := 1.0 + 0.35 * (1.0 - wachs)  # babies have bigger eyes
+	var zustand := "auf"
 	if tot:
-		for o in [Vector2.ZERO, Vector2(-15, 1)]:
-			draw_line(auge + o + Vector2(-5, -5), auge + o + Vector2(5, 5), C.UMRISS, 3.0)
-			draw_line(auge + o + Vector2(-5, 5), auge + o + Vector2(5, -5), C.UMRISS, 3.0)
+		zustand = "tot"
 	elif schlaeft:
-		draw_line(auge + Vector2(-6, 0), auge + Vector2(6, 0), C.UMRISS, 3.0)
-		draw_line(auge + Vector2(-20, 0), auge + Vector2(-10, 0), C.UMRISS, 3.0)
-	else:
-		if weiblich():
-			for o in [Vector2.ZERO, Vector2(-15, 1)]:
-				draw_line(auge + o + Vector2(-5, -7), auge + o + Vector2(-8, -11), C.UMRISS, 2.0)
-				draw_line(auge + o + Vector2(4, -7), auge + o + Vector2(7, -11), C.UMRISS, 2.0)
-		for o in [Vector2.ZERO, Vector2(-15, 1)]:
-			draw_circle(auge + o, 8.0, C.UMRISS)
-			draw_circle(auge + o, 6.5, Color.WHITE)
-			draw_circle(auge + o + Vector2(2, 1), 3.5, C.UMRISS)
-			draw_circle(auge + o + Vector2(3, -1), 1.2, Color.WHITE)
-	# mouth
-	var mund := Vector2(4, -30)
-	if aktion == C.A_ESSEN and am_ziel:
-		draw_circle(mund, 4.0 + absf(sin(alter * 12.0)) * 2.0, C.UMRISS)
-	elif freude > 0.2:
-		draw_arc(mund + Vector2(0, -3), 6.0, 0.3, PI - 0.3, 8, C.UMRISS, 2.5)
-	elif freude < -0.2 or triebe[C.SCHMERZ] > 0.4:
-		draw_arc(mund + Vector2(0, 5), 6.0, PI + 0.3, TAU - 0.3, 8, C.UMRISS, 2.5)
-	else:
-		draw_line(mund + Vector2(-4, 0), mund + Vector2(4, 0), C.UMRISS, 2.5)
+		zustand = "schlaf"
+	elif froh:
+		zustand = "froh"
+	elif alt:
+		zustand = "alt"
+	_auge(Vector2(1, -37), ae * 0.9, zustand, haut)
+	_auge(Vector2(17, -36), ae, zustand, haut)
+	if weiblich() and zustand == "auf":
+		draw_line(Vector2(23, -41) * Vector2(1, 1), Vector2(27, -44), C.UMRISS, 2.0)
+	if traurig and not tot and not schlaeft:
+		draw_line(Vector2(12, -48), Vector2(20, -46), C.UMRISS, 2.5)
+		draw_line(Vector2(-3, -47), Vector2(4, -49), C.UMRISS, 2.5)
 	# cheeks
-	if freude > 0.3:
-		draw_circle(Vector2(20, -34), 4.0, Color(1, 0.45, 0.5, 0.6))
+	var rot := Color(1.0, 0.45, 0.55, 0.3 + 0.35 * maxf(freude, 0.0))
+	draw_colored_polygon(_ellipse(Vector2(25, -27), Vector2(4.5, 3), 12), rot)
+	draw_colored_polygon(_ellipse(Vector2(-4, -28), Vector2(3.5, 2.5), 12), rot)
+	# mouth
+	var mund := Vector2(13, -26)
+	if tot:
+		draw_line(mund + Vector2(-3, 0), mund + Vector2(3, 0), C.UMRISS, 2.0)
+	elif aktion == C.A_ESSEN and am_ziel:
+		var auf := 2.5 + absf(sin(alter * 12.0)) * 2.0
+		draw_colored_polygon(_ellipse(mund, Vector2(4, auf), 12), C.UMRISS)
+	elif froh:
+		var lach := PackedVector2Array()
+		for i in 9:
+			var a := PI * i / 8.0
+			lach.append(mund + Vector2(cos(a) * 5.0, sin(a) * 5.0 - 1.0))
+		draw_colored_polygon(lach, C.UMRISS)
+		draw_colored_polygon(_ellipse(mund + Vector2(0, 2.5), Vector2(2.5, 1.5), 10), Color("ff8fa3"))
+	elif traurig:
+		draw_arc(mund + Vector2(0, 4), 4.0, PI + 0.5, TAU - 0.5, 8, C.UMRISS, 2.5)
+	else:
+		draw_arc(mund + Vector2(-2.2, -1), 2.3, 0.2, PI - 0.2, 6, C.UMRISS, 2.0)
+		draw_arc(mund + Vector2(2.2, -1), 2.3, 0.2, PI - 0.2, 6, C.UMRISS, 2.0)
 	draw_set_transform(Vector2.ZERO)
 	if schlaeft:
 		var z := fmod(alter, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(20, -80 * s - z * 12), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 1.0 - z / 2.0))
+		draw_string(ThemeDB.fallback_font, Vector2(20, -76 * s - z * 12), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 1.0 - z / 2.0))
 	for e in effekte:
 		var p: Vector2 = e[1] + Vector2(0, -e[2] * 30.0)
 		var a: float = 1.0 - e[2] / 1.5
