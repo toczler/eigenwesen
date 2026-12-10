@@ -1,0 +1,90 @@
+extends Node2D
+## A thing in the world: fruit, mushroom, ball or nest. Falls, bounces and can be carried.
+
+const C = preload("res://skripte/konst.gd")
+
+var kat := C.K_FRUCHT
+var geschw := Vector2.ZERO
+var getragen := false
+var welt: Node2D  # provides boden_y(x), links, rechts
+var phase := 0.0
+
+
+func radius() -> float:
+	match kat:
+		C.K_BALL:
+			return 16.0
+		C.K_NEST:
+			return 30.0
+		C.K_PILZ:
+			return 11.0
+	return 10.0
+
+
+func sim(dt: float) -> void:
+	phase += dt
+	if getragen:
+		return
+	var boden: float = welt.boden_y(position.x) - radius()
+	geschw.y += 900.0 * dt
+	position += geschw * dt
+	if position.y >= boden:
+		position.y = boden
+		if geschw.y > 120.0 and kat == C.K_BALL:
+			geschw.y = -geschw.y * 0.55
+		else:
+			geschw.y = 0.0
+		geschw.x *= pow(0.25 if kat != C.K_BALL else 0.6, dt)
+		# roll down slopes a little
+		if kat == C.K_BALL:
+			var steig: float = welt.boden_y(position.x + 4.0) - welt.boden_y(position.x - 4.0)
+			geschw.x += steig * 12.0 * dt
+	if position.x < welt.links + radius():
+		position.x = welt.links + radius()
+		geschw.x = absf(geschw.x) * 0.5
+	elif position.x > welt.rechts - radius():
+		position.x = welt.rechts - radius()
+		geschw.x = -absf(geschw.x) * 0.5
+	if kat == C.K_BALL and absf(geschw.x) > 1.0:
+		rotation += geschw.x * dt / radius()
+	queue_redraw()
+
+
+func _draw() -> void:
+	match kat:
+		C.K_FRUCHT:
+			draw_circle(Vector2.ZERO, 11.0, C.UMRISS)
+			draw_circle(Vector2.ZERO, 9.0, Color("e2503f"))
+			draw_circle(Vector2(-3, -3), 3.0, Color("f49a85"))
+			draw_line(Vector2(0, -9), Vector2(2, -15), C.UMRISS, 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(2, -13), Vector2(10, -17), Vector2(5, -11)]), Color("6fbf4a"))
+		C.K_PILZ:
+			var stiel := PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(5, 11), Vector2(-5, 11)])
+			draw_colored_polygon(stiel, Color("efe6d2"))
+			draw_polyline(stiel + PackedVector2Array([stiel[0]]), C.UMRISS, 2.0)
+			var hut := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * i / 12.0
+				hut.append(Vector2(cos(a) * 13.0, sin(a) * 10.0 + 1.0))
+			draw_colored_polygon(hut, Color("8d4fc4"))
+			hut.append(hut[0])
+			draw_polyline(hut, C.UMRISS, 2.0)
+			for p in [Vector2(-6, -3), Vector2(2, -6), Vector2(7, -2)]:
+				draw_circle(p, 2.0, Color("f1e3ff"))
+		C.K_BALL:
+			draw_circle(Vector2.ZERO, 16.0, C.UMRISS)
+			draw_circle(Vector2.ZERO, 14.0, Color("f2c84b"))
+			draw_arc(Vector2.ZERO, 9.0, -0.6, 2.4, 12, Color("3f8fd8"), 5.0)
+			draw_circle(Vector2(-5, -6), 3.0, Color("fff1b8"))
+		C.K_NEST:
+			var schale := PackedVector2Array()
+			for i in 15:
+				var a := PI * i / 14.0
+				schale.append(Vector2(cos(a) * 32.0, sin(a) * 18.0 + 4.0))
+			schale.append(Vector2(-32, 4))
+			draw_colored_polygon(schale, Color("9a6a3c"))
+			draw_polyline(schale, C.UMRISS, 2.5)
+			for i in 6:
+				var x := -26.0 + i * 10.0
+				draw_line(Vector2(x, 6), Vector2(x + 8, 14), Color("6e4826"), 2.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(-26, 4), Vector2(26, 4), Vector2(20, 0), Vector2(-20, 0)]), Color("d9c48c"))

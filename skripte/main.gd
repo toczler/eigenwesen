@@ -1,0 +1,321 @@
+extends Node2D
+## Game root: builds the world, runs the simulation, handles the player's hand, camera, saving.
+##
+## Command line (after "--"):
+##   --shot=<png> --sek=<s>   save a screenshot after s real seconds, then quit
+##   --vorlauf=<s>            simulate s game seconds before starting
+##   --gehirn                 open the brain view
+##   --keinspeichern          do not load or save the save file
+##   --sprache=en|de
+
+const C = preload("res://skripte/konst.gd")
+const Welt = preload("res://skripte/welt.gd")
+const Wesen = preload("res://skripte/wesen.gd")
+const Objekt = preload("res://skripte/objekt.gd")
+const Hud = preload("res://skripte/hud.gd")
+const Sprache = preload("res://skripte/sprache.gd")
+
+const SPEICHER := "user://spielstand.dat"
+const AUTOSAVE := 300.0
+const SCHRITT := 0.05  # fixed simulation step in game seconds
+
+var welt: Node2D
+var wesen: Node2D
+var objekte: Array = []
+var hud: Control
+var kamera: Camera2D
+var rng := RandomNumberGenerator.new()
+
+var hand_pos := Vector2(-9999, -9999)
+var hand_zuletzt := -100.0
+var getragen: Node2D = null
+var trage_geschw := Vector2.ZERO
+var zeit := 0.0
+var tempo := 1.0
+var pause := false
+var folgen := true
+var rest := 0.0
+var seit_autosave := 0.0
+var speichern_an := true
+var frucht_timer := 0.0
+var pilz_timer := 0.0
+var knopf_tempo: Button
+
+
+func _ready() -> void:
+	Sprache.registrieren()
+	var args := _args()
+	if args.has("sprache"):
+		TranslationServer.set_locale(args["sprache"])
+	speichern_an = not args.has("keinspeichern")
+	rng.randomize()
+	welt = Welt.new()
+	add_child(welt)
+	kamera = Camera2D.new()
+	kamera.limit_top = -400
+	kamera.limit_bottom = 1000
+	kamera.limit_left = -200
+	kamera.limit_right = 2600
+	kamera.position_smoothing_enabled = true
+	add_child(kamera)
+	_oberflaeche()
+	if not (speichern_an and _laden()):
+		_neue_welt(rng.randi())
+	if args.has("gehirn"):
+		hud.gehirn_sichtbar = true
+	if args.has("vorlauf"):
+		var n := int(float(args["vorlauf"]) / SCHRITT)
+		for i in n:
+			_sim(SCHRITT)
+	kamera.position = Vector2(wesen.position.x, 380)
+	kamera.reset_smoothing()
+	if args.has("shot"):
+		_foto(args["shot"], float(args.get("sek", "2")))
+
+
+func _args() -> Dictionary:
+	var d := {}
+	for a in OS.get_cmdline_user_args():
+		var t := a.trim_prefix("--").split("=", true, 1)
+		d[t[0]] = t[1] if t.size() > 1 else ""
+	return d
+
+
+func _foto(pfad: String, sek: float) -> void:
+	await get_tree().create_timer(sek).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(pfad)
+	get_tree().quit()
+
+
+# ---------------------------------------------------------------- world
+
+func _neue_welt(saat: int) -> void:
+	for o in objekte:
+		o.queue_free()
+	objekte.clear()
+	if wesen:
+		wesen.queue_free()
+	zeit = 0.0
+	_objekt(C.K_NEST, Vector2(1150, 0))
+	_objekt(C.K_BALL, Vector2(880, 0))
+	for x in [470.0, 560.0, 610.0]:
+		_objekt(C.K_FRUCHT, Vector2(x, 0))
+	for x in [1450.0, 1600.0]:
+		_objekt(C.K_PILZ, Vector2(x, 0))
+	wesen = Wesen.new()
+	wesen.spiel = self
+	wesen.neu(saat)
+	wesen.position = Vector2(1000, welt.boden_y(1000))
+	add_child(wesen)
+
+
+func _objekt(kat: int, p: Vector2) -> Node2D:
+	var o := Objekt.new()
+	o.kat = kat
+	o.welt = welt
+	o.position = Vector2(p.x, welt.boden_y(p.x) - 10.0 if p.y == 0 else p.y)
+	add_child(o)
+	objekte.append(o)
+	return o
+
+
+func entfernen(o: Node2D) -> void:
+	if o == getragen:
+		getragen = null
+	objekte.erase(o)
+	o.queue_free()
+
+
+func hand_aktiv() -> bool:
+	return zeit - hand_zuletzt < 4.0
+
+
+func _zaehle(kat: int) -> int:
+	var n := 0
+	for o in objekte:
+		if o.kat == kat:
+			n += 1
+	return n
+
+
+func _sim(dt: float) -> void:
+	zeit += dt
+	wesen.sim(dt)
+	for o in objekte:
+		o.sim(dt)
+	# the tree drops fruit, mushrooms grow near the pond
+	frucht_timer += dt
+	if frucht_timer > 20.0 and _zaehle(C.K_FRUCHT) < 4:
+		frucht_timer = 0.0
+		var x: float = welt.BAUM_X + rng.randf_range(-80, 80)
+		var o := _objekt(C.K_FRUCHT, Vector2(x, welt.boden_y(x) - 200))
+		o.geschw = Vector2(rng.randf_range(-40, 40), 0)
+	pilz_timer += dt
+	if pilz_timer > 60.0 and _zaehle(C.K_PILZ) < 3:
+		pilz_timer = 0.0
+		_objekt(C.K_PILZ, Vector2(rng.randf_range(1350, 1850), 0))
+
+
+func _process(delta: float) -> void:
+	if not pause:
+		rest += delta * tempo
+		var n := 0
+		while rest >= SCHRITT and n < 400:
+			_sim(SCHRITT)
+			rest -= SCHRITT
+			n += 1
+	# camera
+	var dx := Input.get_axis("ui_left", "ui_right")
+	if Input.is_key_pressed(KEY_A):
+		dx -= 1.0
+	if Input.is_key_pressed(KEY_D):
+		dx += 1.0
+	if dx != 0.0:
+		folgen = false
+		kamera.position.x += dx * 700.0 * delta
+	elif folgen:
+		kamera.position.x = wesen.position.x
+	kamera.position.x = clampf(kamera.position.x, 400, 2000)
+	if getragen:
+		getragen.position = hand_pos
+	seit_autosave += delta
+	if seit_autosave > AUTOSAVE:
+		_speichern()
+
+
+# ---------------------------------------------------------------- input
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		var neu := get_global_mouse_position()
+		trage_geschw = (neu - hand_pos) / maxf(get_process_delta_time(), 0.001)
+		hand_pos = neu
+		hand_zuletzt = zeit
+	elif e is InputEventMouseButton:
+		hand_pos = get_global_mouse_position()
+		hand_zuletzt = zeit
+		if e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			if wesen.treffer(hand_pos):
+				wesen.streicheln()
+			else:
+				for o in objekte:
+					if o.position.distance_to(hand_pos) < o.radius() + 8.0:
+						getragen = o
+						o.getragen = true
+						break
+		elif not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and getragen:
+			getragen.getragen = false
+			getragen.geschw = trage_geschw.limit_length(900.0)
+			getragen = null
+		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and wesen.treffer(hand_pos):
+			wesen.klapsen()
+	elif e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_SPACE:
+				_pause()
+			KEY_B:
+				hud.gehirn_sichtbar = not hud.gehirn_sichtbar
+			KEY_F:
+				folgen = true
+				hud.zeige(tr("Kamera folgt"))
+			KEY_F5:
+				_speichern()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_speichern()
+
+
+# ---------------------------------------------------------------- user interface
+
+func _oberflaeche() -> void:
+	var ebene := CanvasLayer.new()
+	add_child(ebene)
+	hud = Hud.new()
+	hud.spiel = self
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ebene.add_child(hud)
+	var leiste := HBoxContainer.new()
+	leiste.position = Vector2(12, 254)
+	leiste.add_theme_constant_override("separation", 6)
+	ebene.add_child(leiste)
+	knopf_tempo = _knopf(leiste, "1×", _tempo_wechsel)
+	_knopf(leiste, tr("Gehirn"), func(): hud.gehirn_sichtbar = not hud.gehirn_sichtbar)
+	_knopf(leiste, "DE/EN", _sprache_wechsel)
+	_knopf(leiste, tr("Neues Ei"), _neues_ei)
+
+
+func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(aktion)
+	eltern.add_child(b)
+	return b
+
+
+func _tempo_wechsel() -> void:
+	var stufen := [1.0, 2.0, 4.0, 8.0, 16.0]
+	tempo = stufen[(stufen.find(tempo) + 1) % stufen.size()]
+	knopf_tempo.text = "%d×" % int(tempo)
+
+
+func _pause() -> void:
+	pause = not pause
+	hud.zeige(tr("Pause") if pause else "")
+
+
+func _sprache_wechsel() -> void:
+	_speichern()
+	TranslationServer.set_locale("en" if TranslationServer.get_locale().begins_with("de") else "de")
+	get_tree().reload_current_scene()
+
+
+func _neues_ei() -> void:
+	var d := ConfirmationDialog.new()
+	d.dialog_text = tr("Wirklich ein neues Ei? Das jetzige Wesen geht verloren.")
+	d.confirmed.connect(func(): _neue_welt(rng.randi()))
+	hud.get_parent().add_child(d)
+	d.popup_centered()
+
+
+# ---------------------------------------------------------------- save / load
+
+func _speichern() -> void:
+	seit_autosave = 0.0
+	if not speichern_an or wesen == null:
+		return
+	var d := {"version": 1, "zeit": zeit, "wesen": wesen.speichern(), "objekte": [],
+		"sprache": TranslationServer.get_locale()}
+	for o in objekte:
+		d["objekte"].append([o.kat, o.position.x, o.position.y])
+	var f := FileAccess.open_compressed(SPEICHER, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f:
+		f.store_var(d)
+		f.close()
+
+
+func _laden() -> bool:
+	if not FileAccess.file_exists(SPEICHER):
+		return false
+	var f := FileAccess.open_compressed(SPEICHER, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return false
+	var d = f.get_var()
+	f.close()
+	if typeof(d) != TYPE_DICTIONARY or d.get("version", 0) != 1:
+		return false
+	_neue_welt(0)
+	for o in objekte:
+		o.queue_free()
+	objekte.clear()
+	zeit = d["zeit"]
+	wesen.laden(d["wesen"])
+	for o in d["objekte"]:
+		_objekt(o[0], Vector2(o[1], o[2]))
+	if not _args().has("sprache"):
+		TranslationServer.set_locale(d.get("sprache", "de"))
+	return true
