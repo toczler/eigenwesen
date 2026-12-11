@@ -13,7 +13,7 @@ const TRIEBE := 6
 const TRIEB_NAMEN := ["Hunger", "Müdigkeit", "Langeweile", "Schmerz", "Einsamkeit", "Sehnsucht"]
 # How urgent each drive is when deciding (hunger and pain come first, boredom last)
 const TRIEB_DRANG := [1.6, 1.0, 0.6, 1.4, 0.7, 0.8]
-const TRIEB_FARBEN := [Color("e8a33d"), Color("7c8fd6"), Color("5cbf8a"), Color("e05555"), Color("c77dd1"), Color("e889b0")]
+const TRIEB_FARBEN := [Color("c49b58"), Color("85869b"), Color("819078"), Color("ae645b"), Color("a0889a"), Color("ae8580")]
 
 # Object categories the creature can pay attention to
 const K_NICHTS := 0
@@ -25,10 +25,15 @@ const K_HAND := 5
 const K_WESEN := 6  # another creature
 const K_KRAUT := 7  # healing herb
 const K_GRUMMEL := 8  # the rival species
-const K_TIER := 9  # hopper, a small animal
-const KATEGORIEN := 10
-const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Ball", "Nest", "Hand", "Wesen", "Kraut", "Grummel", "Hüpfer"]
-const K_EI := 100  # eggs are objects, but creatures do not attend to them
+const K_TIER := 9  # burrower, a small animal
+const K_HERD := 10
+const K_BECKEN := 11
+const K_WERKBANK := 12
+const K_GLOCKE := 13
+const K_VORRAT := 14
+const KATEGORIEN := 15
+const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"]
+const K_EI := 100  # birth sacs; stored category ID retained, creatures do not attend to them
 
 # Body chemistry: substances in the blood (0..1). They change slowly and act on the drives.
 const ZUCKER := 0  # from food; burnt slowly, keeps hunger down
@@ -49,14 +54,14 @@ const A_RUHEN := 4
 const A_WEG := 5
 const A_KUSCHELN := 6
 const AKTIONEN := 7
-const AKT_NAMEN := ["warten", "umhergehen", "essen", "spielen", "ruhen", "weggehen", "kuscheln"]
+const AKT_NAMEN := ["warten", "umhergehen", "essen", "nutzen", "ruhen", "weggehen", "binden"]
 
 const MAX_WESEN := 8  # young and adult creatures + eggs; above this nobody becomes pregnant
 const MAX_GESAMT := 12  # hard limit including old creatures
-const MAX_TIERE := 10  # hoppers
+const MAX_TIERE := 10  # burrowers
 const MAX_PFLANZEN := 14  # berry bushes
 
-const UMRISS := Color("160f1f")
+const UMRISS := Color("10151e")
 
 
 ## Weights/instincts saved with fewer categories (older versions): new categories are appended

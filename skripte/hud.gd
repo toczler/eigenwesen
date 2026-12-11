@@ -70,24 +70,30 @@ func _draw() -> void:
 	for e in spiel.stammbaum:
 		gen = maxi(gen, e["generation"])
 	var unten := size.y - 14.0
-	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Eier: %d · Generationen: %d · Büsche: %d · Hüpfer: %d") % [
+	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Fruchtblasen: %d · Generationen: %d · Büsche: %d · Wühler: %d") % [
 		spiel.lebende(), eier, gen, spiel.pflanzen.size(), spiel.tiere.size()], 16,
 		Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text_umriss(Vector2(0, unten), tr("Linksklick: wählen, streicheln, tragen · Rechtsklick: klapsen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · B: Gehirn · K: Körper · T: Stammbaum"),
+	_text_umriss(Vector2(0, unten), tr("Klick: wählen / benutzen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · Esc: Menü"),
 		14, Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 	if meldung_zeit > 0.0:
 		_text_umriss(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	if spiel.hand_aktiv():
+		for m in spiel.moebel:
+			if m.treffer(spiel.hand_pos):
+				_text_umriss(Vector2(0, size.y - 112), m.hinweis(), 15, TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+				break
 	if stammbaum_sichtbar:
 		_stammbaum()
 	var w = spiel.auswahl
 	if w == null:
 		if spiel.lebende() == 0 and eier == 0:
-			_text_umriss(Vector2(0, 200), tr("Alle Wesen sind gestorben – lege ein neues Ei."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			_text_umriss(Vector2(0, 200), tr("Alle Wesen sind gestorben – füge eine Fruchtblase hinzu."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	# --- status panel
+	draw_set_transform(Vector2(0, 48))
 	_box(Rect2(12, 12, 330, 326))
-	draw_circle(Vector2(36, 38), 12.0, S.UMRISS)
-	draw_circle(Vector2(36, 38), 9.5, w.farbe)
+	draw_rect(Rect2(25, 27, 22, 22), S.UMRISS)
+	draw_rect(Rect2(28, 30, 16, 16), w.farbe.lerp(Color("63747a"), 0.55))
 	_text(Vector2(56, 44), w.name_text, 22)
 	var nb := ThemeDB.fallback_font.get_string_size(w.name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	_geschlecht(Vector2(70 + nb, 36), w.weiblich())
@@ -98,7 +104,7 @@ func _draw() -> void:
 		_balken(Rect2(132, y + 2, 196, 15), w.triebe[t], C.TRIEB_FARBEN[t])
 	var gy := 58.0 + C.TRIEBE * 25.0
 	_text(Vector2(24, gy + 15), tr("Gesundheit"), 15)
-	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("4fd18b") if w.gesundheit > 0.4 else Color("ff5a5a"))
+	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("87956b") if w.gesundheit > 0.4 else Color("b26256"))
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, GEDIMMT)
 	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
@@ -106,12 +112,13 @@ func _draw() -> void:
 	if w.krank > 0.0:
 		zeile = tr("Erkältet (noch %d min)") % ceili(w.krank / 60.0)
 	if w.schwanger >= 0.0:
-		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Ei (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
+		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Junges (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
 	if w.stoffe[C.GIFT] > 0.3:
 		zeile += (" · " if zeile != "" else "") + tr("Vergiftet")
 	_text(Vector2(24, gy + 78), zeile, 13, Color("ff8fb0"))
 	_text(Vector2(24, gy + 102), w.gedanke, 15, TEXT, 306)
 	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, GEDIMMT)
+	draw_set_transform(Vector2(0, 48))
 	if gehirn_sichtbar:
 		_gehirn(w)
 	elif koerper_sichtbar:
@@ -120,12 +127,12 @@ func _draw() -> void:
 
 func _farbe_wert(v: float, faktor := 1.6) -> Color:
 	var g := clampf(absf(v) * faktor, 0.0, 1.0)
-	return S.BALKEN_LEER.lerp(Color("4fd18b") if v > 0 else Color("ff5a5a"), g)
+	return S.BALKEN_LEER.lerp(Color("87956b") if v > 0 else Color("b26256"), g)
 
 
 func _gehirn(w) -> void:
 	var x0 := size.x - 560.0
-	var r := Rect2(x0, 12, 548, 478)
+	var r := Rect2(x0, 12, 548, 548)
 	_box(r)
 	_text(Vector2(x0 + 16, 38), tr("Gehirn – was würde es jetzt tun?"), 18)
 	var zelle := 58.0
@@ -133,9 +140,9 @@ func _gehirn(w) -> void:
 	var oy := 70.0
 	for a in C.AKTIONEN:
 		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), 10, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
-	var zh := 24.0
+	var zh := 18.0
 	for k in C.KATEGORIEN:
-		_text(Vector2(x0 + 16, oy + k * zh + 18), tr(C.KAT_NAMEN[k]), 13)
+		_text(Vector2(x0 + 16, oy + k * zh + 13), tr(C.KAT_NAMEN[k]), 11)
 		for a in C.AKTIONEN:
 			var v: float = w.gehirn.bewertung(w.triebe, k, a)
 			var zr := Rect2(ox + a * zelle + 2, oy + k * zh + 2, zelle - 4, zh - 4)
@@ -217,7 +224,7 @@ func _stammbaum() -> void:
 ## Body view: chemistry now and over the last minutes, the genes, and life on the islands.
 func _koerper(w) -> void:
 	var x0 := size.x - 560.0
-	var r := Rect2(x0, 12, 548, size.y - 130.0)
+	var r := Rect2(x0, 12, 548, size.y - 178.0)
 	_box(r)
 	_text(Vector2(x0 + 16, 38), tr("Körper – Chemie und Gene"), 18)
 	# --- substances: name, value, history curve
@@ -273,7 +280,7 @@ func _koerper(w) -> void:
 				linie.append(Vector2(g.position.x + g.size.x * j / 239.0, g.end.y - 2 - daten[j][k + 1] / maximum * (g.size.y - 4)))
 			draw_polyline(linie, farben[k], 2.0)
 	draw_rect(g, S.UMRISS, false, 2.0)
-	var legende := [tr("Wesen"), tr("Hüpfer"), tr("Büsche")]
+	var legende := [tr("Wesen"), tr("Wühler"), tr("Büsche")]
 	for k in 3:
 		draw_rect(Rect2(g.position.x + 8 + k * 110, g.end.y + 8, 10, 10), farben[k])
 		_text(Vector2(g.position.x + 24 + k * 110, g.end.y + 18), legende[k], 12, TEXT)

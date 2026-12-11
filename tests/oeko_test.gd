@@ -69,9 +69,9 @@ func _lauf() -> void:
 		e.daten = {"genom": w.genom, "eltern": [-1, -1], "generation": 1, "brut": 0.0}
 	for i in 200:
 		main._sim(0.05)
-	pruefe(ei_drin.daten["brut"] > ei_draussen.daten["brut"] * 1.3, "eggs hatch faster in the house")
+	pruefe(ei_drin.daten["brut"] > ei_draussen.daten["brut"] * 1.3, "birth sacs develop faster under the warming lamp")
 
-	# --- floors: a creature walks to a lift and floats up to the ball in the playroom
+	# --- floors: use the right ladder to reach the playroom, then descend the left ladder
 	var ball = null
 	for o in main.objekte:
 		if o.kat == C.K_BALL and o.ebene == 2:
@@ -86,9 +86,22 @@ func _lauf() -> void:
 		if w.ebene == 2 and not w.schwebt:
 			oben = true
 			break
-	pruefe(oben, "a creature takes the light lift to the playroom")
+	pruefe(oben, "a creature climbs the right ladder to the playroom")
+	pruefe(is_equal_approx(w.position.x, main.welt.LEITERN[1]) and is_equal_approx(w.position.y, main.welt.boden_y(w.position.x, 2)), "climbing exits on the requested floor at the ladder")
+	w.position = Vector2(main.welt.LEITERN[0] + 7, main.welt.boden_y(main.welt.LEITERN[0], 2))
+	var unten := false
+	var verankert := true
+	for i in 1200:
+		w._gehe_zu(1000, 0.05, 0)
+		if w.schwebt:
+			w._klettern(0.05)
+			verankert = verankert and is_equal_approx(w.position.x, main.welt.LEITERN[0])
+		if w.ebene == 0 and not w.schwebt:
+			unten = true
+			break
+	pruefe(unten and verankert and is_equal_approx(w.position.y, main.welt.boden_y(w.position.x, 0)), "descending stays on the left ladder and exits on the ground")
 	pruefe(main.welt.ebene_bei(Vector2(1200, main.welt.HAUS_Y - 160)) == 1, "a thing dropped in the bedroom lands on floor 1")
-	pruefe(main.welt.ebene_bei(Vector2(1700, 300)) == 0, "outside the house there is only the ground")
+	pruefe(main.welt.ebene_bei(Vector2(main.welt.HAUS_B + 140, 300)) == 0, "outside the house there is only the ground")
 
 	# --- ecosystem over 3 game hours
 	main._neue_welt(7)

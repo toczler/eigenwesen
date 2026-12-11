@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0 – 2026-12-11
+- Expand the map east by about 2,000 world pixels with a walkable cistern, fruiting roots and ruined sanctuary.
+- Widen the house and furnish its hearth room, resting hall and workshop with cots, hearth, washbasin, pantry, workbench and bell.
+- Let creatures learn five new furniture categories: eat pantry stock, rest at a fire, wash poison away, craft resonance orbs and ring social calls.
+- Add persistent furniture stocks, water, work progress and fire state; convert older saves without losing learned category meanings.
+- Add a pausing menu, save/load controls, language setting, furniture hints and camera shortcuts to each region.
+- Preserve the current world when switching language and restore the previous pause state when closing the menu.
+- Replace glossy balls and bowl nests with bound resonance stones and worn cots; rebuild the small animals as folded-hide burrowers.
+- Replace monitor-like wall ornaments, roof vents and glowing plant tips with archive shelves, masonry chimneys and dry seed stems.
+- Replace the glowing lift columns with recessed stone ladder shafts, worn oak rungs, iron ties and candle niches.
+- Add a climbing pose with alternating hand and foot grips anchored to the ladder rungs; validate ascent and descent through both shafts.
+- Redesign food as fibrous pods, dark wrinkled berries, gilled fungi and a pale-seeded herb, including the matching tree fruit and pantry sign.
+- Replace the shell egg with a translucent birth sac containing a visible, skin-covered curled youngster, soft membrane highlights and subtle movement.
+- Rename birth controls, counters, pregnancy and birth messages in German and English; keep existing genome, saved category IDs and development timing compatible.
+- Redesign the world with a finer pixel raster, warm umber colours, distant ruined arcades, pointed windows and restrained lighting; keep the HUD sharp.
+- Rebuild the creature anatomy from scratch: bent spine, small lowered head, unequal arms, splayed three-fingered hands, bent legs and a horizontal feeding jaw.
+- Give the new body its own rolling supporting-arm gait, shorter feeding-arm motion, resting pose and inherited back proportions.
+- Add layered ivory highlights, deep crimson shadows, sinews, irregular fingers and deterministic skin texture.
+- Rebuild the Grummel as a heavy, crooked humanoid scavenger with a sunken face and long grasping arms.
+- Replace baby babble and playful reactions with rough calls and terse contextual expressions in German and English.
+- Give the Grummel sparse territorial and retreat calls without changing its behaviour RNG; preserve player-taught vocabulary, commands and social learning.
+- Replace the domed house roof and nursery decorations with weathered slabs and masonry chimneys.
+- Keep inherited appearance, life stages and visible illness, sleep, pregnancy and death states.
+
 ## 0.4.1 – 2026-12-11
 - Ready-to-run builds for Windows and Linux (x86_64) with the game data embedded.
 - Export presets (`export_presets.cfg`); the project now carries its version number.

@@ -4,9 +4,12 @@ extends Node2D
 
 const C = preload("res://skripte/konst.gd")
 const S = preload("res://skripte/stimmung.gd")
+const Nahrung = preload("res://skripte/nahrung.gd")
+const Erweiterung = preload("res://skripte/erweiterung.gd")
+const Leiterschacht = preload("res://skripte/leiterschacht.gd")
 
 const links := -1900.0  # left end of the grove
-const rechts := 2280.0
+const rechts := 4300.0
 const A_LINKS := 120.0  # main island starts here
 const B_RECHTS := -280.0  # grove ends here; the hanging bridge is in between
 const DURCHHANG := 34.0
@@ -14,21 +17,26 @@ const BAUM_X := 520.0
 const TEICH_A := 1880.0
 const TEICH_B := 2100.0
 const HOEHLE_X := 2225.0  # the Grummel's cave
-# The creatures' house: three floors seen in cutaway, joined by two light-beam lifts.
-# Floor 0 kitchen (pantry), floor 1 bedroom (nests, egg lamp), floor 2 playroom.
+# The creatures' house: three floors seen in cutaway, joined by two ladder shafts.
+# Floor 0 kitchen (pantry), floor 1 bedroom (nests, warming lamp), floor 2 playroom.
 const HAUS_A := 760.0
-const HAUS_B := 1560.0
+const HAUS_B := 1760.0
 const HAUS_Y := 550.0  # ground floor (the ground is flat inside the house)
 const STOCK := 150.0  # height of one floor
 const EBENEN := 3
-const LIFTE := [810.0, 1510.0]
+const LEITERN := [810.0, 1710.0]
+const LIFTE := LEITERN  # compatibility for existing diagnostic tools
 const VORRAT_X := 1010.0  # kitchen pantry
-const BRUT_X := 1180.0  # egg lamp in the bedroom
-const ZIMMER := ["Küche", "Schlafzimmer", "Spielzimmer"]
+const BRUT_X := 1180.0  # warming lamp in the bedroom
+const ZIMMER := ["Herdraum", "Ruhesaal", "Werkstube"]
 
 
 func _boden_a(x: float) -> float:
+	if x >= 2420:
+		return lerpf(570.0, 505.0, clampf((x - 3300) / 320.0, 0, 1)) + sin(x * 0.015) * 3.0
 	var y := 560.0 + 22.0 * sin(x * 0.0042) + 12.0 * sin(x * 0.011 + 1.3)
+	if x > 2320:
+		return lerpf(y, 570.0 + sin(x * 0.015) * 3.0, (x - 2320) / 100.0)
 	# level ground under the house, blending in over 100 px on each side
 	var d := maxf(HAUS_A - x, x - HAUS_B)
 	if d <= 0.0:
@@ -66,9 +74,14 @@ func ebene_bei(p: Vector2) -> int:
 	return 0
 
 
-## Nearest light lift.
+## Nearest ladder shaft.
+func leiter_x(x: float) -> float:
+	return LEITERN[0] if absf(x - LEITERN[0]) < absf(x - LEITERN[1]) else LEITERN[1]
+
+
+## Compatibility name for existing diagnostic tools.
 func lift_x(x: float) -> float:
-	return LIFTE[0] if absf(x - LIFTE[0]) < absf(x - LIFTE[1]) else LIFTE[1]
+	return leiter_x(x)
 
 
 ## Walls of the upper floors: things there stay between them.
@@ -82,6 +95,10 @@ func wand_rechts(e: int) -> float:
 
 ## "Hain" (grove), "Bruecke" (bridge) or "Insel" (main island).
 func gebiet(x: float) -> String:
+	if x > 3320:
+		return "Ruinen"
+	if x > 2380:
+		return "Zisterne"
 	if x < B_RECHTS:
 		return "Hain"
 	if x < A_LINKS:
@@ -115,7 +132,7 @@ func _draw() -> void:
 	var oben := PackedVector2Array()
 	var x := A_LINKS - 60.0
 	while x <= rechts + 60.0:
-		oben.append(Vector2(x, _boden_a(x)))
+		oben.append(Vector2(x, floorf(_boden_a(x) / 4.0) * 4.0))
 		x += 20.0
 	var koerper := oben.duplicate()
 	for p in [Vector2(rechts + 60, 610), Vector2(rechts - 30, 740), Vector2(1960, 800), Vector2(1700, 930),
@@ -161,7 +178,7 @@ func _draw() -> void:
 	for p in oben:
 		licht.append(p + Vector2(0, 4))
 	draw_polyline(licht, S.GRAS_HELL, 3.0)
-	# tufts and small glowing plants
+	# Grass and dry branching seed stems.
 	for i in 60:
 		var gx := r.randf_range(A_LINKS, rechts)
 		if gx > TEICH_A - 20 and gx < TEICH_B + 20:
@@ -172,9 +189,10 @@ func _draw() -> void:
 		var p := Vector2(gx, boden_y(gx))
 		draw_line(p, p + Vector2(0, -16), S.UMRISS, 4.0)
 		draw_line(p, p + Vector2(0, -16), S.GRAS_DUNKEL, 2.0)
-		S.glimmen(self, p + Vector2(0, -18), 5.0, Color("ffd36b"))
-		draw_circle(p + Vector2(0, -18), 4.5, S.UMRISS)
-		draw_circle(p + Vector2(0, -18), 3.0, Color("ffd36b"))
+		for i in 3:
+			var q := p + Vector2(-7 + i * 7, -15 - i % 2 * 8)
+			draw_line(p + Vector2(0, -10), q, S.STAMM, 2)
+			draw_line(q + Vector2(0, -4), q + Vector2(0, 3), Color("a69570"), 3)
 	# --- pond (glowing water) and bridge
 	var teich := PackedVector2Array()
 	for i in 13:
@@ -231,13 +249,12 @@ func _draw() -> void:
 	for k in kronen:
 		draw_colored_polygon(_ellipse(b + k[0] + Vector2(14, -16), k[1] * Vector2(0.45, 0.35)), S.LAUB[2])
 	for p in [Vector2(-40, -200), Vector2(30, -165), Vector2(-85, -160), Vector2(85, -175), Vector2(10, -250), Vector2(-20, -140)]:
-		S.glimmen(self, b + p, 7.0, S.FRUCHT)
-		draw_circle(b + p, 7.0, S.UMRISS)
-		draw_circle(b + p, 5.0, S.FRUCHT)
+		Nahrung.frucht(self, b + p, 0.55)
 	_bruecke()
+	Erweiterung.zeichnen(self)
 
 
-func _ellipse(m: Vector2, r: Vector2, n := 24) -> PackedVector2Array:
+func _ellipse(m: Vector2, r: Vector2, n := 8) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for i in n:
 		var a := TAU * i / n
@@ -247,10 +264,10 @@ func _ellipse(m: Vector2, r: Vector2, n := 24) -> PackedVector2Array:
 
 # ---------------------------------------------------------------- the grove (left island)
 
-const MOOS := Color("2d7d86")
-const MOOS_HELL := Color("70e0d4")
-const MOOS_DUNKEL := Color("1c4f5a")
-const GLIMMER := Color("b8a2ff")
+const MOOS := Color("414a43")
+const MOOS_HELL := Color("929781")
+const MOOS_DUNKEL := Color("2c3531")
+const GLIMMER := Color("aba18a")
 
 
 func _hain() -> void:
@@ -259,7 +276,7 @@ func _hain() -> void:
 	var oben := PackedVector2Array()
 	var x := links - 50.0
 	while x <= B_RECHTS + 50.0:
-		oben.append(Vector2(x, _boden_b(x)))
+		oben.append(Vector2(x, floorf(_boden_b(x) / 4.0) * 4.0))
 		x += 20.0
 	var koerper := oben.duplicate()
 	for p in [Vector2(B_RECHTS + 50, 640), Vector2(B_RECHTS - 60, 760), Vector2(-560, 860), Vector2(-820, 1040),
@@ -279,8 +296,7 @@ func _hain() -> void:
 	for i in 7:
 		var p := Vector2(r.randf_range(-1700, -450), r.randf_range(680, 840))
 		var h := r.randf_range(10, 22)
-		S.glimmen(self, p, h * 0.7, GLIMMER)
-		_form(PackedVector2Array([p + Vector2(-5, 0), p + Vector2(0, -h), p + Vector2(5, 0), p + Vector2(0, 6)]), GLIMMER, 2.0)
+		_form(PackedVector2Array([p + Vector2(-5, 0), p + Vector2(0, -h), p + Vector2(5, 0), p + Vector2(0, 6)]), S.FELS_HELL.lightened(0.18), 2.0)
 	koerper.append(koerper[0])
 	draw_polyline(koerper, S.UMRISS, 5.0)
 	# moss instead of grass
@@ -304,10 +320,10 @@ func _hain() -> void:
 		var spitze := p + Vector2(r.randf_range(-20, 20), -h)
 		draw_line(p, spitze, S.UMRISS, 7.0)
 		draw_line(p, spitze, MOOS_DUNKEL, 4.0)
-		S.glimmen(self, spitze, 14.0, GLIMMER)
-		draw_colored_polygon(_ellipse(spitze, Vector2(13, 10)), S.UMRISS)
-		draw_colored_polygon(_ellipse(spitze, Vector2(10, 7)), GLIMMER)
-		draw_circle(spitze + Vector2(-3, -2), 2.5, Color("f1ebff"))
+		for seite in [-1.0, 1.0]:
+			var ende := spitze + Vector2(seite * 16, -12)
+			draw_line(spitze + Vector2(0, 17), ende, S.STAMM.lightened(0.12), 3)
+			_form(PackedVector2Array([ende + Vector2(-4, -3), ende + Vector2(0, -8), ende + Vector2(4, -2), ende + Vector2(1, 3)]), Color("9a9878"), 1.0)
 	for i in 40:
 		var gx := r.randf_range(links, B_RECHTS)
 		var p := Vector2(gx, _boden_b(gx))
@@ -346,13 +362,13 @@ func _bruecke() -> void:
 
 
 ## The big house in cutaway: back walls of the three rooms, floors, outer walls with doors,
-## a mossy roof, room furniture and the two light lifts.
+## a weathered roof, room furniture and the two ladder shafts.
 func _haus() -> void:
 	var a := HAUS_A
 	var b := HAUS_B
 	var oben := HAUS_Y - EBENEN * STOCK
-	var waende := [Color("4a3040"), Color("2f3352"), Color("2e4a48")]  # kitchen, bedroom, playroom
-	var waende_hell := [Color("5a3a4c"), Color("3a3f63"), Color("375a55")]
+	var waende := [Color("3e3336"), Color("342e38"), Color("353b37")]  # kitchen, bedroom, playroom
+	var waende_hell := [Color("504441"), Color("4a4249"), Color("4a5046")]
 	for e in EBENEN:
 		var y := HAUS_Y - (e + 1) * STOCK
 		draw_rect(Rect2(a, y, b - a, STOCK), waende[e])
@@ -361,33 +377,31 @@ func _haus() -> void:
 			var px := a + 40.0 + i * (b - a - 80.0) / 7.0
 			draw_line(Vector2(px, y + 14), Vector2(px, y + STOCK - 6), waende_hell[e], 3.0)
 		draw_rect(Rect2(a, y + STOCK - 26, b - a, 4), waende_hell[e])
-	# back windows with the night outside
+	# Pointed recessed windows and shallow masonry detail behind each room.
 	for e in EBENEN:
+		var fy := HAUS_Y - e * STOCK
+		for j in 18:
+			var px := a + 28 + j * (b - a - 56) / 18.0
+			var yy := fy - 30 - (j % 3) * 32
+			draw_line(Vector2(px, yy), Vector2(px + 22, yy), S.FELS_HELL, 1.0)
+			draw_line(Vector2(px + 10, yy), Vector2(px + 10, yy + 13), S.FELS_DUNKEL, 1.0)
 		for wx in [a + 300.0, b - 300.0]:
-			var m := Vector2(wx, HAUS_Y - e * STOCK - 92)
-			draw_rect(Rect2(m - Vector2(30, 24), Vector2(60, 48)), S.UMRISS)
-			draw_rect(Rect2(m - Vector2(26, 20), Vector2(52, 40)), S.HIMMEL[2])
-			draw_circle(m + Vector2(10, -6), 6.0, S.MOND)
-			draw_line(m - Vector2(0, 20), m + Vector2(0, 20), S.UMRISS, 3.0)
-			draw_line(m - Vector2(26, 0), m + Vector2(26, 0), S.UMRISS, 3.0)
+			var m := Vector2(wx, fy - 80)
+			_form(PackedVector2Array([m + Vector2(-28, 22), m + Vector2(-28, -10), m + Vector2(-18, -28), m + Vector2(0, -43), m + Vector2(18, -28), m + Vector2(28, -10), m + Vector2(28, 22)]), S.FELS_DUNKEL, 3.0)
+			draw_polyline(PackedVector2Array([m + Vector2(-23, 18), m + Vector2(-23, -9), m + Vector2(-14, -25), m + Vector2(0, -36), m + Vector2(14, -25), m + Vector2(23, -9), m + Vector2(23, 18)]), S.HOLZ, 2.0)
+			draw_line(m + Vector2(0, -33), m + Vector2(0, 20), S.FELS_HELL, 3.0)
+			draw_line(m + Vector2(-23, -3), m + Vector2(23, -3), S.FELS_HELL, 3.0)
+			draw_rect(Rect2(m + Vector2(-24, 21), Vector2(48, 4)), S.HOLZ_DUNKEL)
 	_kueche()
 	_schlafzimmer()
 	_spielzimmer()
-	# light lifts: a soft beam with rings, through every floor
-	for lx in LIFTE:
-		draw_rect(Rect2(lx - 22, oben + 8, 44, HAUS_Y - oben - 8), Color(0.56, 0.94, 1.0, 0.10))
-		draw_rect(Rect2(lx - 12, oben + 8, 24, HAUS_Y - oben - 8), Color(0.56, 0.94, 1.0, 0.10))
-		for i in 12:
-			var y := HAUS_Y - 10.0 - i * (HAUS_Y - oben - 30.0) / 11.0
-			draw_arc(Vector2(lx, y), 20.0, 0, TAU, 20, Color(0.56, 0.94, 1.0, 0.25), 2.0)
-		for e in EBENEN:
-			var y := boden_y(lx, e)
-			draw_colored_polygon(_ellipse(Vector2(lx, y + 2), Vector2(26, 6)), Color("8ff0ff"))
-			draw_polyline(_ellipse(Vector2(lx, y + 2), Vector2(26, 6)) + PackedVector2Array([Vector2(lx + 26, y + 2)]), S.UMRISS, 2.0)
-	# floors (slabs) for floor 1 and 2, with a gap where the beams go through
+	var boeden := [HAUS_Y, HAUS_Y - STOCK, HAUS_Y - 2 * STOCK]
+	for lx in LEITERN:
+		Leiterschacht.zeichnen(self, lx, oben, HAUS_Y, boeden, 1.0 if lx < (a + b) / 2 else -1.0)
+	# Floors retain the ladder openings and their existing walkable floor heights.
 	for e in range(1, EBENEN):
 		var y := boden_y(a, e)
-		var stuecke := [[a, LIFTE[0] - 28.0], [LIFTE[0] + 28.0, LIFTE[1] - 28.0], [LIFTE[1] + 28.0, b]]
+		var stuecke := [[a, LEITERN[0] - 28.0], [LEITERN[0] + 28.0, LEITERN[1] - 28.0], [LEITERN[1] + 28.0, b]]
 		for st in stuecke:
 			_form(PackedVector2Array([Vector2(st[0], y), Vector2(st[1], y), Vector2(st[1], y + 14), Vector2(st[0], y + 14)]), S.HOLZ, 3.0)
 			draw_line(Vector2(st[0] + 4, y + 4), Vector2(st[1] - 4, y + 4), Color("9a6a52"), 2.0)
@@ -403,25 +417,23 @@ func _haus() -> void:
 		# door frame
 		draw_arc(Vector2(wx, HAUS_Y - 72), 26.0, PI, TAU, 14, S.UMRISS, 6.0)
 		draw_arc(Vector2(wx, HAUS_Y - 72), 26.0, PI, TAU, 14, S.HOLZ, 3.0)
-	# roof: a thick mossy dome with a chimney
-	var dach := PackedVector2Array()
-	var m := Vector2((a + b) / 2.0, oben + 4)
-	_form(PackedVector2Array([m + Vector2(250, -60), m + Vector2(286, -60), m + Vector2(286, -8), m + Vector2(250, -8)]), S.FELS_HELL, 3.0)
-	for i in 3:
-		draw_circle(m + Vector2(272 + i * 10, -80 - i * 16), 7.0 + i * 3.0, Color(S.MOND, 0.18 - i * 0.05))
-	for i in 25:
-		var w := PI + PI * i / 24.0
-		dach.append(m + Vector2(cos(w) * ((b - a) / 2.0 + 30.0), sin(w) * 70.0))
-	_form(dach, LAUB_DACH, 5.0)
-	var hell := PackedVector2Array()
-	for i in 17:
-		var w := PI * 1.12 + PI * 0.6 * i / 16.0
-		hell.append(m + Vector2(-20, -6) + Vector2(cos(w) * ((b - a) / 2.0 - 10.0), sin(w) * 52.0))
-	draw_polyline(hell, S.GRAS_HELL, 4.0)
-	for i in 9:
-		var p := m + Vector2(-340 + i * 85, -30 - absf(sin(i * 1.7)) * 20.0)
-		S.glimmen(self, p, 4.0, Color("ffd36b"))
-		draw_circle(p, 3.0, Color("ffd36b"))
+	# Weathered shelter: flat roof slabs, vents and a sparse amber beacon.
+	var m := Vector2((a + b) / 2.0, oben)
+	_form(PackedVector2Array([Vector2(a - 24, oben + 4), Vector2(a - 24, oben - 16), Vector2(a + 60, oben - 28), Vector2(b - 100, oben - 28), Vector2(b + 24, oben - 16), Vector2(b + 24, oben + 4)]), S.FELS_HELL, 3.0)
+	draw_rect(Rect2(a + 58, oben - 28, b - a - 156, 4), S.GRAS_DUNKEL)
+	# Two old masonry chimneys and broken stone roof finials.
+	for dx in [-260.0, 110.0]:
+		var p := m + Vector2(dx, -28)
+		draw_rect(Rect2(p + Vector2(-16, -42), Vector2(32, 42)), S.UMRISS)
+		draw_rect(Rect2(p + Vector2(-12, -38), Vector2(24, 36)), S.FELS)
+		for i in 3:
+			draw_line(p + Vector2(-12, -10 - i * 11), p + Vector2(12, -10 - i * 11), S.FELS_DUNKEL, 2)
+		draw_rect(Rect2(p + Vector2(-21, -45), Vector2(42, 7)), S.FELS_HELL)
+	for dx in [-410.0, 400.0]:
+		var p := m + Vector2(dx, -28)
+		_form(PackedVector2Array([p + Vector2(-13, 0), p + Vector2(-8, -20), p + Vector2(0, -30), p + Vector2(8, -20), p + Vector2(13, 0)]), S.FELS, 2)
+
+
 
 
 func _schild(p: Vector2, text: String) -> void:
@@ -433,63 +445,33 @@ func _schild(p: Vector2, text: String) -> void:
 
 
 func _kueche() -> void:
-	var y := HAUS_Y
-	_schild(Vector2(HAUS_A + 160, y - 112), ZIMMER[0])
-	# pantry: a cupboard with a glowing fruit sign
-	var v := Vector2(VORRAT_X, y)
-	_form(PackedVector2Array([v + Vector2(-38, 0), v + Vector2(38, 0), v + Vector2(38, -104), v + Vector2(-38, -104)]), S.HOLZ)
-	draw_line(v + Vector2(0, -100), v + Vector2(0, -4), S.UMRISS, 3.0)
-	draw_rect(Rect2(v + Vector2(-38, -108), Vector2(76, 8)), S.UMRISS)
-	S.glimmen(self, v + Vector2(0, -122), 10.0, S.FRUCHT)
-	draw_circle(v + Vector2(0, -122), 9.0, S.UMRISS)
-	draw_circle(v + Vector2(0, -122), 7.0, S.FRUCHT)
-	draw_circle(v + Vector2(-8, -52), 3.0, Color("e8c15a"))
-	draw_circle(v + Vector2(8, -52), 3.0, Color("e8c15a"))
-	# table and a hanging lamp
-	var t := Vector2(1320, y)
-	_form(PackedVector2Array([t + Vector2(-60, -44), t + Vector2(60, -44), t + Vector2(60, -36), t + Vector2(-60, -36)]), S.HOLZ, 3.0)
-	for dx in [-48.0, 48.0]:
-		draw_line(t + Vector2(dx, -36), t + Vector2(dx, 0), S.UMRISS, 6.0)
-		draw_line(t + Vector2(dx, -36), t + Vector2(dx, 0), S.HOLZ_DUNKEL, 3.0)
-	_lampe(Vector2(1320, y - STOCK))
+	_schild(Vector2(HAUS_A + 160, HAUS_Y - 112), ZIMMER[0])
+	_lampe(Vector2(1260, HAUS_Y - STOCK))
 
 
 func _schlafzimmer() -> void:
 	var y := HAUS_Y - STOCK
 	_schild(Vector2(HAUS_A + 160, y - 112), ZIMMER[1])
-	# egg lamp: a warm glowing bulb over the hatching place
-	var l := Vector2(BRUT_X, y - STOCK)
-	draw_line(l, l + Vector2(0, 50), S.UMRISS, 3.0)
-	for i in 3:
-		draw_colored_polygon(PackedVector2Array([l + Vector2(-10 - i * 14, 62), l + Vector2(10 + i * 14, 62), l + Vector2(46 + i * 18, STOCK), l + Vector2(-46 - i * 18, STOCK)]), Color(1.0, 0.6, 0.25, 0.06))
-	_form(PackedVector2Array([l + Vector2(-16, 50), l + Vector2(16, 50), l + Vector2(22, 64), l + Vector2(-22, 64)]), S.HOLZ_DUNKEL, 2.0)
-	S.glimmen(self, l + Vector2(0, 66), 9.0, Color("ffb35c"))
-	draw_circle(l + Vector2(0, 66), 6.0, Color("ffcf8a"))
-	# a little rug
-	draw_colored_polygon(_ellipse(Vector2(BRUT_X, y - 2), Vector2(70, 7)), Color("6b3f6b"))
-	_lampe(Vector2(1400, y - STOCK))
+	var p := Vector2(BRUT_X, y - STOCK)
+	draw_line(p, p + Vector2(0, 47), S.UMRISS, 3)
+	_form(PackedVector2Array([p + Vector2(-17, 47), p + Vector2(17, 47), p + Vector2(21, 59), p + Vector2(-21, 59)]), S.HOLZ_DUNKEL, 2)
+	draw_circle(p + Vector2(0, 61), 5, Color("d7ac70"))
+	draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 64), p + Vector2(12, 64), p + Vector2(62, STOCK), p + Vector2(-62, STOCK)]), Color(0.8, 0.55, 0.3, 0.06))
+	draw_rect(Rect2(BRUT_X - 58, y - 6, 116, 8), Color("59403e"))
+	_lampe(Vector2(1490, y - STOCK))
 
 
 func _spielzimmer() -> void:
 	var y := HAUS_Y - 2 * STOCK
 	_schild(Vector2(HAUS_A + 160, y - 112), ZIMMER[2])
-	# bunting garland
-	var punkte := PackedVector2Array()
-	for i in 21:
-		var t := i / 20.0
-		punkte.append(Vector2(lerpf(HAUS_A + 270, HAUS_B - 60, t), y - STOCK + 22 + 18.0 * sin(t * PI)))
-	draw_polyline(punkte, S.UMRISS, 2.0)
-	var farben := [S.AKZENT, Color("ff7a8a"), Color("6fd3ff"), S.GRAS_HELL]
-	for i in 20:
-		var p := (punkte[i] + punkte[i + 1]) / 2.0
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-8, 0), p + Vector2(8, 0), p + Vector2(0, 14)]), farben[i % 4])
-	# pictures on the wall
-	for px in [1000.0, 1360.0]:
-		var p := Vector2(px, y - 92)
-		draw_rect(Rect2(p - Vector2(26, 20), Vector2(52, 40)), S.UMRISS)
-		draw_rect(Rect2(p - Vector2(22, 16), Vector2(44, 32)), Color("f3e3c8"))
-		draw_circle(p + Vector2(-6, 4), 8.0, Color("7c8fd6") if px < 1200 else Color("e8a33d"))
-		draw_rect(Rect2(p + Vector2(2, -6), Vector2(12, 4)), Color("2b2438"))
+	# A battered archive shelf replaces the monitor-style decorations.
+	draw_rect(Rect2(1530, y - 105, 75, 102), S.UMRISS)
+	draw_rect(Rect2(1534, y - 101, 67, 94), S.HOLZ_DUNKEL)
+	for i in 3:
+		draw_line(Vector2(1534, y - 18 - i * 28), Vector2(1601, y - 18 - i * 28), S.HOLZ, 4)
+		for j in 4:
+			draw_rect(Rect2(1540 + j * 14, y - 39 - i * 28, 8, 18), Color("99876b") if j % 2 else Color("714a47"))
+	_lampe(Vector2(1300, y - STOCK))
 
 
 func _lampe(p: Vector2) -> void:
@@ -499,4 +481,4 @@ func _lampe(p: Vector2) -> void:
 	draw_circle(p + Vector2(0, 34), 4.0, Color("ffd36b"))
 
 
-const LAUB_DACH := Color("2f8f75")
+const LAUB_DACH := Color("53695e")

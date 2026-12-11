@@ -8,14 +8,14 @@ extends RefCounted
 const C = preload("res://skripte/konst.gd")
 
 const MUTATION := 0.03  # chance per gene
-const SILBEN := ["mo", "ki", "lu", "fen", "ti", "ra", "pu", "na", "so", "be", "wi", "za", "el", "rin", "do", "ya"]
+const SILBEN := ["ar", "vel", "oth", "mer", "is", "un", "sha", "ren", "ash", "vor", "en", "thal", "sor", "nar", "el", "ves"]
 
 # name -> [min, max] used for random genomes and to clamp mutations
 const BEREICH := {
 	"farbe": [0.0, 1.0],          # hue
 	"helligkeit": [0.75, 1.0],
 	"groesse": [0.85, 1.15],
-	"ohren": [0.6, 1.4],          # ear length
+	"ohren": [0.6, 1.4],          # back proportions; stored key retained for save compatibility
 	"flecken": [0.0, 1.0],        # fur pattern: plain, spots or stripes
 	"lebensdauer": [10800.0, 18000.0],  # game seconds (3-5 h)
 	"stoffwechsel": [0.8, 1.2],   # how fast hunger rises
@@ -25,7 +25,7 @@ const BEREICH := {
 	"entgiftung": [0.004, 0.012], # how fast poison is broken down
 	"abwehr": [0.6, 1.4],         # how fast the immune response rises
 }
-const GEN_NAMEN := {"farbe": "Fellfarbe", "helligkeit": "Helligkeit", "groesse": "Größe", "ohren": "Fühler", "flecken": "Muster",
+const GEN_NAMEN := {"farbe": "Hautfarbe", "helligkeit": "Helligkeit", "groesse": "Größe", "ohren": "Rückenform", "flecken": "Muster",
 	"lebensdauer": "Lebensdauer", "stoffwechsel": "Stoffwechsel", "lernrate": "Lernrate", "neugier": "Neugier",
 	"entgiftung": "Entgiftung", "abwehr": "Abwehrkraft"}
 
@@ -58,6 +58,11 @@ static func zufall(rng: RandomNumberGenerator) -> RefCounted:
 	g.instinkte[idx(C.LIEBE, C.K_WESEN, C.A_KUSCHELN)] += rng.randf_range(0.2, 0.35)
 	g.instinkte[idx(C.SCHMERZ, C.K_GRUMMEL, C.A_WEG)] += rng.randf_range(0.1, 0.2)
 	g.instinkte[idx(C.SCHMERZ, C.K_KRAUT, C.A_ESSEN)] += rng.randf_range(0.0, 0.1)
+	g.instinkte[idx(C.HUNGER, C.K_VORRAT, C.A_ESSEN)] += 0.22
+	g.instinkte[idx(C.MUEDE, C.K_HERD, C.A_RUHEN)] += 0.1
+	g.instinkte[idx(C.SCHMERZ, C.K_BECKEN, C.A_SPIELEN)] += 0.15
+	g.instinkte[idx(C.LANGEWEILE, C.K_WERKBANK, C.A_SPIELEN)] += 0.1
+	g.instinkte[idx(C.EINSAM, C.K_GLOCKE, C.A_SPIELEN)] += 0.14
 	return g
 
 

@@ -22,18 +22,24 @@ const Genom = preload("res://skripte/genom.gd")
 const Grummel = preload("res://skripte/grummel.gd")
 const Kulisse = preload("res://skripte/kulisse.gd")
 const Pflanze = preload("res://skripte/pflanze.gd")
+const Einrichtung = preload("res://skripte/einrichtung.gd")
 const Tier = preload("res://skripte/tier.gd")
 
 const SPEICHER := "user://spielstand.dat"
 const AUTOSAVE := 300.0
 const SCHRITT := 0.05  # fixed simulation step in game seconds
-const BRUTZEIT := 120.0  # egg hatches after this many game seconds
+const BRUTZEIT := 120.0  # young leaves its birth sac after this many game seconds
 const TOT_WEG := 30.0  # a dead body disappears after this
 
 var welt: Node2D
 var alle_wesen: Array = []
 var auswahl: Node2D = null  # creature shown in the panel and followed by the camera
 var objekte: Array = []
+var moebel: Array = []
+var moebel_knoten: Node2D
+var feld_timer := 0.0
+var menue: Control
+var menue_pause := false
 var stammbaum: Array = []  # every creature ever: {id, name, farbe, eltern, generation, geboren, gestorben, ursache, weiblich}
 var naechste_id := 1
 var speicher_pfad := SPEICHER
@@ -82,11 +88,13 @@ func _ready() -> void:
 	add_child(welt)
 	pflanzen_knoten = Node2D.new()
 	add_child(pflanzen_knoten)
+	moebel_knoten = Node2D.new()
+	add_child(moebel_knoten)
 	kamera = Camera2D.new()
 	kamera.limit_top = -400
 	kamera.limit_bottom = 1000
 	kamera.limit_left = int(welt.links) - 300
-	kamera.limit_right = 2600
+	kamera.limit_right = int(welt.rechts) + 300
 	kamera.position_smoothing_enabled = true
 	add_child(kamera)
 	var kulisse := Kulisse.new()
@@ -94,8 +102,11 @@ func _ready() -> void:
 	add_child(kulisse)
 	move_child(kulisse, 0)
 	_oberflaeche()
+	var vorherige_sprache := TranslationServer.get_locale()
 	if not (speichern_an and _laden()):
 		_neue_welt(rng.randi())
+	if vorherige_sprache != TranslationServer.get_locale():
+		_oberflaeche_neu()
 	if args.has("gehirn"):
 		hud.gehirn_sichtbar = true
 	if args.has("stammbaum"):
@@ -144,6 +155,19 @@ func _foto(pfad: String, sek: float) -> void:
 # ---------------------------------------------------------------- world
 
 func _neue_welt(saat: int) -> void:
+	getragen = null
+	rest = 0.0
+	for m in moebel:
+		m.queue_free()
+	moebel.clear()
+	frucht_timer = 0
+	pilz_timer = 0
+	kraut_timer = 0
+	feld_timer = 0
+	vorrat_timer = 0
+	tier_timer = 0
+	samen_timer = 0
+	verlauf_timer = 0
 	for o in objekte:
 		o.queue_free()
 	objekte.clear()
@@ -172,8 +196,14 @@ func _neue_welt(saat: int) -> void:
 	_objekt(C.K_BALL, Vector2(1700, 0))
 	for x in [470.0, 560.0, 610.0]:
 		_objekt(C.K_FRUCHT, Vector2(x, 0))
-	for x in [1680.0, 1780.0]:
+	for x in [1830.0, 2170.0]:
 		_objekt(C.K_PILZ, Vector2(x, 0))
+	_standard_moebel()
+	_objekt(C.K_NEST, Vector2(1560, 0), 1)
+	_objekt(C.K_NEST, Vector2(3770, 0))
+	for x in [2680.0, 3650.0]:
+		_objekt(C.K_FRUCHT, Vector2(x, 0))
+		_objekt(C.K_KRAUT, Vector2(x + 110, 0))
 	_hain_bevoelkern()
 	# a female and a male to start with
 	for i in 2:
@@ -183,6 +213,24 @@ func _neue_welt(saat: int) -> void:
 
 
 ## The grove starts with a few grown bushes and four hoppers.
+func _moebel(kat: int, x: float, e := 0) -> Node2D:
+	var m := Einrichtung.new()
+	m.spiel = self
+	m.kat = kat
+	m.ebene = e
+	m.position = Vector2(x, welt.boden_y(x, e))
+	moebel_knoten.add_child(m)
+	moebel.append(m)
+	return m
+
+
+func _standard_moebel() -> void:
+	for d in [[C.K_VORRAT, 1000, 0], [C.K_HERD, 1360, 0], [C.K_BECKEN, 1570, 0],
+		[C.K_WERKBANK, 1070, 2], [C.K_GLOCKE, 1420, 2], [C.K_BECKEN, 2820, 0],
+		[C.K_HERD, 3370, 0], [C.K_VORRAT, 3530, 0], [C.K_GLOCKE, 3990, 0]]:
+		_moebel(d[0], d[1], d[2])
+
+
 func _hain_bevoelkern() -> void:
 	for x in [-1650.0, -1380.0, -1120.0, -860.0, -560.0]:
 		var p := _neue_pflanze(x + rng.randf_range(-40, 40))
@@ -288,7 +336,7 @@ func platz_frei() -> bool:
 		if not w.tot and w.lebensphase() != "Alt":
 			jung += 1
 		if not w.tot and w.schwanger >= 0.0:
-			eier += 1  # an egg on the way
+			eier += 1  # a birth sac on the way
 	return jung + eier < C.MAX_WESEN and lebende() + eier < C.MAX_GESAMT
 
 
@@ -300,7 +348,7 @@ func ei_legen(mutter: Node2D) -> void:
 		"eltern": [mutter.id, mutter.vater_id],
 		"generation": maxi(mutter.generation, _eintrag(mutter.vater_id).get("generation", 1)) + 1, "brut": 0.0}
 	mutter.vater_genom = null
-	hud.zeige(tr("%s hat ein Ei gelegt") % mutter.name_text)
+	hud.zeige(tr("%s hat ein Junges geboren") % mutter.name_text)
 
 
 func _neuer_grummel() -> Node2D:
@@ -348,6 +396,9 @@ func _gezeigt() -> int:
 	for o in objekte:
 		if o.kat != C.K_EI and o.position.distance_to(hand_pos) < o.radius() + 30.0:
 			return o.kat
+	for m in moebel:
+		if m.treffer(hand_pos):
+			return m.kat
 	for g in grummel:
 		if g.treffer(hand_pos):
 			return C.K_GRUMMEL
@@ -372,7 +423,7 @@ func neues_ei() -> void:
 		hud.zeige(tr("Die Insel ist voll"))
 		return
 	var x := rng.randf_range(welt.BRUT_X - 60.0, welt.BRUT_X + 60.0)
-	var o := _objekt(C.K_EI, Vector2(x, 0), 1)  # under the egg lamp
+	var o := _objekt(C.K_EI, Vector2(x, 0), 1)  # under the warming lamp
 	o.daten = {"genom": Genom.zufall(rng), "eltern": [-1, -1], "generation": 1, "brut": 0.0}
 
 
@@ -382,13 +433,13 @@ func _objekt(kat: int, p: Vector2, ebene := 0) -> Node2D:
 	o.ebene = ebene
 	o.welt = welt
 	o.spiel = self
-	o.position = Vector2(p.x, welt.boden_y(p.x, ebene) - 10.0 if p.y == 0 else p.y)
+	o.position = Vector2(p.x, welt.boden_y(p.x, ebene) - o.radius() if p.y == 0 else p.y)
 	add_child(o)
 	objekte.append(o)
 	return o
 
 
-## Eggs under the egg lamp in the bedroom are kept warm and hatch faster.
+## Birth sacs under the warming lamp in the bedroom develop faster.
 func unter_brutlampe(o: Node2D) -> bool:
 	return o.ebene == 1 and absf(o.position.x - welt.BRUT_X) < 110.0
 
@@ -414,6 +465,18 @@ func _zaehle(kat: int) -> int:
 
 func _sim(dt: float) -> void:
 	zeit += dt
+	for m in moebel:
+		m.sim(dt)
+	feld_timer += dt
+	if feld_timer >= 50:
+		feld_timer = 0
+		for x in [2680.0, 3650.0]:
+			var nah := 0
+			for o in objekte:
+				if o.kat == C.K_FRUCHT and absf(o.position.x - x) < 200:
+					nah += 1
+			if nah < 2:
+				_objekt(C.K_FRUCHT, Vector2(x, welt.boden_y(x) - 85))
 	for w in alle_wesen.duplicate():
 		w.sim(dt)
 		if w.tot and w.tot_seit > TOT_WEG:
@@ -432,7 +495,7 @@ func _sim(dt: float) -> void:
 			o.daten["brut"] += dt * (1.6 if unter_brutlampe(o) else 1.0)
 			if o.daten["brut"] >= BRUTZEIT:
 				var w := _neues_wesen(o.daten["genom"], o.daten["eltern"], o.daten["generation"], o.position.x, o.ebene)
-				hud.zeige(tr("%s ist geschlüpft") % w.name_text)
+				hud.zeige(tr("%s atmet zum ersten Mal") % w.name_text)
 				entfernen(o)
 	# the tree drops fruit (faster when more mouths need feeding), mushrooms grow near the pond
 	var n := lebende()
@@ -445,15 +508,15 @@ func _sim(dt: float) -> void:
 	pilz_timer += dt
 	if pilz_timer > 60.0 and _zaehle(C.K_PILZ) < 3:
 		pilz_timer = 0.0
-		_objekt(C.K_PILZ, Vector2(rng.randf_range(1640, 1850), 0))
+		_objekt(C.K_PILZ, Vector2(rng.randf_range(1810, 2180), 0))
 	# healing herbs grow by the pond
 	kraut_timer += dt
 	if kraut_timer > 120.0 and _zaehle(C.K_KRAUT) < 2:
 		kraut_timer = 0.0
-		_objekt(C.K_KRAUT, Vector2(rng.randf_range(1700, 1860), 0))
+		_objekt(C.K_KRAUT, Vector2(rng.randf_range(1800, 1880), 0))
 	# the pantry in the kitchen fills up slowly
 	vorrat_timer += dt
-	if vorrat_timer > 150.0:
+	if vorrat_timer > 150.0 and moebel.is_empty():
 		vorrat_timer = 0.0
 		var da := 0
 		for o in objekte:
@@ -493,7 +556,7 @@ func _oekosystem(dt: float) -> void:
 		tier_timer = 0.0
 		for i in 2:
 			_neues_tier(welt.links + 60.0 + i * 30.0, 400.0)
-		hud.zeige(tr("Zwei Hüpfer sind in den Hain gesprungen"))
+		hud.zeige(tr("Zwei Wühler sind in den Hain gekommen"))
 	samen_timer = samen_timer + dt if pflanzen.size() < 2 else 0.0
 	if samen_timer > 600.0:
 		samen_timer = 0.0
@@ -516,7 +579,7 @@ func _process(delta: float) -> void:
 			n += 1
 	# camera (not while typing)
 	var dx := 0.0
-	if not eingabe.has_focus():
+	if not eingabe.has_focus() and not menue.visible:
 		dx = Input.get_axis("ui_left", "ui_right")
 		if Input.is_key_pressed(KEY_A):
 			dx -= 1.0
@@ -527,7 +590,7 @@ func _process(delta: float) -> void:
 		kamera.position.x += dx * 700.0 * delta
 	elif folgen and auswahl:
 		kamera.position.x = auswahl.position.x
-	kamera.position.x = clampf(kamera.position.x, welt.links + 280.0, 2000.0)
+	kamera.position.x = clampf(kamera.position.x, welt.links + 280.0, welt.rechts - 280.0)
 	if getragen:
 		getragen.position = hand_pos
 	seit_autosave += delta
@@ -538,6 +601,11 @@ func _process(delta: float) -> void:
 # ---------------------------------------------------------------- input
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
+		_menue_wechsel()
+		return
+	if menue and menue.visible:
+		return
 	if e is InputEventMouseMotion:
 		var neu := get_global_mouse_position()
 		trage_geschw = (neu - hand_pos) / maxf(get_process_delta_time(), 0.001)
@@ -566,6 +634,11 @@ func _unhandled_input(e: InputEvent) -> void:
 						getragen = o
 						o.getragen = true
 						break
+				if getragen == null:
+					for m in moebel:
+						if m.treffer(hand_pos):
+							hud.zeige(m.beruehren())
+							break
 		elif not e.pressed and e.button_index == MOUSE_BUTTON_LEFT and getragen:
 			getragen.getragen = false
 			getragen.ebene = welt.ebene_bei(getragen.position)
@@ -584,7 +657,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_K:
 				_ansicht("koerper")
 			KEY_T:
-				hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar
+				_stammbaum_wechsel()
 			KEY_TAB:
 				_naechstes()
 			KEY_F:
@@ -617,6 +690,17 @@ func _notification(what: int) -> void:
 # ---------------------------------------------------------------- user interface
 
 func _oberflaeche() -> void:
+	# Rasterise the world before the HUD so text and controls stay readable.
+	var raster := CanvasLayer.new()
+	raster.layer = 0
+	add_child(raster)
+	var bild := ColorRect.new()
+	bild.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bild.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var raster_material := ShaderMaterial.new()
+	raster_material.shader = preload("res://skripte/pixel_world.gdshader")
+	bild.material = raster_material
+	raster.add_child(bild)
 	var ebene := CanvasLayer.new()
 	add_child(ebene)
 	hud = Hud.new()
@@ -627,16 +711,26 @@ func _oberflaeche() -> void:
 	var thema := _thema()
 	var leiste := HBoxContainer.new()
 	leiste.theme = thema
-	leiste.position = Vector2(12, 348)
+	leiste.position = Vector2(12, 12)
 	leiste.add_theme_constant_override("separation", 6)
 	ebene.add_child(leiste)
+	_knopf(leiste, tr("Menü"), _menue_wechsel)
 	knopf_tempo = _knopf(leiste, "1×", _tempo_wechsel)
 	_knopf(leiste, tr("Gehirn"), _ansicht.bind("gehirn"))
 	_knopf(leiste, tr("Körper"), _ansicht.bind("koerper"))
-	_knopf(leiste, "DE/EN", _sprache_wechsel)
-	_knopf(leiste, tr("Stammbaum"), func(): hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar)
-	_knopf(leiste, tr("Neues Ei"), neues_ei)
-	_knopf(leiste, tr("Neu"), _neu_beginnen)
+	_knopf(leiste, tr("Stammbaum"), _stammbaum_wechsel)
+	var geburt_knopf := _knopf(leiste, tr("Neue Fruchtblase"), neues_ei)
+	geburt_knopf.tooltip_text = tr("Durchscheinende Fruchtblase")
+	var orte := OptionButton.new()
+	orte.focus_mode = Control.FOCUS_NONE
+	for ort in ["Orte", "Hain", "Haus", "Zisterne", "Ruinen"]:
+		orte.add_item(tr(ort))
+	orte.item_selected.connect(func(i):
+		if i > 0:
+			folgen = false
+			kamera.position.x = [-1050, 1260, 2850, 3850][i - 1]
+		orte.select(0))
+	leiste.add_child(orte)
 	eingabe = LineEdit.new()
 	eingabe.theme = thema
 	eingabe.placeholder_text = tr("Sprich mit deinem Wesen … (Enter)")
@@ -653,6 +747,7 @@ func _oberflaeche() -> void:
 		eingabe.clear()
 		eingabe.release_focus())
 	ebene.add_child(eingabe)
+	_menue_bauen(ebene, thema)
 
 
 ## Dark panels with a thin border, amber when hovered or focused.
@@ -664,7 +759,7 @@ func _thema() -> Theme:
 		b.bg_color = hinten
 		b.border_color = rand
 		b.set_border_width_all(2)
-		b.set_corner_radius_all(3)
+		b.set_corner_radius_all(0)
 		b.content_margin_left = 10
 		b.content_margin_right = 10
 		b.content_margin_top = 4
@@ -688,12 +783,19 @@ func _thema() -> Theme:
 
 ## Brain and body view share the right side: opening one closes the other.
 func _ansicht(welche: String) -> void:
+	hud.stammbaum_sichtbar = false
 	if welche == "gehirn":
 		hud.gehirn_sichtbar = not hud.gehirn_sichtbar
 		hud.koerper_sichtbar = false
 	else:
 		hud.koerper_sichtbar = not hud.koerper_sichtbar
 		hud.gehirn_sichtbar = false
+
+
+func _stammbaum_wechsel() -> void:
+	hud.stammbaum_sichtbar = not hud.stammbaum_sichtbar
+	hud.gehirn_sichtbar = false
+	hud.koerper_sichtbar = false
 
 
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
@@ -717,16 +819,25 @@ func _pause() -> void:
 
 
 func _sprache_wechsel() -> void:
-	_speichern()
 	TranslationServer.set_locale("en" if TranslationServer.get_locale().begins_with("de") else "de")
-	get_tree().reload_current_scene()
+	_speichern()
+	_oberflaeche_neu()
+	pause = menue_pause
+
+
+func _oberflaeche_neu() -> void:
+	welt.queue_redraw()
+	for kind in get_children():
+		if kind is CanvasLayer:
+			kind.queue_free()
+	_oberflaeche()
 
 
 func _neu_beginnen() -> void:
 	var d := ConfirmationDialog.new()
 	d.theme = _thema()
 	d.dialog_text = tr("Wirklich neu beginnen? Alle Wesen gehen verloren.")
-	d.confirmed.connect(func(): _neue_welt(rng.randi()))
+	d.confirmed.connect(func(): _neue_welt(rng.randi()); rest = 0.0)
 	hud.get_parent().add_child(d)
 	d.popup_centered()
 
@@ -737,7 +848,7 @@ func _speichern() -> void:
 	seit_autosave = 0.0
 	if not speichern_an or alle_wesen.is_empty() and objekte.is_empty():
 		return
-	var d := {"version": 4, "grummel": grummel.map(func(g): return g.speichern()),
+	var d := {"version": 5, "moebel": moebel.map(func(m): return m.speichern()), "feld_timer": feld_timer, "grummel": grummel.map(func(g): return g.speichern()),
 		"pflanzen": pflanzen.map(func(p): return p.speichern()), "tiere": tiere.map(func(t): return t.speichern()),
 		"verlauf": verlauf, "oeko_timer": [tier_timer, samen_timer, verlauf_timer],
 		"timer": [frucht_timer, pilz_timer, kraut_timer, grummel_timer, grummel_naechster], "zeit": zeit, "naechste_id": naechste_id, "stammbaum": stammbaum,
@@ -763,9 +874,9 @@ func _laden() -> bool:
 		return false
 	var d = f.get_var()
 	f.close()
-	if typeof(d) != TYPE_DICTIONARY or not d.get("version", 0) in [2, 3, 4]:
+	if typeof(d) != TYPE_DICTIONARY or not d.get("version", 0) in [2, 3, 4, 5]:
 		return false  # saves from v0.1 are not compatible
-	var alte_kat: int = {2: 7, 3: 9}.get(d["version"], C.KATEGORIEN)
+	var alte_kat: int = {2: 7, 3: 9, 4: 10}.get(d["version"], C.KATEGORIEN)
 	_neue_welt(0)
 	for o in objekte:
 		o.queue_free()
@@ -807,6 +918,13 @@ func _laden() -> bool:
 		tier_timer = d["oeko_timer"][0]
 		samen_timer = d["oeko_timer"][1]
 		verlauf_timer = d["oeko_timer"][2]
+	feld_timer = d.get("feld_timer", 0.0)
+	if d.has("moebel"):
+		for m in moebel:
+			m.queue_free()
+		moebel.clear()
+		for md in d["moebel"]:
+			_moebel(md["kat"], md["x"], md["ebene"]).laden(md)
 	for gd in d.get("grummel", []):
 		var g := _neuer_grummel()
 		g.laden(gd)
@@ -820,3 +938,65 @@ func _laden() -> bool:
 	if not _args().has("sprache"):
 		TranslationServer.set_locale(d.get("sprache", "de"))
 	return true
+
+
+func _menue_wechsel() -> void:
+	if menue.visible:
+		menue.hide()
+		pause = menue_pause
+	else:
+		menue_pause = pause
+		pause = true
+		eingabe.release_focus()
+		menue.show()
+
+
+func _menue_bauen(eltern: Node, thema: Theme) -> void:
+	menue = ColorRect.new()
+	menue.color = Color("111014dc")
+	menue.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menue.theme = thema
+	eltern.add_child(menue)
+	var rahmen := PanelContainer.new()
+	rahmen.set_anchors_preset(Control.PRESET_CENTER)
+	rahmen.offset_left = -230
+	rahmen.offset_right = 230
+	rahmen.offset_top = -267
+	rahmen.offset_bottom = 267
+	var stil := StyleBoxFlat.new()
+	stil.bg_color = Color("252124")
+	stil.border_color = Color("9b7955")
+	stil.set_border_width_all(2)
+	stil.set_content_margin_all(22)
+	rahmen.add_theme_stylebox_override("panel", stil)
+	menue.add_child(rahmen)
+	var liste := VBoxContainer.new()
+	liste.add_theme_constant_override("separation", 9)
+	rahmen.add_child(liste)
+	var titel := Label.new()
+	titel.text = "E I G E N W E S E N"
+	titel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titel.add_theme_font_size_override("font_size", 25)
+	liste.add_child(titel)
+	var untertitel := Label.new()
+	untertitel.text = tr("Zwischen Stein und Atem")
+	untertitel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	liste.add_child(untertitel)
+	_knopf(liste, tr("Fortsetzen"), _menue_wechsel)
+	var speichern := _knopf(liste, tr("Speichern"), func(): _speichern(); hud.zeige(tr("Gespeichert")))
+	speichern.disabled = not speichern_an
+	var laden := _knopf(liste, tr("Laden"), func():
+		if _laden():
+			_menue_wechsel()
+			_oberflaeche_neu())
+	laden.disabled = not speichern_an
+	_knopf(liste, tr("Neue Fruchtblase"), neues_ei)
+	_knopf(liste, "Deutsch / English", _sprache_wechsel)
+	_knopf(liste, tr("Neu"), _neu_beginnen)
+	_knopf(liste, tr("Beenden"), func(): _speichern(); get_tree().quit())
+	var hilfe := Label.new()
+	hilfe.text = tr("Möbel anklicken, um sie zu benutzen.\nZeige auf Dinge und lehre eigene Namen.\nA / D: Kamera · F: Folgen · Esc: Menü")
+	hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hilfe.add_theme_font_size_override("font_size", 13)
+	liste.add_child(hilfe)
+	menue.hide()

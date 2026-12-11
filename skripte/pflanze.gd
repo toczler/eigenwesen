@@ -4,6 +4,7 @@ extends Node2D
 
 const C = preload("res://skripte/konst.gd")
 const S = preload("res://skripte/stimmung.gd")
+const Nahrung = preload("res://skripte/nahrung.gd")
 
 const WACHSEN := 240.0  # game seconds until fully grown
 const WELKEN := 60.0
@@ -63,22 +64,21 @@ func _ready() -> void:
 func _draw() -> void:
 	var g := gross()
 	var welkt := clampf((alter - lebensdauer) / WELKEN, 0.0, 1.0)
-	var laub := Color("3f9e8c").lerp(Color("6b5a4a"), welkt)
-	var dunkel := Color("24685f").lerp(Color("4a3d33"), welkt)
+	var laub := S.LAUB[2].lerp(Color("6b5a4a"), welkt)
+	var dunkel := S.LAUB[0].lerp(Color("4a3d33"), welkt)
 	draw_line(Vector2(0, 2), Vector2(0, -14 * g), C.UMRISS, 5.0)
 	draw_line(Vector2(0, 2), Vector2(0, -14 * g), S.STAMM, 3.0)
 	var blaetter := [[Vector2(-14, -22), 15.0], [Vector2(13, -24), 14.0], [Vector2(0, -36), 17.0], [Vector2(0, -16), 13.0]]
 	for b in blaetter:
-		draw_circle(b[0] * g, b[1] * g + 2.5, C.UMRISS)
-	for b in blaetter:
-		draw_circle(b[0] * g, b[1] * g, dunkel)
-	for b in blaetter:
-		draw_circle(b[0] * g + Vector2(3, -3) * g, b[1] * g * 0.65, laub)
+		var p: Vector2 = b[0] * g
+		var r: float = b[1] * g
+		var leaf := PackedVector2Array([p + Vector2(-r, r * 0.4), p + Vector2(-r * 0.6, -r * 0.5), p + Vector2(0, -r), p + Vector2(r, -r * 0.4), p + Vector2(r * 0.6, r * 0.6)])
+		draw_colored_polygon(leaf, dunkel)
+		draw_polyline(leaf + PackedVector2Array([leaf[0]]), C.UMRISS, 2.0)
+		draw_line(p + Vector2(-r * 0.6, -r * 0.5), p + Vector2(0, -r), laub, 3.0)
 	if reif() and welkt == 0.0:
 		# small berries hanging in the leaves, more as the next drop comes closer
 		var n := int(frucht_timer / naechste * 4.0)
 		for i in n:
 			var p: Vector2 = [Vector2(-10, -18), Vector2(9, -28), Vector2(-3, -40), Vector2(14, -14)][i] * g
-			S.glimmen(self, p, 4.0, Color("8f7dff"))
-			draw_circle(p, 4.0, C.UMRISS)
-			draw_circle(p, 2.8, Color("8f7dff"))
+			Nahrung.beeren(self, p, 0.0, 0.4 * g)

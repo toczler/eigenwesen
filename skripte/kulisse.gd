@@ -54,16 +54,16 @@ func _himmel_zeichnen() -> void:
 		var p := Vector2(r.randf() * g.x, r.randf() * g.y * 0.45)
 		var gr := 1.0 if r.randf() < 0.8 else 2.0
 		himmel.draw_rect(Rect2(p, Vector2(gr, gr)), Color(S.STERN, r.randf_range(0.4, 1.0)))
-	# a large moon with craters and a thin ring
-	var m := Vector2(g.x * 0.78, g.y * 0.2)
-	for i in 3:
-		himmel.draw_circle(m, 70.0 + i * 22.0, Color(S.MOND, 0.06 - i * 0.015))
-	himmel.draw_circle(m, 62.0, S.MOND)
-	himmel.draw_circle(m + Vector2(14, 10), 50.0, S.MOND_DUNKEL)
-	himmel.draw_circle(m + Vector2(-4, -4), 50.0, S.MOND)
-	for k in [[Vector2(-22, -18), 9.0], [Vector2(18, 20), 12.0], [Vector2(-8, 26), 6.0], [Vector2(26, -14), 5.0]]:
-		himmel.draw_circle(m + k[0], k[1], S.MOND_DUNKEL)
-	himmel.draw_arc(m, 96.0, -0.35, 0.35 + PI, 48, Color(S.MOND, 0.35), 3.0)
+	# A scanline disc with a broken shadow, deliberately free of a soft halo.
+	var m := Vector2(g.x * 0.78, g.y * 0.2).snapped(Vector2(4, 4))
+	for y in range(-60, 61, 4):
+		var w := floorf(sqrt(maxf(0, 62.0 * 62.0 - y * y)) / 4.0) * 4.0
+		himmel.draw_rect(Rect2(m + Vector2(-w, y), Vector2(w * 2, 4)), S.MOND)
+		if y > -44 and y < 44:
+			himmel.draw_rect(Rect2(m + Vector2(w * 0.1, y), Vector2(w * 0.9, 4)), S.MOND_DUNKEL)
+	for k in [Rect2(-28, -24, 12, 8), Rect2(-8, 24, 16, 4), Rect2(12, -36, 8, 8)]:
+		himmel.draw_rect(Rect2(m + k.position, k.size), S.MOND_DUNKEL)
+
 
 
 func _berge_zeichnen(n: Node2D, i: int) -> void:
@@ -84,6 +84,19 @@ func _berge_zeichnen(n: Node2D, i: int) -> void:
 	# lit edges on the right side of each peak
 	for j in range(0, pts.size() - 3, 2):
 		n.draw_line(pts[j], pts[j + 1], Color(S.HIMMEL[5], 0.25 + i * 0.1), 2.0)
+	# Broken arcades and narrow towers sit in the existing parallax layers.
+	for j in 7:
+		var px := -2600.0 + j * 1020.0 + i * 190.0
+		var h := 105.0 + float((j * 47 + i * 31) % 130)
+		var farbe: Color = S.BERGE[i].darkened(0.18)
+		for seite in [0.0, 126.0]:
+			n.draw_rect(Rect2(px + seite, basis - h, 26, h + 40), farbe)
+			n.draw_colored_polygon(PackedVector2Array([Vector2(px + seite - 4, basis - h), Vector2(px + seite + 13, basis - h - 36), Vector2(px + seite + 30, basis - h)]), farbe)
+		for k in 3:
+			var ax := px + 26 + k * 34
+			var ay := basis - h * 0.55
+			n.draw_rect(Rect2(ax, ay, 5, h * 0.55 + 40), farbe)
+			n.draw_polyline(PackedVector2Array([Vector2(ax + 2, ay + 2), Vector2(ax + 17, ay - 20), Vector2(ax + 34, ay + 2)]), farbe, 7.0)
 	# haze in front of the range
 	n.draw_rect(Rect2(-3200, basis - 30, 7400, 1700), S.DUNST)
 

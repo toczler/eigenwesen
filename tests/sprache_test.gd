@@ -65,6 +65,33 @@ func _lauf() -> void:
 		w._sprechen()
 	w.aktion = -1
 	_pruefe(andere.nomen.get("ball", [C.K_BALL, 0.0])[1] > vorher, "the other creature picked up 'ball' (%.2f -> %.2f)" % [vorher, andere.nomen.get("ball", [0, 0.0])[1]])
+	# Innate expressions must not grant free vocabulary to the speaker or its neighbours.
+	for x in [w, andere]:
+		x.nomen.clear()
+		x.verben.clear()
+	w.triebe.fill(0.1)
+	w.stoffe.fill(0.0)
+	w.aktion = C.A_RUHEN
+	w.ziel_kat = C.K_NICHTS
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("de")
+	w._sprechen()
+	_pruefe(w.sprechblase == "Stille…", "unlearned resting expression in German")
+	TranslationServer.set_locale("en")
+	w._sprechen()
+	_pruefe(w.sprechblase == "Quiet…", "unlearned resting expression in English")
+	_pruefe(w.woerter() == 0 and andere.woerter() == 0 and andere.nomen.is_empty() and andere.verben.is_empty(), "innate calls do not teach words")
+	# Arbitrary player vocabulary survives the new tone, a language switch and social learning.
+	w.lernen_nomen("bruun", C.K_BALL, 0.8)
+	w.lernen_verb("thar", C.A_SPIELEN, 0.8)
+	w.ziel_kat = C.K_BALL
+	w.aktion = C.A_SPIELEN
+	w.triebe[C.HUNGER] = 0.95
+	w._sprechen()
+	_pruefe(w.sprechblase == "bruun … thar.", "learned words take priority and remain untranslated")
+	_pruefe(andere.nomen.get("bruun", [-1, 0])[0] == C.K_BALL and andere.verben.get("thar", [-1, 0])[0] == C.A_SPIELEN, "both custom words keep their concepts when overheard")
+	_pruefe(w.befehlen("bruun thar") and w.befehl["k"] == C.K_BALL and w.befehl["a"] == C.A_SPIELEN, "custom words remain usable as commands")
+	TranslationServer.set_locale(locale)
 	main.free()
 
 	# --- the sniffles spread, the herb cures
@@ -103,9 +130,15 @@ func _lauf() -> void:
 
 	# --- the Grummel: three slaps chase it away, then it leaves
 	var g = main._neuer_grummel()
+	g.plan = "frucht"
+	var rng_vorher: int = g.rng.state
+	g._laute(0.0)
+	_pruefe(g.sprechblase == tr("Meins.") and g.rng.state == rng_vorher, "Grummel food call leaves behaviour RNG untouched")
 	for i in 3:
 		g.klapsen()
 	_pruefe(g.flieht, "three slaps make the Grummel flee")
+	g._laute(0.0)
+	_pruefe(g.sprechblase == tr("Fort…"), "retreat call overrides speech cooldown")
 	for i in int(120.0 / main.SCHRITT):
 		main._sim(main.SCHRITT)
 	_pruefe(main.grummel.is_empty(), "the Grummel went back into its cave")

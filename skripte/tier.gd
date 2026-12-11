@@ -1,5 +1,5 @@
 extends Node2D
-## A hopper: a small animal of the grove. It eats fruit and berries, carries their seeds away
+## A burrower: a small animal of the grove. It eats fruit and berries, carries their seeds away
 ## (new bushes grow where it drops them), has young when well fed and dies of age or hunger.
 ## Creatures can play with it or cuddle it; the Grummel hunts it.
 
@@ -128,25 +128,23 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var jung := clampf(alter / 300.0, 0.6, 1.0)
-	var h := absf(sin(hupf)) * 9.0
-	draw_colored_polygon(_oval(Vector2(0, 0), Vector2(10, 3) * jung), Color(0, 0, 0, 0.18))
+	var h := absf(sin(hupf)) * 2.5
+	draw_colored_polygon(_oval(Vector2(0, 0), Vector2(17, 3) * jung), Color(0, 0, 0, 0.18))
 	draw_set_transform(Vector2(0, -h), 0.0, Vector2(blick * jung, jung))
-	var f := farbe.lerp(Color("8a7f6a"), clampf((alter - lebensdauer * 0.8) / (lebensdauer * 0.2), 0.0, 0.6))
-	# long ears, round body, big hind foot
-	for o in [[Vector2(-2, -20), -0.5], [Vector2(3, -21), -0.15]]:
-		var ohr := _oval(Vector2.ZERO, Vector2(3, 9))
-		for i in ohr.size():
-			ohr[i] = o[0] + ohr[i].rotated(o[1]) + Vector2(0, -6).rotated(o[1])
-		_form(ohr, f.darkened(0.15))
-	_form(_oval(Vector2(-6, -2), Vector2(7, 3.5)), f.darkened(0.25))
-	_form(_oval(Vector2(0, -10), Vector2(11, 9)), f)
-	draw_colored_polygon(_oval(Vector2(2, -7), Vector2(6, 4)), f.lightened(0.3))
-	_form(_oval(Vector2(-11, -12), Vector2(3, 3)), Color("fff1d0"), 2.0)  # tail
-	draw_circle(Vector2(6, -13), 2.6, C.UMRISS)
-	draw_circle(Vector2(6.8, -13.8), 0.9, Color.WHITE)
-	draw_circle(Vector2(10.5, -9.5), 1.5, Color("ff8fa3"))
-	if hunger > 0.8:
-		draw_line(Vector2(3, -17), Vector2(8, -16), C.UMRISS, 1.5)  # worried brow
+	var f := farbe.lerp(Color("766257"), 0.78).darkened(0.12)
+	# A low, blind digging mammal: folded hide, blunt snout, broad foreclaws.
+	_form(PackedVector2Array([Vector2(-20, -2), Vector2(-21, -12), Vector2(-14, -23), Vector2(-3, -27), Vector2(9, -23), Vector2(16, -14), Vector2(24, -10), Vector2(23, -5), Vector2(10, -2)]), f, 2)
+	_form(_oval(Vector2(-11, -9), Vector2(9, 7)), f.darkened(0.18), 1.5)
+	for i in 4:
+		var x := -14.0 + i * 7
+		draw_line(Vector2(x, -19 - sin(i) * 4), Vector2(x - 3, -8), f.darkened(0.32), 1.5)
+	draw_line(Vector2(14, -13), Vector2(19, -12), S.UMRISS, 2)
+	draw_circle(Vector2(24, -8), 2.5, S.UMRISS)
+	var pas := sin(hupf * 2) * 3
+	draw_line(Vector2(7, -9), Vector2(10 + pas, -1), f.darkened(0.3), 5)
+	for i in 3:
+		draw_line(Vector2(8 + i * 3 + pas, -2), Vector2(11 + i * 3 + pas, 1), Color("b7a58a"), 2)
+	draw_line(Vector2(-15, -3), Vector2(-10 - pas, 0), f.darkened(0.3), 4)
 	draw_set_transform(Vector2.ZERO)
 
 

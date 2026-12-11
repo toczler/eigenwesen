@@ -1,8 +1,10 @@
 extends Node2D
-## The Grummel: a grumpy rival that comes out of the cave, steals fruit, hits creatures and
+## The Grummel: a crooked scavenger that comes out of the cave, steals fruit, hits creatures and
 ## spreads the sniffles. It does not learn. Three slaps from the player chase it away.
 
 const C = preload("res://skripte/konst.gd")
+const S = preload("res://skripte/stimmung.gd")
+const Ausdruck = preload("res://skripte/ausdruck.gd")
 
 const TEMPO := 85.0
 const BLEIBT := 600.0  # game seconds until it goes home by itself
@@ -23,6 +25,9 @@ var ruhe := 0.0  # after a hit it leaves the creatures alone for a while
 var satt := 0.0  # after eating it leaves the fruit alone for a while
 var effekte: Array = []
 var weg := false  # reached the cave while fleeing: main removes it
+var sprechblase := ""
+var sprech_zeit := 0.0
+var laut_pause := 0.0
 
 
 func sim(dt: float) -> void:
@@ -36,6 +41,7 @@ func sim(dt: float) -> void:
 	effekte = effekte.filter(func(e): return e[2] < 1.5)
 	if zeit > BLEIBT:
 		flieht = true
+	_laute(dt)
 	if flieht:
 		if _gehe_zu(spiel.welt.HOEHLE_X, dt, 2.0):
 			weg = true
@@ -125,11 +131,23 @@ func klapsen() -> void:
 
 
 func treffer(p: Vector2) -> bool:
-	return p.distance_to(position + Vector2(0, -34)) < 40.0
+	return Rect2(-52, -108, 108, 112).has_point(p - position)
 
 
 func _effekt(art: String) -> void:
-	effekte.append([art, Vector2(rng.randf_range(-8, 8), -85), 0.0])
+	effekte.append([art, Vector2(rng.randf_range(-8, 8), -113), 0.0])
+
+
+## Calls do not teach words or consume the behaviour RNG; retreat overrides the pause.
+func _laute(dt: float) -> void:
+	sprech_zeit = maxf(0.0, sprech_zeit - dt)
+	laut_pause = maxf(0.0, laut_pause - dt)
+	var wort := tr(Ausdruck.grummel(plan, flieht, wut))
+	if laut_pause > 0.0 and not (flieht and sprechblase != wort):
+		return
+	sprechblase = wort
+	sprech_zeit = 3.0
+	laut_pause = 16.0
 
 
 func speichern() -> Dictionary:
@@ -149,76 +167,117 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func _form(p: PackedVector2Array, f: Color, dicke := 3.0) -> void:
+func _oval(m: Vector2, r: Vector2, n := 12) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		p.append(m + Vector2(cos(a), sin(a)) * r)
+	return p
+
+
+func _form(p: PackedVector2Array, f: Color, breite := 1.5) -> void:
 	draw_colored_polygon(p, f)
-	var q := p.duplicate()
-	q.append(p[0])
-	draw_polyline(q, C.UMRISS, dicke)
+	draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, breite)
+
+
+func _glied(a: Vector2, b: Vector2, wa: float, wb: float, f: Color) -> void:
+	var n := (b - a).normalized().orthogonal()
+	var m := a.lerp(b, 0.4)
+	_form(PackedVector2Array([a - n * wa, m - n * wa * 1.12, b - n * wb, b + n * wb, m + n * wa * 0.9, a + n * wa]), f)
+	draw_colored_polygon(PackedVector2Array([a, m, b, b + n * wb, m + n * wa * 0.9, a + n * wa]), f.darkened(0.35))
+	draw_polyline(PackedVector2Array([a - n * wa * 0.65, m - n * wa * 0.7, b - n * wb * 0.5]), f.lightened(0.2), 1.5)
+
+
+func _hand(p: Vector2, f: Color, greift := false) -> void:
+	for i in 4:
+		var start := p + Vector2(-7 + i * 4, 1)
+		var knick := p + Vector2(-10 + i * 6, 8 + i % 2 * 3)
+		var ende := p + Vector2(-9 + i * 6, 13 + i % 2 * 2)
+		if greift:
+			ende = p + Vector2(-4 + i * 3, 5)
+		draw_polyline(PackedVector2Array([start, knick, ende]), S.UMRISS, 4.0)
+		draw_polyline(PackedVector2Array([start, knick, ende]), f, 2.0)
+		draw_rect(Rect2(ende - Vector2.ONE, Vector2(2, 2)), Color("c4ac87"))
+	_form(PackedVector2Array([p + Vector2(-8, -4), p + Vector2(-4, -9), p + Vector2(4, -8), p + Vector2(9, -3), p + Vector2(8, 4), p + Vector2(-6, 5)]), f)
+	draw_line(p + Vector2(-4, -4), p + Vector2(3, -2), f.lightened(0.2), 2.0)
 
 
 func _draw() -> void:
-	var hops := absf(sin(schritt)) * 3.0
-	var s := 1.25
-	draw_colored_polygon(_kreis(Vector2.ZERO, Vector2(32, 6)), Color(0, 0, 0, 0.16))
-	draw_set_transform(Vector2(0, -hops), 0.0, Vector2(blick * s, s))
-	var haut := Color("3d2f4a")
-	var dunkel := Color("281e33")
-	var fuss := sin(schritt) * 5.0
-	_form(_kreis(Vector2(-9 + fuss, -3), Vector2(8, 4.5)), dunkel)
-	# thin tail with a spike
-	draw_line(Vector2(-22, -18), Vector2(-36, -26), C.UMRISS, 5.0)
-	draw_line(Vector2(-22, -18), Vector2(-36, -26), dunkel, 2.5)
-	_form(PackedVector2Array([Vector2(-34, -31), Vector2(-44, -27), Vector2(-35, -21)]), Color("c9475b"), 2.0)
-	# spiky body
-	var koerper := PackedVector2Array()
-	for i in 22:
-		var a := TAU * i / 22.0
-		var r := 24.0 if i % 2 == 0 else 19.0
-		if sin(a) > 0.3:
-			r = 21.0  # smooth belly
-		koerper.append(Vector2(0, -26) + Vector2(cos(a) * r, sin(a) * r * 0.95))
-	_form(koerper, haut)
-	draw_colored_polygon(_kreis(Vector2(6, -16), Vector2(11, 8)), Color("54425f"))
-	# horns
-	_form(PackedVector2Array([Vector2(-8, -44), Vector2(-14, -58), Vector2(-2, -46)]), Color("e8dcc0"), 2.0)
-	_form(PackedVector2Array([Vector2(6, -46), Vector2(10, -60), Vector2(14, -43)]), Color("e8dcc0"), 2.0)
-	_form(_kreis(Vector2(10 - fuss, -3), Vector2(8, 4.5)), dunkel)
-	# angry eyes
-	for o in [Vector2(3, -30), Vector2(15, -29)]:
-		for i in 3:
-			draw_circle(o, 5.0 * (1.0 + i * 0.6), Color(1.0, 0.25, 0.2, 0.16 - i * 0.045))
-		draw_circle(o, 5.0, C.UMRISS)
-		draw_rect(Rect2(o - Vector2(2.5, 2), Vector2(5, 4)), Color("ff4a3d"))
-		draw_rect(Rect2(o - Vector2(2.5, 2), Vector2(2, 2)), Color("ffd0c0"))
-	draw_line(Vector2(-3, -38), Vector2(7, -35), C.UMRISS, 3.0)
-	draw_line(Vector2(21, -37), Vector2(12, -34), C.UMRISS, 3.0)
-	# grin with teeth
-	var mund := Vector2(11, -20)
-	if wut > 0.3:
-		_form(PackedVector2Array([mund + Vector2(-7, -2), mund + Vector2(7, -2), mund + Vector2(5, 4), mund + Vector2(-5, 4)]), C.UMRISS, 1.0)
-		for i in 3:
-			draw_colored_polygon(PackedVector2Array([mund + Vector2(-5 + i * 4, -2), mund + Vector2(-3 + i * 4, -2), mund + Vector2(-4 + i * 4, 1)]), Color.WHITE)
-	else:
-		draw_polyline(PackedVector2Array([mund + Vector2(-6, -1), mund + Vector2(-2, 1), mund + Vector2(2, -1), mund + Vector2(6, 1)]), C.UMRISS, 2.5)
+	var tritt := sin(schritt) * (5.0 if flieht else 3.8)
+	var atem := sin(zeit * 2.3) * 0.8
+	var haut := Color("7e6a58")
+	var dunkel := Color("48393c")
+	var licht := Color("baa17a")
+	var narbe := Color("693b43")
+	draw_colored_polygon(_oval(Vector2.ZERO, Vector2(45, 5)), Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2(0, -absf(tritt) * 0.2), 0.0, Vector2(blick * 1.2, 1.2))
+	# Bowed legs carry a heavy torso; the long feet end in bare hooked toes.
+	for i in 2:
+		var x := -11.0 if i == 0 else 9.0
+		var dx := tritt if i == 0 else -tritt
+		var knie := Vector2(x + dx * 0.4 + (6 if i == 1 else -6), -16)
+		var fuss := Vector2(x + dx, -3)
+		_glied(Vector2(x, -34), knie, 7.0, 4.0, dunkel if i == 0 else haut)
+		_glied(knie, fuss, 4.0, 2.5, haut)
+		for j in 3:
+			var p := fuss + Vector2(j * 3 - 3, 0)
+			draw_line(p, p + Vector2(6 + j, 3), S.UMRISS, 3.0)
+			draw_line(p, p + Vector2(6 + j, 3), haut, 1.5)
+	# Collapsed, ridged shoulders and a broad abdomen make a distinct scavenger silhouette.
+	_form(PackedVector2Array([Vector2(-13, -26), Vector2(-23, -35), Vector2(-31, -53), Vector2(-32, -66), Vector2(-26, -76), Vector2(-15, -83), Vector2(-5, -81), Vector2(5, -74), Vector2(12, -65), Vector2(21, -54), Vector2(25 + atem, -42), Vector2(21, -28), Vector2(7, -22)]), haut, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-27, -65), Vector2(-18, -74), Vector2(-13, -61), Vector2(-14, -43), Vector2(-6, -29), Vector2(-17, -33), Vector2(-25, -48)]), dunkel)
+	draw_polyline(PackedVector2Array([Vector2(-25, -72), Vector2(-16, -80), Vector2(-8, -78), Vector2(-2, -74)]), licht, 2.0)
+	for i in 5:
+		var p := Vector2(-24 + i * 5, -67 + i * 5)
+		draw_polyline(PackedVector2Array([p + Vector2(-3, -3), p + Vector2(-4, 4), p + Vector2(0, 7)]), dunkel, 2.0)
+		draw_line(p + Vector2(0, -2), p + Vector2(-1, 4), licht.darkened(0.15), 1.0)
+	for i in 3:
+		var p := Vector2(1, -48 + i * 6)
+		draw_polyline(PackedVector2Array([p + Vector2(-5, -2), p + Vector2(3, 2), p + Vector2(12, -1)]), narbe, 2.0)
+		draw_line(p + Vector2(-3, -3), p + Vector2(5, -1), licht.darkened(0.2), 1.5)
+	# A sunken humanoid face and a deep jaw replace the muzzle, horns and mane.
+	var kopf := Vector2(18, -59)
+	_form(PackedVector2Array([Vector2(1, -73), Vector2(11, -71), kopf + Vector2(-4, -11), kopf + Vector2(-4, 1), Vector2(5, -58), Vector2(-2, -65)]), haut)
+	_form(PackedVector2Array([kopf + Vector2(-8, -8), kopf + Vector2(-5, -15), kopf + Vector2(3, -14), kopf + Vector2(9, -8), kopf + Vector2(9, -3), kopf + Vector2(12, 0), kopf + Vector2(9, 3), kopf + Vector2(10, 10), kopf + Vector2(4, 15), kopf + Vector2(-4, 11), kopf + Vector2(-7, 3)]), haut.lightened(0.08))
+	draw_polyline(PackedVector2Array([kopf + Vector2(-4, -11), kopf + Vector2(1, -12), kopf + Vector2(6, -9)]), licht, 2.0)
+	draw_polyline(PackedVector2Array([kopf + Vector2(0, -4), kopf + Vector2(4, -5), kopf + Vector2(8, -3)]), dunkel.darkened(0.2), 3.0)
+	draw_rect(Rect2(kopf + Vector2(5, -4), Vector2(2, 2)), Color("e4b575"))
+	var offen := 5.0 if wut > 0.3 else 2.0
+	_form(PackedVector2Array([kopf + Vector2(-1, 6), kopf + Vector2(9, 5), kopf + Vector2(8, 9 + offen), kopf + Vector2(1, 11 + offen), kopf + Vector2(-3, 8)]), dunkel.darkened(0.35), 1.0)
+	for i in 3:
+		draw_rect(Rect2(kopf + Vector2(i * 3, 6), Vector2(2, 2 + i % 2)), licht)
+	# One enormous arm drags its fingers; the other guards food close to the chest.
+	var hand := Vector2(-31 - tritt * 0.5, -14)
+	_glied(Vector2(-20, -64), Vector2(-34, -38), 9.0, 5.0, haut)
+	_glied(Vector2(-34, -38), hand, 5.0, 3.0, haut)
+	_hand(hand, haut)
+	var nah := Vector2(23, -28)
+	var frisst := plan == "frucht" and is_instance_valid(ziel) and absf(ziel.position.x - position.x) < 30
+	if frisst:
+		nah = kopf + Vector2(2, 16)
+	elif flieht:
+		nah = Vector2(30, -37)
+	_glied(Vector2(13, -51), Vector2(30, -38), 6.0, 3.5, haut)
+	_glied(Vector2(30, -38), nah, 3.5, 2.5, haut)
+	_hand(nah, haut, frisst)
+	if frisst:
+		draw_rect(Rect2(kopf + Vector2(4, 10), Vector2(4, 3)), S.FRUCHT)
 	draw_set_transform(Vector2.ZERO)
+	if sprech_zeit > 0.0:
+		_blase(Vector2(0, -116), sprechblase)
 	for e in effekte:
 		var p: Vector2 = e[1] + Vector2(0, -e[2] * 30.0)
-		var a: float = 1.0 - e[2] / 1.5
-		if e[0] == "au":
-			var pts := PackedVector2Array()
-			for i in 10:
-				var r := 12.0 if i % 2 == 0 else 5.0
-				var w := -PI / 2 + TAU * i / 10.0
-				pts.append(p + Vector2(cos(w), sin(w)) * r)
-			draw_colored_polygon(pts, Color(1, 0.85, 0.2, a))
-		else:
-			draw_string_outline(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, 4, Color(C.UMRISS, a))
-			draw_string(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color("efe6d8", a))
+		var alpha: float = 1.0 - e[2] / 1.5
+		var text := tr("Khrr…") if e[0] == "au" else tr("Meins.") if e[0] == "mampf" else tr(Ausdruck.reaktion(e[0]))
+		draw_string_outline(ThemeDB.fallback_font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, 3, Color(S.UMRISS, alpha))
+		draw_string(ThemeDB.fallback_font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(S.TEXT, alpha))
 
 
-func _kreis(m: Vector2, r: Vector2) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for i in 18:
-		var a := TAU * i / 18.0
-		p.append(m + Vector2(cos(a) * r.x, sin(a) * r.y))
-	return p
+func _blase(p: Vector2, text: String) -> void:
+	var font := ThemeDB.fallback_font
+	var b := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16
+	var r := Rect2(p - Vector2(b / 2.0, 14), Vector2(b, 24))
+	draw_rect(r, S.PANEL)
+	draw_rect(r, Color("8b6255"), false, 1.5)
+	draw_line(p + Vector2(0, 10), p + Vector2(0, 16), Color("8b6255"), 1.5)
+	draw_string(font, r.position + Vector2(8, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, S.TEXT)

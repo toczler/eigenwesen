@@ -5,6 +5,8 @@ const C = preload("res://skripte/konst.gd")
 const Gehirn = preload("res://skripte/gehirn.gd")
 const Genom = preload("res://skripte/genom.gd")
 const S = preload("res://skripte/stimmung.gd")
+const Ausdruck = preload("res://skripte/ausdruck.gd")
+const Leiter = preload("res://skripte/leiterschacht.gd")
 
 const SICHT := 1200.0
 const AUFWAND := 0.04  # every action costs a little, so useless habits fade
@@ -30,8 +32,9 @@ var alter := 0.0
 var triebe := PackedFloat32Array([0.3, 0.1, 0.3, 0.0, 0.3, 0.0])
 var gesundheit := 1.0
 var ebene := 0  # floor: 0 = ground, 1 and 2 only inside the house
-var schwebt := false  # floating in a light lift
+var schwebt := false  # climbing; legacy name retained for diagnostic tools
 var schwebe_ziel := 0
+var kletter_richtung := -1.0  # screen y: negative up, positive down
 var stoffe := PackedFloat32Array([0.2, 0.0, 0.0, 0.0, 0.0])  # body chemistry, see konst.gd
 var stoff_verlauf: Array = []  # one sample of stoffe every 2 s (last 4 minutes), for the body view
 var verlauf_zeit := 0.0
@@ -127,7 +130,7 @@ func sim(dt: float) -> void:
 	if aktion < 0:
 		_entscheiden()
 	if schwebt:
-		_schweben(dt)
+		_klettern(dt)
 	_ausfuehren(dt)
 	_abstand(dt)
 	if not schwebt:
@@ -259,6 +262,9 @@ func _kandidaten() -> Array:
 	for o in spiel.objekte:
 		if o.kat != C.K_EI and not o.getragen and absf(o.position.x - position.x) < SICHT:
 			liste.append([o, o.kat])
+	for m in spiel.moebel:
+		if m.verfuegbar() and absf(m.position.x - position.x) < SICHT:
+			liste.append([m, m.kat])
 	if spiel.hand_aktiv() and spiel.hand_pos.distance_to(position) < SICHT * 0.7:
 		liste.append([null, C.K_HAND])
 	for w in spiel.alle_wesen:
@@ -363,27 +369,36 @@ func _nah(d: float) -> bool:
 	return ebene == _ziel_ebene() and not schwebt and absf(_ziel_pos().x - position.x) < d
 
 
-## Go to x on floor e (-1 = this floor). Another floor: walk to a light lift and float. True when there.
+## Go to x on floor e (-1 = this floor). Another floor: use the nearest ladder.
 func _gehe_zu(x: float, dt: float, e := -1) -> bool:
 	if e < 0:
 		e = ebene
 	if schwebt:
 		return false
 	if e != ebene:
-		if _laufen(spiel.welt.lift_x(position.x), dt, 4.0):
+		if _laufen(spiel.welt.leiter_x(position.x), dt, 4.0):
 			schwebt = true
 			schwebe_ziel = e
+			kletter_richtung = signf(spiel.welt.boden_y(position.x, e) - position.y)
 		return false
 	return _laufen(x, dt)
 
 
-func _schweben(dt: float) -> void:
+func _klettern(dt: float) -> void:
 	var zy: float = spiel.welt.boden_y(position.x, schwebe_ziel)
-	position.y = move_toward(position.y, zy, 110.0 * dt)
-	schritt += dt * 3.0
+	position.x = spiel.welt.leiter_x(position.x)
+	kletter_richtung = signf(zy - position.y)
+	var vorher := position.y
+	position.y = move_toward(position.y, zy, 70.0 * dt if kletter_richtung < 0 else 85.0 * dt)
+	schritt += absf(position.y - vorher) / Leiter.SPROSSENABSTAND * PI
 	if absf(position.y - zy) < 0.5:
 		ebene = schwebe_ziel
 		schwebt = false
+
+
+## Compatibility entry point for older diagnostic tools.
+func _schweben(dt: float) -> void:
+	_klettern(dt)
 
 
 func _laufen(x: float, dt: float, genau := -1.0) -> bool:
@@ -417,6 +432,9 @@ func _ausfuehren(dt: float) -> void:
 		return
 	if not angekommen and aktion_zeit > 16.0:
 		_beenden()
+		return
+	if ziel_kat >= C.K_HERD and aktion != C.A_WEG:
+		_moebel_aktion(dt)
 		return
 	match aktion:
 		C.A_WARTEN:
@@ -669,7 +687,7 @@ func befehlen(text: String) -> bool:
 		elif verben.has(wort) and verben[wort][1] >= WORT_SICHER:
 			a = verben[wort][0]
 	if k < 0 and a < 0:
-		_sagen("?")
+		_sagen(tr("Fremde Worte."))
 		return false
 	befehl = {"k": k, "a": a, "zeit": 20.0}
 	if aktion >= 0 and not angekommen:
@@ -691,12 +709,15 @@ func _befehl_bonus(k: int, a: int) -> float:
 func _sprechen() -> void:
 	var n := _wort_fuer(nomen, ziel_kat) if ziel_kat != C.K_NICHTS else ""
 	var v := _wort_fuer(verben, aktion)
-	var satz := ("%s %s" % [n, v]).strip_edges()
+	var satz := Ausdruck.gelernt(n, v)
 	if satz == "":
-		if lebensphase() == "Baby" and rng.randf() < 0.5:
-			_sagen(["ba", "mimi", "dada", "uu"][rng.randi() % 4])
+		if lebensphase() == "Baby":
+			if rng.randf() < 0.5:
+				_sagen(Ausdruck.JUNGE_LAUTE[rng.randi() % Ausdruck.JUNGE_LAUTE.size()])
+		else:
+			_sagen(tr(Ausdruck.ungelehrt(aktion, ziel_kat, triebe, stoffe[C.ADRENALIN])))
 		return
-	_sagen(satz + "!")
+	_sagen(satz)
 	for w in spiel.alle_wesen:
 		if w != self and not w.tot and absf(w.position.x - position.x) < 260.0:
 			if n != "":
@@ -733,11 +754,12 @@ func klapsen() -> void:
 
 
 func treffer(p: Vector2) -> bool:
-	return p.distance_to(position + Vector2(0, -34) * groesse()) < 40.0 * groesse()
+	# Include the raised cranium and the hanging hands at every inherited body size.
+	return Rect2(-42, -90, 84, 94).has_point((p - position) / groesse())
 
 
 func _effekt(art: String) -> void:
-	effekte.append([art, Vector2(rng.randf_range(-10, 10), -80 * groesse()), 0.0])
+	effekte.append([art, Vector2(rng.randf_range(-10, 10), -95 * groesse()), 0.0])
 
 
 # ---------------------------------------------------------------- save
@@ -774,198 +796,234 @@ func laden(d: Dictionary) -> void:
 
 # ---------------------------------------------------------------- drawing
 
-func _ellipse(m: Vector2, r: Vector2, n := 24) -> PackedVector2Array:
+## Entirely new creature anatomy: a stooped, asymmetric living organism.
+func _oval(m: Vector2, r: Vector2, n := 12) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for i in n:
 		var a := TAU * i / n
-		p.append(m + Vector2(cos(a) * r.x, sin(a) * r.y))
+		p.append(m + Vector2(cos(a), sin(a)) * r)
 	return p
 
 
-func _form(p: PackedVector2Array, f: Color, dicke := 3.0) -> void:
+func _form(p: PackedVector2Array, f: Color, breite := 1.5) -> void:
 	draw_colored_polygon(p, f)
-	var q := p.duplicate()
-	q.append(p[0])
-	draw_polyline(q, C.UMRISS, dicke)
+	draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, breite)
 
 
 func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-func _ellipse_rot(m: Vector2, r: Vector2, winkel: float, n := 20) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for i in n:
-		var a := TAU * i / n
-		p.append(m + Vector2(cos(a) * r.x, sin(a) * r.y).rotated(winkel))
-	return p
+## Unequal muscle volumes swell between attachment points and taper into tendons.
+func _muskel(a: Vector2, b: Vector2, wa: float, wb: float, haut: Color, licht: Color) -> void:
+	var n := (b - a).normalized().orthogonal()
+	var m := a.lerp(b, 0.43)
+	var w := maxf(wa, wb) * 1.2
+	var dunkel := haut.lerp(Color("34252d"), 0.56)
+	_form(PackedVector2Array([a - n * wa, m - n * w, b - n * wb, b + n * wb, m + n * w * 0.78, a + n * wa]), haut)
+	draw_colored_polygon(PackedVector2Array([a, m, b, b + n * wb, m + n * w * 0.78, a + n * wa]), dunkel)
+	draw_polyline(PackedVector2Array([a - n * wa * 0.55, m - n * w * 0.65, b - n * wb * 0.5]), licht, 1.5)
 
 
-## Chunky rounded body (a "superellipse": between a circle and a box).
-func _klotz(m: Vector2, r: Vector2, n := 28) -> PackedVector2Array:
-	var p := PackedVector2Array()
-	for i in n:
-		var a := TAU * i / n
-		var c := cos(a)
-		var s := sin(a)
-		p.append(m + Vector2(signf(c) * pow(absf(c), 0.7) * r.x, signf(s) * pow(absf(s), 0.7) * r.y))
-	return p
+func _sehne(a: Vector2, b: Vector2, c: Vector2, breite: float, haut: Color, licht: Color) -> void:
+	_muskel(a, b, breite * 0.48, breite * 0.3, haut, licht)
+	_muskel(b, c, breite * 0.3, breite * 0.19, haut, licht)
+	draw_colored_polygon(_oval(b, Vector2.ONE * breite * 0.27), haut)
 
 
-func _rund_rechteck(r: Rect2, f: Color, umriss := true) -> void:
-	var k := minf(4.0, r.size.y / 2.0)
-	var p := PackedVector2Array([r.position + Vector2(k, 0), r.position + Vector2(r.size.x - k, 0), r.position + Vector2(r.size.x, k),
-		r.end - Vector2(0, k), r.end - Vector2(k, 0), r.position + Vector2(k, r.size.y), r.position + Vector2(0, r.size.y - k), r.position + Vector2(0, k)])
-	if umriss:
-		_form(p, f)
-	else:
-		draw_colored_polygon(p, f)
+## Three uneven, splayed digits grow directly from a narrow palm.
+func _greifer(p: Vector2, winkel: float, haut: Color, licht: Color, greift := false) -> void:
+	var laengen := [12.0, 15.0, 10.0]
+	for i in 3:
+		var basis := Vector2(-4 + i * 4, 1).rotated(winkel) + p
+		var knick := Vector2(-8 + i * 7, laengen[i] * 0.6).rotated(winkel) + p
+		var ende := Vector2(-7 + i * 7, laengen[i]).rotated(winkel) + p
+		if greift:
+			knick = Vector2(-8 + i * 6, 6).rotated(winkel) + p
+			ende = Vector2(-3 + i * 3, 8).rotated(winkel) + p
+		draw_polyline(PackedVector2Array([basis, knick, ende]), S.UMRISS, 3.5)
+		draw_polyline(PackedVector2Array([basis, knick, ende]), haut, 2.0)
+		draw_rect(Rect2(ende - Vector2.ONE, Vector2(2, 2)), licht)
+	_form(_oval(p, Vector2(6, 5)), haut)
+	draw_line(p + Vector2(-3, -2).rotated(winkel), p + Vector2(2, 1).rotated(winkel), licht, 1.5)
 
 
-## Eye colour: a bright glow in a hue opposite to the fur.
-func augenfarbe() -> Color:
-	if tot:
-		return Color("8a8290")
-	if krank > 0.0:
-		return Color("d7e36b")
-	var f := Color.from_hsv(fmod(genom.gene["farbe"] + 0.45, 1.0), 0.55, 1.0)
-	if lebensphase() == "Alt":
-		f = f.lerp(Color("bfb6c6"), 0.5)
-	return f
+## Fixed, sparse skin marks do not consume the behavioural random-number generator.
+func _hautspuren(m: Vector2, r: Vector2, licht: Color, schatten: Color) -> void:
+	for i in 24:
+		var a := float(i * 43 % 97) / 97.0 * TAU
+		var d := sqrt(float(i * 19 % 37) / 37.0) * 0.83
+		var p := (m + Vector2(cos(a), sin(a)) * r * d).snapped(Vector2.ONE)
+		draw_rect(Rect2(p, Vector2(1 + i % 2, 1)), schatten if i % 3 == 0 else licht)
+
+
+## A back/three-quarter climbing pose, with alternate hands and feet fixed to real rungs.
+func _leiter_pose(s: float, haut: Color, schatten: Color, licht: Color, rot: Color) -> void:
+	var basis: float = spiel.welt.HAUS_Y if spiel else 550.0
+	var abstand := Leiter.SPROSSENABSTAND
+	var index := int(floor((basis - position.y) / abstand))
+	var links_oben := posmod(index, 2) == 0
+	var reichweite := maxi(2, int(round(52.0 * s / abstand)))
+	var links_y := (basis - (index + reichweite + (1 if links_oben else 0)) * abstand - position.y) / s
+	var rechts_y := (basis - (index + reichweite + (0 if links_oben else 1)) * abstand - position.y) / s
+	var fuss_links_y := (basis - (index + (0 if links_oben else 1)) * abstand - position.y) / s
+	var fuss_rechts_y := (basis - (index + (1 if links_oben else 0)) * abstand - position.y) / s
+	var holm := Leiter.HOLM_ABSTAND / s
+	var links := Vector2(-holm, links_y - 2 / s)
+	var rechts := Vector2(holm, rechts_y - 2 / s)
+	var bauch := 4.0 if schwanger >= 0.0 else 0.0
+	draw_set_transform(Vector2.ZERO, 0, Vector2(s, s))
+	# Bent legs brace against alternate rungs as the torso passes between them.
+	var fuss_l := Vector2(-9 / s, fuss_links_y)
+	var fuss_r := Vector2(9 / s, fuss_rechts_y)
+	_sehne(Vector2(-5, -31), Vector2(-13, -19), fuss_l, 8.0, schatten, haut)
+	_sehne(Vector2(5, -29), Vector2(14, -18), fuss_r, 9.0, haut, licht)
+	for f in [fuss_l, fuss_r]:
+		for i in 3:
+			var p: Vector2 = f + Vector2(-2 + i * 2, -1)
+			draw_line(p, p + Vector2(1, 3 / s), S.UMRISS, 2.5)
+			draw_line(p, p + Vector2(1, 2 / s), licht, 1.0)
+	# The accepted curved back and lowered head remain recognisable from behind.
+	_form(PackedVector2Array([Vector2(-7, -27), Vector2(-13, -38), Vector2(-16, -53), Vector2(-16, -65), Vector2(-11, -74), Vector2(-3, -77), Vector2(4, -71), Vector2(8, -60), Vector2(14 + bauch, -46), Vector2(11 + bauch, -31), Vector2(3, -26)]), haut, 1.5)
+	draw_colored_polygon(PackedVector2Array([Vector2(-13, -58), Vector2(-9, -67), Vector2(-5, -57), Vector2(-4, -40), Vector2(1, -28), Vector2(-7, -30), Vector2(-12, -43)]), schatten)
+	draw_polyline(PackedVector2Array([Vector2(-12, -68), Vector2(-9, -73), Vector2(-4, -74), Vector2(0, -70)]), licht, 1.5)
+	draw_polyline(PackedVector2Array([Vector2(-6, -62), Vector2(-3, -53), Vector2(-2, -43), Vector2(1, -33)]), rot.darkened(0.25), 2.0)
+	_hautspuren(Vector2(-7, -55), Vector2(5, 12), licht.darkened(0.2), schatten)
+	_form(_oval(Vector2(12, -56), Vector2(6, 9), 12), haut, 1.0)
+	draw_line(Vector2(14, -57), Vector2(17, -56), schatten, 1.5)
+	draw_line(Vector2(14, -51), Vector2(17, -51), schatten, 1.0)
+	# One hand holds while the other advances two rungs; the opposite foot advances with it.
+	_sehne(Vector2(-11, -56), Vector2(-22, (-56 + links.y) * 0.5), links, 10.0, haut, licht)
+	_sehne(Vector2(9, -49), Vector2(21, (-49 + rechts.y) * 0.5), rechts, 7.0, haut, licht)
+	_greifer(links, 0, haut, licht, true)
+	_greifer(rechts, 0, haut, licht, true)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw() -> void:
 	var s := groesse()
-	var wachs := clampf(alter / ERWACHSEN_AB, 0.0, 1.0)
-	var schlaeft := aktion == C.A_RUHEN and am_ziel and not tot
-	var bewegt := not (schlaeft or tot)
-	var hops := absf(sin(schritt)) * 3.0 if bewegt else 0.0
-	var quetsch := 1.0
-	if schlaeft:
-		quetsch = 0.86 + sin(alter * 2.0) * 0.015  # slow breathing
+	var ruht := aktion == C.A_RUHEN and am_ziel and not tot
+	var frisst := aktion == C.A_ESSEN and am_ziel and not tot
+	var leidet := freude < -0.2 or triebe[C.SCHMERZ] > 0.4
+	var schreitet := aktion in [C.A_UMHER, C.A_WEG] or not am_ziel
+	var tritt := sin(schritt) * 5.0 if schreitet and not (ruht or tot) else 0.0
+	var atem := sin(alter * 1.9) * 0.8 if not tot else 0.0
+	var senkung := 16.0 if ruht else 5.0 if leidet else -2.0 if freude > 0.3 else 0.0
+	var haut := Color("a59477").lerp(farbe, 0.21)
+	if lebensphase() == "Alt" or tot:
+		haut = haut.lerp(Color("79746b"), 0.55)
+	var schatten := haut.lerp(Color("44343b"), 0.64)
+	var licht := haut.lerp(Color("e2d2ad"), 0.62)
+	var rot := Color("70434a").lerp(farbe, 0.12)
+	var auge := Color("d0ba86").lerp(farbe, 0.1)
 	modulate.a = clampf(1.0 - (tot_seit - 20.0) / 10.0, 0.0, 1.0)
 	if spiel and spiel.auswahl == self and not tot:
-		var p := Vector2(0, -84 * s - 12)
-		var pfeil := PackedVector2Array([p + Vector2(-8, -9), p + Vector2(8, -9), p])
-		draw_colored_polygon(pfeil, S.AKZENT)
-		pfeil.append(pfeil[0])
-		draw_polyline(pfeil, S.UMRISS, 2.0)
+		for x in [-35.0, 35.0]:
+			draw_line(Vector2(x * s, -91 * s), Vector2(x * s, -84 * s), S.AKZENT, 2.0)
+			draw_line(Vector2(x * s, -91 * s), Vector2((x - signf(x) * 7) * s, -91 * s), S.AKZENT, 2.0)
+	if schwebt and not tot:
+		_leiter_pose(s, haut, schatten, licht, rot)
+		_ausdruck_zeichnen(s)
+		return
+	draw_colored_polygon(_oval(Vector2.ZERO, Vector2(35 * s, 4)), Color(0, 0, 0, 0.24))
 	if tot:
-		draw_set_transform(Vector2(0, -24 * s), PI / 2 * blick, Vector2(s * blick, s))
+		draw_set_transform(Vector2(0, -18 * s), PI / 2 * blick, Vector2(s * blick, s))
 	else:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-		draw_colored_polygon(_ellipse(Vector2(0, 0), Vector2(24, 4.5)), Color(0, 0, 0, 0.3))
-		draw_set_transform(Vector2(0, -hops), 0.0, Vector2(s * blick, s * quetsch))
-	var alt := lebensphase() == "Alt"
-	var haut := farbe
-	if alt or tot:
-		haut = haut.lerp(Color("8f8696"), 0.5)
-	var schatten := haut.darkened(0.35)
-	var hell := haut.lightened(0.3)
-	var auge := augenfarbe()
-	var froh := freude > 0.3
-	var traurig := freude < -0.2 or triebe[C.SCHMERZ] > 0.4
-	var fuss := sin(schritt) * 4.0 if bewegt else 0.0
-
-	# tail fin
-	_form(PackedVector2Array([Vector2(-19, -26), Vector2(-33, -36 + fuss * 0.5), Vector2(-28, -22), Vector2(-19, -14)]), schatten, 3.0)
-	# feet peek out under the body
-	_rund_rechteck(Rect2(Vector2(-14 - fuss, -9 - maxf(0.0, -fuss) * 0.6), Vector2(11, 9)), schatten.darkened(0.25))
-	_rund_rechteck(Rect2(Vector2(3 + fuss, -9 - maxf(0.0, fuss) * 0.6), Vector2(11, 9)), schatten.darkened(0.1))
-	# antennae: round glowing bulbs (female) or pointed tips (male); they droop when sad or asleep
-	var lang: float = 9.0 + 9.0 * genom.gene["ohren"]
-	var haengen := 0.9 if traurig or schlaeft or tot else 0.0
-	for an in [[Vector2(-4, -52), -0.35], [Vector2(6, -53), 0.15]]:
-		var basis: Vector2 = an[0]
-		var richtung := Vector2(0, -1).rotated(an[1] - haengen)
-		var mitte := basis + richtung * lang * 0.5 + Vector2(-3, 0)
-		var spitze := basis + richtung * lang
-		draw_polyline(PackedVector2Array([basis, mitte, spitze]), S.UMRISS, 5.0)
-		draw_polyline(PackedVector2Array([basis, mitte, spitze]), schatten, 2.5)
-		if not tot and not schlaeft:
-			S.glimmen(self, spitze, 3.5, auge)
-		if weiblich():
-			draw_circle(spitze, 4.5, S.UMRISS)
-			draw_circle(spitze, 3.0, auge if not schlaeft else auge.darkened(0.5))
-		else:
-			var d := PackedVector2Array([spitze + Vector2(0, -6), spitze + Vector2(4, 0), spitze + Vector2(0, 5), spitze + Vector2(-4, 0)])
-			_form(d, auge if not schlaeft else auge.darkened(0.5), 2.0)
-	# body: dark base, lit part offset to the upper right, a small highlight
-	var bauch := 1.15 if schwanger >= 0.0 else 1.0
-	_form(_klotz(Vector2(0, -29), Vector2(22, 25) * Vector2(bauch, 1.0)), schatten)
-	draw_colored_polygon(_klotz(Vector2(2.5, -31), Vector2(19, 22) * Vector2(bauch, 1.0)), haut)
-	draw_colored_polygon(_klotz(Vector2(6, -45), Vector2(9, 4)), hell)
-	# inherited fur pattern on the back
-	var muster: float = genom.gene.get("flecken", 0.0)
-	if muster > 0.66:
+		draw_set_transform(Vector2(0, -maxf(0, tritt) * 0.18), 0, Vector2(s * blick, s))
+	# Unequal bent legs advance under the pelvis, with exposed toes instead of broad feet.
+	var ferse_hinten := Vector2(-12 - tritt, -3)
+	var ferse_vorne := Vector2(9 + tritt, -3)
+	_sehne(Vector2(-4, -35), Vector2(-12, -18), ferse_hinten, 9.0, schatten, haut)
+	_sehne(Vector2(5, -33), Vector2(16 + tritt * 0.3, -18), ferse_vorne, 11.0, haut, licht)
+	for f in [ferse_hinten, ferse_vorne]:
 		for i in 3:
-			draw_line(Vector2(-14 + i * 6, -48 + i), Vector2(-18 + i * 6, -36 + i), schatten, 3.5)
-	elif muster > 0.33:
-		for f in [[Vector2(-12, -40), 3.5], [Vector2(-15, -28), 2.5], [Vector2(-5, -49), 2.0]]:
-			draw_rect(Rect2(f[0] - Vector2(f[1], f[1]), Vector2(f[1], f[1]) * 2.0), schatten)
-	# belly patch
-	draw_colored_polygon(_klotz(Vector2(9, -19), Vector2(9 * bauch, 8), 20), hell)
-	if schwanger >= 0.0:
-		S.glimmen(self, Vector2(9 * bauch, -17), 3.0, auge)
-		draw_circle(Vector2(9 * bauch, -17), 2.5, auge)
-	# visor with glowing eyes (babies have a bigger one)
-	var ae := 1.0 + 0.25 * (1.0 - wachs)
-	var vis := Rect2(Vector2(1, -45), Vector2(22, 12) * ae)
-	_rund_rechteck(vis, Color("1a1224"))
-	var a1 := vis.position + Vector2(6, 6) * ae
-	var a2 := vis.position + Vector2(15, 6) * ae
-	if tot:
-		for a in [a1, a2]:
-			draw_line(a + Vector2(-2.5, -2.5), a + Vector2(2.5, 2.5), auge, 2.0)
-			draw_line(a + Vector2(-2.5, 2.5), a + Vector2(2.5, -2.5), auge, 2.0)
-	elif schlaeft:
-		for a in [a1, a2]:
-			draw_line(a + Vector2(-3, 1), a + Vector2(3, 1), auge.darkened(0.4), 2.0)
-	elif froh:
-		for a in [a1, a2]:
-			S.glimmen(self, a, 3.0, auge)
-			draw_polyline(PackedVector2Array([a + Vector2(-3, 1.5), a + Vector2(0, -2), a + Vector2(3, 1.5)]), auge, 2.5)
+			var p: Vector2 = f + Vector2(-3 + i * 3, 0)
+			draw_line(p, p + Vector2(5 + i, 3), S.UMRISS, 3.0)
+			draw_line(p, p + Vector2(5 + i, 3), haut, 1.5)
+	# The back rises above the lowered head. A curled spine leads to a narrow pelvis.
+	var ruecken := Vector2(-12, -58 + senkung * 0.6)
+	var buckel: float = genom.gene["ohren"] * 3.0
+	var brust := Vector2(7 + atem, -47 + senkung * 0.3)
+	var bauch := 5.0 if schwanger >= 0.0 else 0.0
+	_form(PackedVector2Array([Vector2(-4, -27), Vector2(-14, -34), ruecken + Vector2(-8, 10), ruecken + Vector2(-12, -2), ruecken + Vector2(-8, -15 - buckel), ruecken + Vector2(0, -21 - buckel), ruecken + Vector2(9, -18 - buckel), ruecken + Vector2(16, -9), brust + Vector2(6, -8), brust + Vector2(9 + bauch, 4), Vector2(12 + bauch, -33), Vector2(4, -26)]), haut, 2.0)
+	draw_colored_polygon(PackedVector2Array([ruecken + Vector2(-10, -1), ruecken + Vector2(-6, -12), ruecken + Vector2(-2, 1), Vector2(-6, -37), Vector2(2, -28), Vector2(-8, -33)]), schatten)
+	draw_polyline(PackedVector2Array([ruecken + Vector2(-8, -10), ruecken + Vector2(-5, -17 - buckel), ruecken + Vector2(0, -19 - buckel), ruecken + Vector2(7, -16)]), licht, 2.0)
+	# Irregular fleshy folds follow the curved back, rather than a symmetrical rib pattern.
+	for i in 3:
+		var p := ruecken + Vector2(-5 + i * 4, -13 + i * 6)
+		draw_polyline(PackedVector2Array([p + Vector2(-2, -3), p + Vector2(-4, 3), p + Vector2(-1, 8)]), schatten, 1.5)
+		draw_line(p + Vector2(0, -2), p + Vector2(-2, 3), licht, 1.0)
+	for i in 3:
+		var p := brust + Vector2(3, -3 + i * 5)
+		draw_polyline(PackedVector2Array([p + Vector2(-8, 0), p + Vector2(-1, 2), p + Vector2(5, -1)]), rot.darkened(0.3), 2.0)
+		draw_line(p + Vector2(-7, -2), p + Vector2(-1, 0), licht, 1.5)
+	_hautspuren(ruecken + Vector2(-2, -6), Vector2(8, 9), licht.darkened(0.12), schatten)
+	_hautspuren(brust, Vector2(5, 9), licht.darkened(0.18), schatten)
+	# A short bowed neck carries a small, bare face below the top of the shoulders.
+	var kopf := Vector2(21, -54 + senkung)
+	_form(PackedVector2Array([ruecken + Vector2(8, -11), Vector2(4, -69 + senkung), kopf + Vector2(-5, -13), kopf + Vector2(-2, -6), kopf + Vector2(-6, -2), Vector2(6, -62 + senkung), ruecken + Vector2(7, -4)]), haut)
+	draw_polyline(PackedVector2Array([ruecken + Vector2(9, -9), Vector2(4, -67 + senkung), kopf + Vector2(-5, -11)]), licht, 1.5)
+	_form(PackedVector2Array([kopf + Vector2(-8, -7), kopf + Vector2(-4, -14), kopf + Vector2(3, -13), kopf + Vector2(7, -8), kopf + Vector2(7, -2), kopf + Vector2(10, 1), kopf + Vector2(7, 3), kopf + Vector2(8, 8), kopf + Vector2(3, 13), kopf + Vector2(-3, 11), kopf + Vector2(-6, 4)]), haut, 1.5)
+	draw_polyline(PackedVector2Array([kopf + Vector2(-5, -9), kopf + Vector2(-2, -12), kopf + Vector2(3, -11)]), licht, 2.0)
+	_form(_oval(kopf + Vector2(-6, -1), Vector2(3, 5), 8), schatten, 1.0)
+	draw_line(kopf + Vector2(-6, -3), kopf + Vector2(-6, 1), haut, 1.5)
+	var oeil := kopf + Vector2(3, -3)
+	draw_polyline(PackedVector2Array([oeil + Vector2(-3, -1), oeil + Vector2(0, -2), oeil + Vector2(3, 0)]), schatten, 2.0)
+	if not (ruht or tot):
+		draw_rect(Rect2(oeil, Vector2(2, 2)), auge)
 	else:
-		for a in [a1, a2]:
-			S.glimmen(self, a, 3.5, auge)
-			var h := 5.0 if not alt else 3.0
-			draw_rect(Rect2(a - Vector2(2, h / 2.0), Vector2(4, h)), auge)
-			draw_rect(Rect2(a - Vector2(2, h / 2.0), Vector2(1.5, 1.5)), Color.WHITE)
-		if traurig:
-			draw_line(a1 + Vector2(-3, -4), a1 + Vector2(2, -2), Color("1a1224"), 2.5)
-			draw_line(a2 + Vector2(3, -4), a2 + Vector2(-2, -2), Color("1a1224"), 2.5)
-			draw_line(a1 + Vector2(-3, -4), a1 + Vector2(2, -2.5), haut, 1.5)
-			draw_line(a2 + Vector2(3, -4), a2 + Vector2(-2, -2.5), haut, 1.5)
-	# mouth under the visor
-	var mund := Vector2(14, -29)
-	if aktion == C.A_ESSEN and am_ziel and not tot:
-		var auf := 1.5 + absf(sin(alter * 12.0)) * 2.5
-		draw_rect(Rect2(mund - Vector2(3, 0), Vector2(6, auf)), Color("1a1224"))
-	elif froh and not tot:
-		draw_polyline(PackedVector2Array([mund + Vector2(-4, 0), mund + Vector2(0, 2.5), mund + Vector2(4, 0)]), Color("1a1224"), 2.0)
-	elif traurig and not tot:
-		draw_polyline(PackedVector2Array([mund + Vector2(-3, 2), mund + Vector2(0, 0), mund + Vector2(3, 2)]), Color("1a1224"), 2.0)
-	else:
-		draw_line(mund + Vector2(-2, 1), mund + Vector2(2, 1), Color("1a1224"), 2.0)
+		draw_line(oeil, oeil + Vector2(3, 1), schatten, 1.5)
+	# The horizontal jaw opens for real feeding. There is no facial slit or visor.
+	var mund := kopf + Vector2(4, 7)
+	var kaut := 2.0 + absf(sin(alter * 9.0)) * 3.0 if frisst else 0.0
+	draw_colored_polygon(PackedVector2Array([mund + Vector2(-4, -1), mund + Vector2(4, -1), mund + Vector2(3, 1 + kaut), mund + Vector2(-3, 2 + kaut)]), Color("34212b"))
+	if frisst:
+		draw_line(mund + Vector2(-2, kaut), mund + Vector2(2, kaut), rot.lightened(0.2), 1.5)
+		draw_rect(Rect2(mund + Vector2(-2, -1), Vector2(2, 2)), licht)
+	# One long supporting arm carries the heavy side of the body with a rolling reach.
+	var last_hand := Vector2(-27 - tritt * 0.6, -14)
+	if ruht:
+		last_hand = Vector2(-25, -13)
+	_sehne(ruecken + Vector2(-1, -1), Vector2(-25 - tritt * 0.2, -38 + senkung * 0.3), last_hand, 12.0, haut, licht)
+	_greifer(last_hand, -0.15, haut, licht)
+	# The other, shorter arm folds inward and brings food up to the lowered mouth.
+	var hand := Vector2(19, -31 + senkung * 0.25)
+	if frisst:
+		hand = mund + Vector2(1, 5)
+	elif ruht:
+		hand = Vector2(22, -15)
+	_sehne(brust + Vector2(4, -8), Vector2(25, -41 + senkung * 0.4), hand, 7.0, haut, licht)
+	_greifer(hand, PI * 0.65 if frisst else 0.55, haut, licht, frisst)
+	if frisst:
+		draw_rect(Rect2(mund + Vector2(0, 3), Vector2(3, 3)), S.FRUCHT)
+	var muster: float = genom.gene.get("flecken", 0.0)
+	for i in (4 if muster > 0.66 else 2 if muster > 0.33 else 1):
+		var p := ruecken + Vector2(-4 + i * 3, -8 + i * 3)
+		draw_colored_polygon(_oval(p, Vector2(2.5, 1.5), 6), rot)
+	if weiblich():
+		draw_line(brust + Vector2(-1, 3), brust + Vector2(4, 5), licht, 1.5)
 	if krank > 0.0 and not tot:
-		draw_circle(Vector2(22, -26 + fmod(alter * 3.0, 6.0)), 2.0, Color("b9e36b"))
+		draw_line(mund + Vector2(3, 2), mund + Vector2(4, 5 + fmod(alter * 2, 4)), Color("93946b"), 1.5)
 	draw_set_transform(Vector2.ZERO)
+	_ausdruck_zeichnen(s)
+
+
+func _ausdruck_zeichnen(s: float) -> void:
 	if sprech_zeit > 0.0 and not tot:
-		_blase(Vector2(0, -84 * s - 28), sprechblase)
-	if schlaeft:
-		var z := fmod(alter, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(20, -76 * s - z * 12), "z", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 1.0 - z / 2.0))
+		_blase(Vector2(0, -95 * s - 28), sprechblase)
 	for e in effekte:
 		var p: Vector2 = e[1] + Vector2(0, -e[2] * 30.0)
 		var a: float = 1.0 - e[2] / 1.5
 		match e[0]:
 			"herz":
-				_herz(p, Color(0.93, 0.3, 0.45, a))
+				draw_polyline(PackedVector2Array([p + Vector2(-6, 3), p + Vector2(-2, 7), p + Vector2(7, -5)]), Color(S.GRAS_HELL, a), 2.0)
 			"au":
-				_stern(p, Color(1, 0.85, 0.2, a))
+				draw_line(p + Vector2(-5, -6), p + Vector2(5, 6), Color(S.FRUCHT, a), 2.0)
+				draw_line(p + Vector2(5, -6), p + Vector2(-5, 6), Color(S.FRUCHT, a), 2.0)
 			_:
-				draw_string_outline(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, 4, Color(S.UMRISS, a))
-				draw_string(ThemeDB.fallback_font, p, tr(e[0]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(S.TEXT, a))
+				var text := tr(Ausdruck.reaktion(e[0]))
+				draw_string_outline(ThemeDB.fallback_font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, 4, Color(S.UMRISS, a))
+				draw_string(ThemeDB.fallback_font, p, text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(S.TEXT, a))
 
 
 func _blase(p: Vector2, text: String) -> void:
@@ -980,16 +1038,19 @@ func _blase(p: Vector2, text: String) -> void:
 	draw_string(font, r.position + Vector2(8, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, S.TEXT)
 
 
-func _herz(p: Vector2, f: Color) -> void:
-	draw_circle(p + Vector2(-5, 0), 6.0, f)
-	draw_circle(p + Vector2(5, 0), 6.0, f)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-11, 2), p + Vector2(11, 2), p + Vector2(0, 14)]), f)
-
-
-func _stern(p: Vector2, f: Color) -> void:
-	var pts := PackedVector2Array()
-	for i in 10:
-		var r := 12.0 if i % 2 == 0 else 5.0
-		var a := -PI / 2 + TAU * i / 10.0
-		pts.append(p + Vector2(cos(a), sin(a)) * r)
-	draw_colored_polygon(pts, f)
+func _moebel_aktion(dt: float) -> void:
+	if not am_ziel:
+		am_ziel = _gehe_zu(_ziel_pos().x, dt, _ziel_ebene())
+		if am_ziel:
+			angekommen = true
+			aktion_zeit = 0
+		return
+	if aktion == C.A_ESSEN and aktion_zeit < 1.2:
+		return
+	var benutzt: bool = ziel.benutzen(self, aktion, dt)
+	if not benutzt:
+		_effekt("?")
+	for t in C.TRIEBE:
+		triebe[t] = clampf(triebe[t], 0, 1)
+	if not benutzt or aktion == C.A_ESSEN or aktion_zeit > (12.0 if aktion == C.A_RUHEN else 4.0):
+		_beenden()
