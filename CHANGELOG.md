@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 – unreleased
+## 0.4.0 – 2026-12-11
 - The big house in the middle of the island, seen in cutaway: kitchen with a pantry that refills, bedroom with two nests
   and a warm egg lamp (eggs under it hatch faster), playroom with a ball. Two light lifts carry creatures between floors.
   Creatures sleep better inside; the Grummel leaves them alone there.
