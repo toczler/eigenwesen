@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 – 2026-12-11
+- Ready-to-run builds for Windows and Linux (x86_64) with the game data embedded.
+- Export presets (`export_presets.cfg`); the project now carries its version number.
+
 ## 0.4.0 – 2026-12-11
 - The big house in the middle of the island, seen in cutaway: kitchen with a pantry that refills, bedroom with two nests
   and a warm egg lamp (eggs under it hatch faster), playroom with a ball. Two light lifts carry creatures between floors.

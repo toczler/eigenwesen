@@ -67,7 +67,17 @@ The speed button cycles 1× to 16×. "New egg" adds an egg with random genes, "R
 The user interface is in German and English (button "DE/EN").
 
 ## Run
-Open the folder in Godot 4.7 or later and press Play. Or run `godot --path .`.
+Download the build for your system from the [latest release](https://github.com/toczler/eigenwesen/releases/latest):
+- **Windows:** unzip and start `Eigenwesen.exe`.
+- **Linux:** unpack, then `./Eigenwesen.x86_64`.
+
+From source: open the folder in Godot 4.7 or later and press Play, or run `godot --path .`.
+
+Build it yourself (needs the Godot 4.7 export templates):
+```
+godot --headless --path . --export-release "Windows Desktop" export/windows/Eigenwesen.exe
+godot --headless --path . --export-release "Linux" export/linux/Eigenwesen.x86_64
+```
 
 Tests (headless):
 ```
@@ -83,7 +93,7 @@ godot --headless --path . -s tests/oeko_test.gd -- --keinspeichern          # ch
 - All graphics are drawn in code (`_draw`): flat colours, dark outlines, a few glowing details. There are no external assets.
 
 ## Roadmap
-- Ideas: more rooms and machines in the house, seasons, more animals, export for Windows and Linux.
+- Ideas: more rooms and machines in the house, seasons, more animals, an app icon.
 
 ## License
 MIT, see [LICENSE](LICENSE).
