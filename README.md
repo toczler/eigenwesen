@@ -4,23 +4,23 @@ Field-guide style: warm paper, rounded organic silhouettes, fine sepia contours 
 and a scrollable family ledger. The ledger keeps fixed card sizes across all generations; click a card to inspect relatives,
 use All to restore the complete history, and Latest to jump to recent generations.
 
-![Field-guide house](docs/field-guide-house.png)
+![Field-guide house](docs/v0.6/field-guide-house.png)
 
 Trees now use branching leaf studies and overlapping soft washes, with bark following the trunk and flared roots.
 Distant arcades sit more quietly behind the foreground, against a continuous paper-sky gradient.
 
-![Botanical study](docs/botanical-study.png)
+![Botanical study](docs/v0.6/botanical-study.png)
 
 The world now moves through a thirty-minute cycle of game time, with gradual dusk and dawn,
 moonlight and warm light around lamps and burning hearths. Pausing holds the cycle;
 saving and loading preserves its phase.
 
-![Night lighting](docs/night-lighting.png)
+![Night lighting](docs/v0.6/night-lighting.png)
 
-![Five-fruit basket](docs/fruit-basket.png)
-![Family ledger](docs/family-ledger.png)
-![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/teaching-words.png)
-![A burrow in cutaway: tunnel, nest and store chamber](docs/burrows.png)
+![Five-fruit basket](docs/v0.6/fruit-basket.png)
+![Family ledger](docs/v0.6/family-ledger.png)
+![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/v0.6/teaching-words.png)
+![A burrow in cutaway: tunnel, nest and store chamber](docs/v0.6/burrows.png)
 
 
 A small artificial-life game made with Godot 4. You look after a little population of creatures on two floating islands with a furnished three-storey house, an eastern cistern and a ruined sanctuary.
@@ -35,20 +35,20 @@ Layered ivory highlights, deep crimson shadows and fine skin texture emphasise t
 Skin colour, back proportions and pigmentation reflect inherited genes;
 posture, eye brightness and movement communicate the creatures' condition.
 
-![The house](docs/screen4.png)
-![Weathered ladder shafts and climbing poses](docs/ladder-shafts.png)
-![The eastern cistern](docs/cistern.png)
-![The ruined sanctuary](docs/ruins.png)
+![The house](docs/v0.6/screen4.png)
+![Weathered ladder shafts and climbing poses](docs/v0.6/ladder-shafts.png)
+![The eastern cistern](docs/v0.6/cistern.png)
+![The ruined sanctuary](docs/v0.6/ruins.png)
 More views of the current release:
 
-![Pause menu](docs/menu.png)
-![Island](docs/screen1.png)
-![The grove and the body view](docs/screen5.png)
-![Creatures in all moods](docs/creatures.png)
-![The creature and the Grummel speaking](docs/monsters.png)
-![Food and translucent birth sacs](docs/food-birth-sac.png)
-![Brain view](docs/screen2.png)
-![Family tree](docs/screen3.png)
+![Pause menu](docs/v0.6/menu.png)
+![Island](docs/v0.6/screen1.png)
+![The grove and the body view](docs/v0.6/screen5.png)
+![Creatures in all moods](docs/v0.6/creatures.png)
+![The creature and the Grummel speaking](docs/v0.6/monsters.png)
+![Food and translucent birth sacs](docs/v0.6/food-birth-sac.png)
+![Brain view](docs/v0.6/screen2.png)
+![Family tree](docs/v0.6/screen3.png)
 
 ## How it works
 - **Body:** six drives rise over time. Eating, resting, playing, cuddling and being petted lower them.
@@ -106,9 +106,9 @@ More views of the current release:
 
 ## Work and supplies
 
-![Twenty-four activity animations](docs/work-animations.gif)
+![Twenty-four activity animations](docs/v0.6/work-animations.gif)
 
-[Download the activity animation video (MP4)](docs/work-animations.mp4)
+[Download the activity animation video (MP4)](docs/v0.6/work-animations.mp4)
 
 Open **Work (W)** to inspect shared stores and all recipes. **Show** finds a workplace; **Ask creature** sends the selected
 creature there. Clicking a workplace also asks it to work. Creatures can discover the same places independently and learn
