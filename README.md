@@ -1,6 +1,6 @@
 # Eigenwesen
 
-Unreleased field-guide study: warm paper, rounded organic silhouettes, fine sepia contours and clipped pen hatching, with a five-fruit carrying basket
+Field-guide style: warm paper, rounded organic silhouettes, fine sepia contours and clipped pen hatching, with a five-fruit carrying basket
 and a scrollable family ledger. The ledger keeps fixed card sizes across all generations; click a card to inspect relatives,
 use All to restore the complete history, and Latest to jump to recent generations.
 
@@ -39,7 +39,7 @@ posture, eye brightness and movement communicate the creatures' condition.
 ![Weathered ladder shafts and climbing poses](docs/ladder-shafts.png)
 ![The eastern cistern](docs/cistern.png)
 ![The ruined sanctuary](docs/ruins.png)
-The following gallery shows the published release; the field-guide previews above show the current unreleased artwork.
+More views of the current release:
 
 ![Pause menu](docs/menu.png)
 ![Island](docs/screen1.png)
@@ -104,7 +104,7 @@ The following gallery shows the published release; the field-guide previews abov
   **Body view (K)** shows the substances (now and over the last minutes), all genes, and how many creatures, burrowers and
   bushes lived over the last two hours. **Family tree (T)** shows the last five generations with causes of death.
 
-## Work and supplies (local unreleased additions)
+## Work and supplies
 
 ![Twenty-four activity animations](docs/work-animations.gif)
 
@@ -223,7 +223,7 @@ godot --headless --path . -s tests/wuehler_test.gd -- --keinspeichern       # bu
 
 ## Notes
 - Identifiers in the code are German (`wesen` = creature, `gehirn` = brain, `triebe` = drives, `genom` = genome); comments are English.
-- All graphics are drawn in code (`_draw`): flat colours, dark outlines, a few glowing details. There are no external assets.
+- All graphics are drawn in code (`_draw`): paper washes, sepia ink contours and pen hatching. There are no external assets.
 - All sounds and songs are synthesized in code as well (`skripte/klang.gd`): bell, drum, axe, water, the sound ball, creature voices, and four original songs for day, evening, night and morning in D major pentatonic. Contented creatures sometimes hum along. Wind, birds, crickets, crackling hearths, the pond and footsteps make the ambience.
 
 ## Roadmap
