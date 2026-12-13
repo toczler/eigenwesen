@@ -15,12 +15,14 @@ func _lauf() -> void:
 	for saat in [1, 2, 3, 4, 5]:
 		var main = load("res://main.tscn").instantiate()
 		root.add_child(main)
+		main.pause = true
 		main.speichern_an = false
 		main._neue_welt(saat)
 		var schritte := int(3600.0 / main.SCHRITT)
 		var hunger := {}
 		for i in schritte:
 			main._sim(main.SCHRITT)
+			if i % 200 == 0: await process_frame
 			for w in main.alle_wesen:
 				hunger[w.id] = hunger.get(w.id, 0.0) + w.triebe[C.HUNGER] / schritte
 		var gefunden := 0

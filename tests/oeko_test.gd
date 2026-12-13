@@ -20,6 +20,7 @@ func pruefe(ok: bool, text: String) -> void:
 func _lauf() -> void:
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	main.pause = true
 	main.speichern_an = false
 	main._neue_welt(5)
 	var w = main.alle_wesen[0]
@@ -111,6 +112,7 @@ func _lauf() -> void:
 	var pflanzen_ids := {}
 	for i in int(3 * 3600.0 / main.SCHRITT):
 		main._sim(main.SCHRITT)
+		if i % 200 == 0: await process_frame
 		if i % 100 == 0:
 			max_tiere = maxi(max_tiere, main.tiere.size())
 			min_tiere = mini(min_tiere, main.tiere.size())

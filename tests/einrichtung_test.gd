@@ -48,18 +48,24 @@ func _lauf() -> void:
 	pantry.vorrat = 0
 	pruefe(not w._kandidaten().any(func(k): return k[0] == pantry), "empty pantries are excluded from creature targets")
 	pantry.sim(120)
-	pruefe(pantry.vorrat == 1, "pantry stock replenishes")
+	pruefe(pantry.vorrat == 0, "pantry no longer refills by itself (12.12.2026: creatures store fruit)")
 	var herd = main.moebel[1]
 	w.triebe[C.MUEDE] = 0.6
+	w.position = herd.position
+	w.ebene = herd.ebene
 	herd.benutzen(w, C.A_RUHEN, 4)
 	pruefe(w.triebe[C.MUEDE] < 0.4, "a lit hearth restores tired creatures")
 	herd.beruehren()
 	pruefe(not herd.benutzen(w, C.A_RUHEN, 1), "an extinguished hearth grants no warmth")
 	var becken = main.moebel[2]
 	w.stoffe[C.GIFT] = 0.5
+	w.position = becken.position
+	w.ebene = becken.ebene
 	becken.benutzen(w, C.A_SPIELEN, 4)
 	pruefe(w.stoffe[C.GIFT] < 0.3 and becken.wasser < 1, "washing removes poison and consumes water")
 	var werkbank = main.moebel[3]
+	w.position = werkbank.position
+	w.ebene = werkbank.ebene
 	var kugeln: int = main._zaehle(C.K_BALL)
 	for i in 20:
 		werkbank.benutzen(w, C.A_SPIELEN, 1)
@@ -123,10 +129,10 @@ func _lauf() -> void:
 	f = FileAccess.open_compressed(main.speicher_pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	f.store_var(d)
 	f.close()
-	pruefe(main._laden() and main.moebel.size() == 9, "v4 saves receive default furniture")
+	pruefe(main._laden() and main.moebel.size() == 36, "v4 saves receive default furniture")
 	pruefe(is_equal_approx(main.alle_wesen[0].gehirn.gewicht(C.HUNGER, C.K_FRUCHT, C.A_ESSEN), vorher), "old brain weights retain their category meaning")
 	var sac = main.objekte.filter(func(o): return o.kat == C.K_EI)[0]
-	pruefe(sac.daten["genom"].instinkte.size() == C.TRIEBE * C.KATEGORIEN * C.AKTIONEN, "old birth-sac genomes expand to fifteen categories")
+	pruefe(sac.daten["genom"].instinkte.size() == C.TRIEBE * C.KATEGORIEN * C.AKTIONEN, "old birth-sac genomes expand to all current categories")
 	pruefe(sac.daten["genom"].instinkte[G.idx(C.HUNGER, C.K_VORRAT, C.A_ESSEN)] == 0, "new categories do not overwrite inherited old instincts")
 	main.speichern_an = false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(main.speicher_pfad))

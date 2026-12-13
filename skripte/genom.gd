@@ -63,6 +63,10 @@ static func zufall(rng: RandomNumberGenerator) -> RefCounted:
 	g.instinkte[idx(C.SCHMERZ, C.K_BECKEN, C.A_SPIELEN)] += 0.15
 	g.instinkte[idx(C.LANGEWEILE, C.K_WERKBANK, C.A_SPIELEN)] += 0.1
 	g.instinkte[idx(C.EINSAM, C.K_GLOCKE, C.A_SPIELEN)] += 0.14
+	for k in range(C.K_ARBEIT, C.KATEGORIEN):
+		g.instinkte[idx(C.LANGEWEILE, k, C.A_SPIELEN)] += 0.06
+	for k in [C.K_ARBEIT + 13, C.K_ARBEIT + 16]:
+		g.instinkte[idx(C.HUNGER, k, C.A_SPIELEN)] += 0.26
 	return g
 
 

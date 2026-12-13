@@ -61,11 +61,13 @@ func _lauf() -> void:
 	# save and load a running world
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+	main.pause = true
 	main.speicher_pfad = "user://test_genom.dat"
 	main.speichern_an = true
 	main._neue_welt(3)
 	for i in int(2400.0 / main.SCHRITT):
 		main._sim(main.SCHRITT)
+		if i % 200 == 0: await process_frame
 	main.neues_ei()
 	var vorher := []
 	for w in main.alle_wesen:

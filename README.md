@@ -1,11 +1,34 @@
 # Eigenwesen
 
+Unreleased field-guide study: warm paper, rounded organic silhouettes, fine sepia contours and clipped pen hatching, with a five-fruit carrying basket
+and a scrollable family ledger. The ledger keeps fixed card sizes across all generations; click a card to inspect relatives,
+use All to restore the complete history, and Latest to jump to recent generations.
+
+![Field-guide house](docs/field-guide-house.png)
+
+Trees now use branching leaf studies and overlapping soft washes, with bark following the trunk and flared roots.
+Distant arcades sit more quietly behind the foreground, against a continuous paper-sky gradient.
+
+![Botanical study](docs/botanical-study.png)
+
+The world now moves through a thirty-minute cycle of game time, with gradual dusk and dawn,
+moonlight and warm light around lamps and burning hearths. Pausing holds the cycle;
+saving and loading preserves its phase.
+
+![Night lighting](docs/night-lighting.png)
+
+![Five-fruit basket](docs/fruit-basket.png)
+![Family ledger](docs/family-ledger.png)
+![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/teaching-words.png)
+![A burrow in cutaway: tunnel, nest and store chamber](docs/burrows.png)
+
+
 A small artificial-life game made with Godot 4. You look after a little population of creatures on two floating islands with a furnished three-storey house, an eastern cistern and a ruined sanctuary.
 You cannot control them directly. Each has drives (hunger, tiredness, boredom, pain, loneliness, longing), a small
 brain that learns from what happens to it, and a genome it passes on to its young. You guide them by petting,
 slapping and handing them things.
 
-The world uses a fine pixel raster, weathered stone, pointed arches and a warm umber dusk.
+The world uses warm paper washes, sepia ink contours, rounded organic forms and weathered stone.
 The interface stays sharp at window resolution. The creatures have a bent spine, a small lowered head, unequal arms and splayed three-fingered hands.
 A long supporting arm rolls with the gait; a shorter grasping arm brings food to a moving horizontal jaw.
 Layered ivory highlights, deep crimson shadows and fine skin texture emphasise the asymmetric anatomy.
@@ -16,6 +39,8 @@ posture, eye brightness and movement communicate the creatures' condition.
 ![Weathered ladder shafts and climbing poses](docs/ladder-shafts.png)
 ![The eastern cistern](docs/cistern.png)
 ![The ruined sanctuary](docs/ruins.png)
+The following gallery shows the published release; the field-guide previews above show the current unreleased artwork.
+
 ![Pause menu](docs/menu.png)
 ![Island](docs/screen1.png)
 ![The grove and the body view](docs/screen5.png)
@@ -39,10 +64,13 @@ posture, eye brightness and movement communicate the creatures' condition.
   instincts (the brain's starting weights). Two adults of different sex who cuddle may conceive a young creature. The child gets
   each gene from one parent (with crossing over) and a few mutations. A newborn appears curled inside a translucent birth sac:
   skin and folded limbs remain visible through the soft membrane. It takes its first breath after two game minutes.
-- **Life:** baby → child → adult (fertile) → old. Up to 8 young and adult creatures plus birth sacs; old ones do not count.
+- **Life:** baby → child → adult (fertile) → old. Up to twelve creatures and birth sacs in total, with at most four babies, children and birth sacs at once.
 - **Food:** fibrous seed pods, dark wrinkled berries, leathery gilled fungi and a pale-seeded healing herb share the world's muted botanical palette.
   Fruit on the tree and berries on the bushes use the same drawings as the loose food; berries shrink and brown before rotting.
-- **Language:** type a word into the text box (Enter) while pointing at something, and the creatures nearby learn its name.
+- **Language:** point at something with the mouse and press Enter: a dashed ring marks the thing, and the word you type
+  becomes its name for the creatures nearby (the nearest one repeats it). A built-in list of about 1250 German/English
+  words is suggested above the box (Tab completes); list words are understood in both languages, own names work too.
+  Stroking a creature right after it says a learned word praises it, a tap corrects it.
   A new word typed while the selected creature does something names that action. Words it knows make a command,
   e.g. "orb use" after teaching those words. Older player-taught commands such as "ball play" keep working. Whether it obeys depends on its obedience, which grows when obeying paid off (pet it!).
   Creatures say what they are about to do in speech bubbles, and others nearby pick up the words.
@@ -52,10 +80,10 @@ posture, eye brightness and movement communicate the creatures' condition.
   eating it cures the cold and gives immunity for a while. You can also carry the herb to a sick creature.
 - **The Grummel:** a heavy, crooked scavenger with a sunken face and long grasping arms comes out of its cave.
   It claims food with "Mine.", warns "AWAY." and mutters "Away…" when retreating. It steals fruit, hits creatures and passes on the cold.
-  Slap it three times (right click) and it runs back into its cave.
+  A new world gives you 15 game minutes before its first visit. Slap it three times (right click) and it runs back into its cave.
 - **The house:** a wider three-storey shelter with a hearth room, resting hall and workshop. Worn cots replace nest bowls;
   a warming lamp accelerates birth-sac development. Two recessed stone-and-timber ladders connect the floors.
-  Creatures sleep better inside, the Grummel leaves them alone, and dropped objects stay on their floor.
+  Creatures sleep better inside, the Grummel leaves them alone, and resonance orbs fall through the ladder openings.
 - **Furniture:** creatures see fixtures as targets and learn their effects through the same brain as food and companions.
   A pantry holds four meals and regrows one every two game minutes. Resting at a lit hearth reduces tiredness and pain.
   Washbasins consume water to ease poisoning and pain, then refill slowly. Workbench activity eases boredom and eventually
@@ -67,7 +95,7 @@ posture, eye brightness and movement communicate the creatures' condition.
   The Places selector moves the camera to the grove, house, cistern or ruins; F follows a creature again.
 - **The grove and its ecosystem:** over the hanging bridge lies a mossy island. Berry bushes grow there, drop berries,
   age and wither. Uneaten berries rot and may sprout. Burrowers eat fruit and berries, drop the seeds elsewhere (new bushes),
-  have young when well fed and die of age or hunger. The Grummel hunts them. Creatures love to chase them.
+  have young when well fed and die of age or hunger. Well-fed burrowers dig persistent dens in stages (tunnel and nest, then a store chamber and a back exit, shown as a cutaway), sleep curled up inside, hoard spare fruit when there is plenty and eat from the store when hungry. The Grummel hunts exposed animals with a visible grasp-and-feeding animation. Creatures love to chase them.
 - **Chemistry:** five substances act on the drives: sugar (from food, keeps hunger down), poison (from mushrooms, hurts,
   broken down at a rate set by the genes, too much kills), adrenaline (fright: faster but tiring), happy hormone
   (petting, playing, cuddling: eases pain and boredom) and antibodies (rise during a cold and end it).
@@ -75,6 +103,67 @@ posture, eye brightness and movement communicate the creatures' condition.
 - **Brain view (B)** shows what the selected creature would do right now (green = likes it, red = avoids it) and the weights per drive.
   **Body view (K)** shows the substances (now and over the last minutes), all genes, and how many creatures, burrowers and
   bushes lived over the last two hours. **Family tree (T)** shows the last five generations with causes of death.
+
+## Work and supplies (local unreleased additions)
+
+![Twenty-four activity animations](docs/work-animations.gif)
+
+[Download the activity animation video (MP4)](docs/work-animations.mp4)
+
+Open **Work (W)** to inspect shared stores and all recipes. **Show** finds a workplace; **Ask creature** sends the selected
+creature there. Clicking a workplace also asks it to work. Creatures can discover the same places independently and learn
+from the effects; player orders do not grant vocabulary or inherited skill. New categories are on pages 2 and 3 of the
+brain view (Page Up / Down).
+
+Start with coppice → splitting block → firewood rack. A felled tree topples and regrows; each log splits into three fuel pieces.
+The firewood rack consumes fuel to relight or extend the nearest hearth. Fires run out if nobody supplies them.
+Draw water, optionally filter it, then boil it near a lit hearth. Raw, filtered and boiled water have separate simulated
+cleanliness grades; drinking, tea and cooking use the boiled supply. Filtered water takes 2 seconds at the kettle instead of 8 for raw water, reducing required heating time after the extra filtering work. Stocks are shared across the island, capped at 40 per
+material. Work takes game time, harvest sites replenish, missing ingredients block recipes, and all stocks and partial work
+survive saving. Old worlds receive the new workplaces while retaining their learned words and brain weights.
+
+Each activity has a creature pose and moving hands/tools: axe swings, rope pulling, pouring, stirring, pressing dough,
+weaving, stitching, drinking, eating and drumming. Pouring and drinking tilt the jug around the gripping hand; water flows
+from its spout only while pouring. Workplaces stop moving when their worker leaves or ingredients/fire become unavailable;
+pausing freezes the animations.
+
+At acute hunger, creatures interrupt nonessential activities and seek nearby safe fruit, stocked pantries, bread or soup,
+including trips between floors. Emergency meals take precedence over exhausted sleep; an ongoing escape still comes first.
+If food disappears before arrival, creatures abandon the lost target and can look for another meal; a shared fruit is consumed once.
+When no meal is available in sight, acute hunger sends them to nearby replenishing landscape food sites on the ground.
+This search uses the usual walking and ladders, and switches to an actual meal when food becomes available.
+Creatures passing a worker or sleeper no longer push it away. Furniture requires contact on the same floor.
+Exhaustion can interrupt a long work order. Interrupted progress remains at the workplace, and learning reflects actual
+effects. Tea that finishes a cold grants the same temporary immunity as normal recovery.
+
+There are **24 new activities**, including woodcutting and boiling plus 22 others:
+
+| # | Activity | Inputs → result |
+|---|---|---|
+| 1 | Fell coppice | Regrowing tree → 3 timber |
+| 2 | Draw well water | Replenishing well → 3 raw water |
+| 3 | Split logs | 1 timber → 3 firewood |
+| 4 | Stoke a hearth | 1 firewood → 240 seconds of fire |
+| 5 | Boil water | 1 raw or filtered water + nearby fire → 1 clean water |
+| 6 | Filter water | 1 raw water → 1 filtered water |
+| 7 | Drink clean water | 1 clean water → less pain, fear and tiredness |
+| 8 | Brew tea | 1 clean water + 1 herbs + nearby fire → 2 tea |
+| 9 | Drink tea | 1 tea → soothe pain, tiredness and loneliness; shorten a cold |
+| 10 | Harvest grain | Regrowing grain bed → 3 grain |
+| 11 | Mill grain | 1 grain → 2 flour |
+| 12 | Knead dough | 1 flour + 1 clean water → 2 dough |
+| 13 | Bake bread | 1 dough + nearby fire → 2 bread |
+| 14 | Eat bread | 1 bread → satisfy hunger and supply sugar |
+| 15 | Harvest roots | Regrowing root bed → 3 roots |
+| 16 | Cook soup | 1 roots + 1 clean water + nearby fire → 2 soup |
+| 17 | Eat soup | 1 soup → satisfy hunger and ease pain |
+| 18 | Harvest herbs | Regrowing herb bed → 2 herbs |
+| 19 | Grind salve | 2 herbs → 2 salve |
+| 20 | Apply salve | 1 salve → less pain and fear |
+| 21 | Cut fibre grass | Regrowing reeds → 3 fibres |
+| 22 | Weave cloth | 2 fibres → 1 cloth |
+| 23 | Mend bedding | 1 cloth → improve an actual nearby cot; wears with use |
+| 24 | Play the hide drum | Rhythmic activity → ease boredom and loneliness, including nearby companions |
 
 ## Controls
 | Input | Action |
@@ -84,8 +173,11 @@ posture, eye brightness and movement communicate the creatures' condition.
 | Right click on the Grummel | slap it (three times: it runs away) |
 | Enter | talk: type a word or command, Enter again to say it |
 | Left drag on an object or birth sac | carry and move it |
-| Left click on furniture | use it; hover for its function |
-| Esc / Menu | pause menu: resume, save/load, language, birth sac, restart, quit |
+| Hold an orb + right click | toss to the selected creature on the same floor; dots show the arc |
+| Left click on furniture | use it; workplaces ask the selected creature to work |
+| W / Work button | paused recipe and supplies catalogue |
+| Page Up / Page Down | change the brain view category page |
+| Esc / Menu | pause menu: resume, save/load, language, music and sound volume, birth sac, restart, quit |
 | Places | move the camera to a region |
 | Tab | next creature |
 | T | family tree |
@@ -94,6 +186,10 @@ posture, eye brightness and movement communicate the creatures' condition.
 | B | brain view |
 | K | body view (chemistry, genes, islands) |
 | F5 | save (also autosaves every 5 minutes and on quit) |
+
+The clock at the upper right shows the day phase, cycle time and pause status. Hover over the creature panel for its full name.
+The visible tops of tall tools and workstations can be clicked, and status panels block clicks into the world.
+Releasing a dragged object over the interface ends the drag.
 
 The speed button cycles 1× to 16×. "New birth sac" adds a translucent birth sac with random genes; "Restart" starts a new island.
 The user interface is in German and English (language setting in the menu). Opening the menu pauses the world;
@@ -119,13 +215,16 @@ godot --headless --path . -s tests/lernen_test.gd -- --keinspeichern        # le
 godot --headless --path . -s tests/bevoelkerung_test.gd -- --keinspeichern  # breeding, 3 islands x 8 game hours
 godot --headless --path . -s tests/genom_test.gd -- --keinspeichern         # inheritance, save/load
 godot --headless --path . -s tests/sprache_test.gd -- --keinspeichern       # words, commands, cold, herb, Grummel
+godot --headless --path . -s tests/woerter_test.gd -- --keinspeichern       # word list, teaching by pointing, praise
 godot --headless --path . -s tests/einrichtung_test.gd -- --keinspeichern   # furniture, learning, map, menu, v4 migration
 godot --headless --path . -s tests/oeko_test.gd -- --keinspeichern          # chemistry, house, ladders, grove ecosystem
+godot --headless --path . -s tests/wuehler_test.gd -- --keinspeichern       # burrows in stages, hoarding, store, save/load
 ```
 
 ## Notes
 - Identifiers in the code are German (`wesen` = creature, `gehirn` = brain, `triebe` = drives, `genom` = genome); comments are English.
 - All graphics are drawn in code (`_draw`): flat colours, dark outlines, a few glowing details. There are no external assets.
+- All sounds and songs are synthesized in code as well (`skripte/klang.gd`): bell, drum, axe, water, the sound ball, creature voices, and four original songs for day, evening, night and morning in D major pentatonic. Contented creatures sometimes hum along. Wind, birds, crickets, crackling hearths, the pond and footsteps make the ambience.
 
 ## Roadmap
 - Ideas: seasons, more animal species, an app icon.

@@ -5,8 +5,14 @@ const C = preload("res://skripte/konst.gd")
 
 var spiel: Node
 var gehirn_sichtbar := false
+var gehirn_seite := 0
 var stammbaum_sichtbar := false
+var familientafel: PanelContainer
 var koerper_sichtbar := false
+var status_flaeche: Control
+var detail_flaeche: Control
+var tagesanzeige: Label
+const Tageslicht = preload("res://skripte/tageslicht.gd")
 var meldung := ""
 var meldung_zeit := 0.0
 
@@ -17,12 +23,106 @@ const GEDIMMT := S.TEXT_DUNKEL
 const Genom = preload("res://skripte/genom.gd")
 
 
+func _ready() -> void:
+	status_flaeche = Control.new()
+	status_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(status_flaeche)
+	detail_flaeche = Control.new()
+	detail_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(detail_flaeche)
+	tagesanzeige = Label.new()
+	tagesanzeige.theme = spiel._thema()
+	tagesanzeige.add_theme_font_size_override("font_size",14)
+	var papier := StyleBoxFlat.new()
+	papier.bg_color = S.PANEL
+	papier.border_color = S.PANEL_RAND
+	papier.set_border_width_all(1)
+	papier.content_margin_left = 10
+	papier.content_margin_right = 10
+	tagesanzeige.add_theme_stylebox_override("normal",papier)
+	tagesanzeige.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tagesanzeige.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(tagesanzeige)
+
+
+static func namenszeile(name_text: String) -> String:
+	var font := S.titelschrift()
+	if font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x<=248: return name_text
+	var kurz := name_text
+	while kurz.length()>0 and font.get_string_size(kurz+"…",HORIZONTAL_ALIGNMENT_LEFT,-1,22).x>248:
+		kurz = kurz.left(-1)
+	return kurz+"…"
+
+
+func zustandszeilen(w: Node) -> Array[String]:
+	var zeilen: Array[String] = []
+	if w.krank>0: zeilen.append(tr("Erkältet (noch %d min)") % ceili(w.krank/60))
+	if w.schwanger>=0: zeilen.append(tr("Trägt ein Junges (%d %%)") % int(w.schwanger/w.TRAGZEIT*100))
+	if w.stoffe[C.GIFT]>0.3: zeilen.append(tr("Vergiftet"))
+	return zeilen
+
+
+func status_rechteck(w: Node) -> Rect2:
+	return Rect2(12,60,330,365+maxi(0,zustandszeilen(w).size()-1)*17)
+
+
+## 13.12.2026: while typing, what the word will do, and a dashed ring around the thing shown.
+func _lehren() -> void:
+	var y: float = size.y - 142.0 if spiel.wortleiste.visible else size.y - 110.0
+	_zettel(y, spiel.lehr_hinweis(), 15)
+	if spiel.lehr_ziel.is_empty():
+		return
+	var p: Vector2 = spiel.get_canvas_transform() * Vector2(spiel.lehr_ziel["pos"])
+	var r: float = 30.0 * spiel.get_canvas_transform().get_scale().x
+	var dreh := Time.get_ticks_msec() / 1000.0 * 0.8
+	for i in 12:
+		var a := dreh + i * TAU / 12.0
+		draw_arc(p, r, a, a + TAU / 24.0, 5, S.UMRISS, 4.0)
+		draw_arc(p, r, a, a + TAU / 24.0, 5, S.AKZENT, 2.0)
+
+
+## The words it knows, strongest first, cut to one line.
+func _wortzeile(w: Node) -> String:
+	var liste: PackedStringArray = w.wortliste()
+	if liste.is_empty():
+		return tr("Noch keine Wörter – zeige auf etwas, Enter, Name")
+	var aus := ""
+	for wort in liste:
+		var neu := wort if aus == "" else aus + ", " + wort
+		if ThemeDB.fallback_font.get_string_size(neu + " …", HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 300.0:
+			return aus + " …"
+		aus = neu
+	return aus
+
+
 func zeige(text: String) -> void:
 	meldung = text
 	meldung_zeit = 2.0
 
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(familientafel):
+		familientafel = preload("res://skripte/stammtafel.gd").new()
+		add_child(familientafel)
+	familientafel.position = Vector2(24,62)
+	familientafel.size = Vector2(maxf(240,size.x-48),maxf(240,size.y-180))
+	familientafel.visible = stammbaum_sichtbar
+	if stammbaum_sichtbar: familientafel.aktualisieren(spiel)
+	var w = spiel.auswahl
+	status_flaeche.visible = is_instance_valid(w)
+	if is_instance_valid(w):
+		var r := status_rechteck(w)
+		status_flaeche.position = r.position
+		status_flaeche.size = r.size
+		status_flaeche.tooltip_text = w.name_text
+	detail_flaeche.visible = is_instance_valid(w) and (gehirn_sichtbar or koerper_sichtbar)
+	detail_flaeche.position = Vector2(size.x-560,60)
+	detail_flaeche.size = Vector2(548,548 if gehirn_sichtbar else size.y-178)
+	tagesanzeige.position = Vector2(maxf(870,size.x-320),12)
+	tagesanzeige.size = Vector2(maxf(0,size.x-tagesanzeige.position.x-14),30)
+	var sekunden := int(fposmod(spiel.zeit,Tageslicht.DAUER))
+	tagesanzeige.text = (tr("Pause")+" · " if spiel.pause else "")+tr(Tageslicht.phase_name(spiel.zeit))+" · %02d:%02d" % [sekunden/60,sekunden%60]
+	tagesanzeige.tooltip_text = tr("Tag %d · Ein Tag dauert 30 Spielminuten.") % (int(spiel.zeit/Tageslicht.DAUER)+1)
 	meldung_zeit -= delta
 	queue_redraw()
 
@@ -34,13 +134,56 @@ func _box(r: Rect2) -> void:
 
 
 func _text(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string(ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
+	draw_string(S.titelschrift() if groesse >= 18 else ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
 
 
 ## Text over the game world: light with a dark outline.
 func _text_umriss(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string_outline(ThemeDB.fallback_font, p, s, ausr, breite, groesse, 5, Color(S.UMRISS, farbe.a))
-	draw_string(ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
+	draw_string_outline(S.titelschrift() if groesse>=18 else ThemeDB.fallback_font,p,s,ausr,breite,groesse,5,Color(S.UMRISS,farbe.a))
+	draw_string(S.titelschrift() if groesse >= 18 else ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
+
+
+## 13.12.2026: hover hints on a paper label. Dark text with a dark outline merged into one smudge
+## (hard to read). Long hints shrink to fit the window.
+## Several centred lines on one paper label; `grundlinie` is the baseline of the last line.
+func _zettel_zeilen(grundlinie: float, zeilen: Array, alpha := 1.0) -> void:
+	var f := ThemeDB.fallback_font
+	var breiten := []
+	var groessen := []
+	var w := 0.0
+	for z in zeilen:
+		var g: int = z[1]
+		var b := f.get_string_size(z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g).x
+		while b > size.x - 60.0 and g > 10:
+			g -= 1
+			b = f.get_string_size(z[0], HORIZONTAL_ALIGNMENT_LEFT, -1, g).x
+		breiten.append(b)
+		groessen.append(g)
+		w = maxf(w, b)
+	var hoehe := 0.0
+	for g in groessen: hoehe += g + 6.0
+	var r := Rect2(size.x / 2.0 - w / 2.0 - 12.0, grundlinie - hoehe - 4.0, w + 24.0, hoehe + 12.0)
+	draw_set_transform(Vector2.ZERO)
+	if alpha < 1.0:
+		draw_rect(r, Color(PANEL, PANEL.a * alpha))
+		draw_rect(r, Color(S.PANEL_RAND, alpha), false, 2.0)
+	else:
+		_box(r)
+	var y: float = grundlinie - hoehe + float(groessen[0]) + 2.0
+	for i in zeilen.size():
+		draw_string(f, Vector2(size.x / 2.0 - breiten[i] / 2.0, y), zeilen[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, groessen[i], Color(TEXT, alpha))
+		if i + 1 < zeilen.size(): y += groessen[i + 1] + 6.0
+
+
+func _zettel(grundlinie: float, s: String, groesse := 15) -> void:
+	var f := ThemeDB.fallback_font
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, groesse).x
+	while w > size.x - 60.0 and groesse > 11:
+		groesse -= 1
+		w = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, groesse).x
+	var r := Rect2(size.x / 2.0 - w / 2.0 - 12.0, grundlinie - groesse - 6.0, w + 24.0, groesse + 16.0)
+	_box(r)
+	draw_string(f, Vector2(size.x / 2.0 - w / 2.0, grundlinie), s, HORIZONTAL_ALIGNMENT_LEFT, -1, groesse, TEXT)
 
 
 func _geschlecht(p: Vector2, weiblich: bool, farbe := TEXT) -> void:
@@ -70,54 +213,57 @@ func _draw() -> void:
 	for e in spiel.stammbaum:
 		gen = maxi(gen, e["generation"])
 	var unten := size.y - 14.0
-	_text_umriss(Vector2(0, unten - 24), tr("Lebend: %d · Fruchtblasen: %d · Generationen: %d · Büsche: %d · Wühler: %d") % [
-		spiel.lebende(), eier, gen, spiel.pflanzen.size(), spiel.tiere.size()], 16,
-		Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	_text_umriss(Vector2(0, unten), tr("Klick: wählen / benutzen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · Esc: Menü"),
-		14, Color(1, 1, 1, 0.95), size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	# 13.12.2026: status lines on one paper label (white text with a dark outline smeared on the
+	# light field-book scenery, like the hover hint before)
+	_zettel_zeilen(unten, [[tr("Lebend: %d · Fruchtblasen: %d · Generationen: %d · Büsche: %d · Wühler: %d") % [
+		spiel.lebende(), eier, gen, spiel.pflanzen.size(), spiel.tiere.size()], 15],
+		[tr("Klick: wählen / benutzen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · Esc: Menü"), 13]])
 	if meldung_zeit > 0.0:
-		_text_umriss(Vector2(0, 90), meldung, 26, Color(1, 1, 1, minf(1.0, meldung_zeit)), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	if spiel.hand_aktiv():
+		_zettel_zeilen(90, [[meldung, 22]], minf(1.0, meldung_zeit))
+	if spiel.eingabe and spiel.eingabe.has_focus():
+		_lehren()
+	elif spiel.hand_aktiv():
 		for m in spiel.moebel:
 			if m.treffer(spiel.hand_pos):
-				_text_umriss(Vector2(0, size.y - 112), m.hinweis(), 15, TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+				_zettel(size.y - 112, m.hinweis(), 15)
 				break
 	if stammbaum_sichtbar:
 		_stammbaum()
 	var w = spiel.auswahl
 	if w == null:
 		if spiel.lebende() == 0 and eier == 0:
-			_text_umriss(Vector2(0, 200), tr("Alle Wesen sind gestorben – füge eine Fruchtblase hinzu."), 22, Color.WHITE, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+			_zettel_zeilen(200, [[tr("Alle Wesen sind gestorben – füge eine Fruchtblase hinzu."), 20]])
 		return
 	# --- status panel
 	draw_set_transform(Vector2(0, 48))
-	_box(Rect2(12, 12, 330, 326))
+	var panel := status_rechteck(w)
+	_box(Rect2(panel.position-Vector2(0,48),panel.size))
 	draw_rect(Rect2(25, 27, 22, 22), S.UMRISS)
 	draw_rect(Rect2(28, 30, 16, 16), w.farbe.lerp(Color("63747a"), 0.55))
-	_text(Vector2(56, 44), w.name_text, 22)
-	var nb := ThemeDB.fallback_font.get_string_size(w.name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	_geschlecht(Vector2(70 + nb, 36), w.weiblich())
-	_text(Vector2(140, 44), "%s · %s" % [tr(w.lebensphase()), tr("Alter: %d min") % int(w.alter / 60.0)], 13, TEXT, 188, HORIZONTAL_ALIGNMENT_RIGHT)
+	var name_anzeige := namenszeile(w.name_text)
+	_text(Vector2(56,44),name_anzeige,22)
+	var nb := S.titelschrift().get_string_size(name_anzeige,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+	_geschlecht(Vector2(70+nb,36),w.weiblich())
+	_text(Vector2(24,66),"%s · %s" % [tr(w.lebensphase()),tr("Alter: %d min") % int(w.alter/60)],13,GEDIMMT,304)
 	for t in C.TRIEBE:
-		var y := 58.0 + t * 25.0
+		var y := 80.0 + t * 25.0
 		_text(Vector2(24, y + 15), tr(C.TRIEB_NAMEN[t]), 15)
 		_balken(Rect2(132, y + 2, 196, 15), w.triebe[t], C.TRIEB_FARBEN[t])
-	var gy := 58.0 + C.TRIEBE * 25.0
+	var gy := 80.0 + C.TRIEBE * 25.0
 	_text(Vector2(24, gy + 15), tr("Gesundheit"), 15)
 	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("87956b") if w.gesundheit > 0.4 else Color("b26256"))
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, GEDIMMT)
 	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
-	var zeile := ""
-	if w.krank > 0.0:
-		zeile = tr("Erkältet (noch %d min)") % ceili(w.krank / 60.0)
-	if w.schwanger >= 0.0:
-		zeile += (" · " if zeile != "" else "") + tr("Trägt ein Junges (%d %%)") % int(w.schwanger / w.TRAGZEIT * 100.0)
-	if w.stoffe[C.GIFT] > 0.3:
-		zeile += (" · " if zeile != "" else "") + tr("Vergiftet")
-	_text(Vector2(24, gy + 78), zeile, 13, Color("ff8fb0"))
-	_text(Vector2(24, gy + 102), w.gedanke, 15, TEXT, 306)
-	_text(Vector2(24, gy + 122), tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung, 13, GEDIMMT)
+	_text(Vector2(24, gy + 77), _wortzeile(w), 13, TEXT)
+	gy += 17.0
+	var zeilen := zustandszeilen(w)
+	for i in zeilen.size():
+		_text(Vector2(24,gy+78+i*17),zeilen[i],13,Color("a04e43"),306)
+	var zusatz := maxi(0,zeilen.size()-1)*17
+	_text(Vector2(24,gy+102+zusatz),w.gedanke,15,TEXT,306)
+	_text(Vector2(24,gy+122+zusatz),tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung,13,GEDIMMT)
+
 	draw_set_transform(Vector2(0, 48))
 	if gehirn_sichtbar:
 		_gehirn(w)
@@ -135,90 +281,39 @@ func _gehirn(w) -> void:
 	var r := Rect2(x0, 12, 548, 548)
 	_box(r)
 	_text(Vector2(x0 + 16, 38), tr("Gehirn – was würde es jetzt tun?"), 18)
-	var zelle := 58.0
-	var ox := x0 + 100.0
+	var zelle := 51.0
+	var ox := x0 + 166.0
 	var oy := 70.0
 	for a in C.AKTIONEN:
 		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), 10, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
 	var zh := 18.0
-	for k in C.KATEGORIEN:
-		_text(Vector2(x0 + 16, oy + k * zh + 13), tr(C.KAT_NAMEN[k]), 11)
+	var start := gehirn_seite * 15
+	var anzahl := mini(15, C.KATEGORIEN - start)
+	_text(Vector2(x0 + 16, 57), tr("Bild ↑ / ↓: Kategorien %d–%d") % [start + 1, start + anzahl], 11, GEDIMMT)
+	for zeile in anzahl:
+		var k := start + zeile
+		_text(Vector2(x0 + 16, oy + zeile * zh + 13), tr(C.KAT_NAMEN[k]), 11)
 		for a in C.AKTIONEN:
 			var v: float = w.gehirn.bewertung(w.triebe, k, a)
-			var zr := Rect2(ox + a * zelle + 2, oy + k * zh + 2, zelle - 4, zh - 4)
+			var zr := Rect2(ox + a * zelle + 2, oy + zeile * zh + 2, zelle - 4, zh - 4)
 			draw_rect(zr, _farbe_wert(v, 3.0))
 			if w.aktion == a and w.ziel_kat == k:
 				draw_rect(zr.grow(2), TEXT, false, 3.0)
 	# per-drive weight grids
-	var my := oy + C.KATEGORIEN * zh + 34.0
+	var my := oy + anzahl * zh + 34.0
 	_text(Vector2(x0 + 16, my - 10), tr("Gewichte je Trieb (Zeile = Gegenstand, Spalte = Handlung)"), 13)
 	var mz := 10.0
 	for t in C.TRIEBE:
 		var mx := x0 + 18.0 + t * 88.0
 		_text(Vector2(mx, my + 12), tr(C.TRIEB_NAMEN[t]), 12, C.TRIEB_FARBEN[t].darkened(0.3))
-		for k in C.KATEGORIEN:
+		for zeile in anzahl:
+			var k := start + zeile
 			for a in C.AKTIONEN:
-				draw_rect(Rect2(mx + a * mz, my + 20 + k * mz, mz - 1, mz - 1), _farbe_wert(w.gehirn.gewicht(t, k, a)))
+				draw_rect(Rect2(mx + a * mz, my + 20 + zeile * mz, mz - 1, mz - 1), _farbe_wert(w.gehirn.gewicht(t, k, a)))
 
 
-## Family tree: one row per generation (the last five), lines from parents to children.
 func _stammbaum() -> void:
-	var r := Rect2(size.x / 2 - 460, 390, 920, size.y - 494)
-	draw_rect(r, Color(PANEL, 1.0))
-	draw_rect(r, S.PANEL_RAND, false, 2.0)
-	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), S.AKZENT)
-	_text(r.position + Vector2(16, 26), tr("Stammbaum"), 18)
-	var baum: Array = spiel.stammbaum
-	if baum.is_empty():
-		return
-	var max_gen := 1
-	for e in baum:
-		max_gen = maxi(max_gen, e["generation"])
-	var min_gen := maxi(1, max_gen - 4)
-	var zeilen := {}
-	for e in baum:
-		if e["generation"] >= min_gen:
-			if not zeilen.has(e["generation"]):
-				zeilen[e["generation"]] = []
-			zeilen[e["generation"]].append(e)
-	var pos := {}
-	var hoehe := (r.size.y - 60.0) / maxf(1.0, max_gen - min_gen + 1)
-	for gen in zeilen:
-		var liste: Array = zeilen[gen]
-		var abstand := minf(110.0, (r.size.x - 40.0) / liste.size())
-		var start := r.position.x + r.size.x / 2 - abstand * (liste.size() - 1) / 2.0
-		for i in liste.size():
-			pos[liste[i]["id"]] = Vector2(start + i * abstand, r.position.y + 60 + (gen - min_gen) * hoehe)
-	for e in baum:
-		if not pos.has(e["id"]):
-			continue
-		# one line from between the parents down to the child
-		var ep: Array = e["eltern"].filter(func(el): return pos.has(el))
-		if ep.is_empty():
-			continue
-		var von: Vector2 = pos[ep[0]] if ep.size() == 1 else (pos[ep[0]] + pos[ep[1]]) / 2.0
-		if ep.size() == 2:
-			draw_line(pos[ep[0]] + Vector2(0, 14), von + Vector2(0, 22), Color("5a4f6e"), 2.0)
-			draw_line(pos[ep[1]] + Vector2(0, 14), von + Vector2(0, 22), Color("5a4f6e"), 2.0)
-		draw_line(von + Vector2(0, 22), pos[e["id"]] - Vector2(0, 14), Color("5a4f6e"), 2.0)
-	for e in baum:
-		if not pos.has(e["id"]):
-			continue
-		var p: Vector2 = pos[e["id"]]
-		var tot: bool = e["gestorben"] >= 0.0
-		var f: Color = e["farbe"]
-		if tot:
-			f = f.lerp(Color("6f6680"), 0.6)
-		draw_circle(p, 14.0, S.UMRISS)
-		draw_circle(p, 11.5, f)
-		if spiel.auswahl and spiel.auswahl.id == e["id"]:
-			draw_arc(p, 18.0, 0, TAU, 24, S.AKZENT, 2.5)
-		_geschlecht(p + Vector2(20, -6), e["weiblich"], GEDIMMT)
-		_text(p + Vector2(-50, 30), e["name"], 13, TEXT if not tot else Color("7d7290"), 100, HORIZONTAL_ALIGNMENT_CENTER)
-		if tot:
-			draw_line(p + Vector2(-20, -22), p + Vector2(-20, -8), Color("7d7290"), 2.0)
-			draw_line(p + Vector2(-24, -18), p + Vector2(-16, -18), Color("7d7290"), 2.0)
-			_text(p + Vector2(-50, 44), tr(e["ursache"]), 11, Color("7d7290"), 100, HORIZONTAL_ALIGNMENT_CENTER)
+	pass  # The scrollable family ledger is a child Control.
 
 
 ## Body view: chemistry now and over the last minutes, the genes, and life on the islands.

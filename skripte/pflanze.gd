@@ -42,7 +42,24 @@ func sim(dt: float) -> void:
 				nah += 1
 		if nah < 2:
 			spiel.beere(position + Vector2(spiel.rng.randf_range(-18, 18), -30.0 * gross()))
-	queue_redraw()
+	# 13.12.2026 frame rate: a bush drawing costs about 2 ms; redraw only when it looks different
+	var bild := _bild()
+	if bild != _gezeichnet:
+		_gezeichnet = bild
+		S.neu_zeichnen(self)
+
+
+var _gezeichnet := Vector4i(-1, -1, -1, -1)
+
+## What the drawing depends on, in steps finer than the eye can tell apart.
+func _bild() -> Vector4i:
+	var welkt := clampf((alter - lebensdauer) / WELKEN, 0.0, 1.0)
+	var beeren := int(frucht_timer / naechste * 4.0) if reif() and welkt == 0.0 else -1
+	return Vector4i(int(gross() * 200.0), int(welkt * 100.0), beeren, 0)
+
+
+func _process(_delta: float) -> void:
+	S.nachholen(self)
 
 
 func speichern() -> Array:
@@ -55,6 +72,7 @@ func laden(d: Array) -> void:
 	lebensdauer = d[2]
 	frucht_timer = d[3]
 	naechste = d[4]
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -66,16 +84,17 @@ func _draw() -> void:
 	var welkt := clampf((alter - lebensdauer) / WELKEN, 0.0, 1.0)
 	var laub := S.LAUB[2].lerp(Color("6b5a4a"), welkt)
 	var dunkel := S.LAUB[0].lerp(Color("4a3d33"), welkt)
-	draw_line(Vector2(0, 2), Vector2(0, -14 * g), C.UMRISS, 5.0)
-	draw_line(Vector2(0, 2), Vector2(0, -14 * g), S.STAMM, 3.0)
+	# 13.12.2026: tapered trunk with a root flare set into the turf, sepia pen like everything else
+	# (was a straight stub with a near-black outline that stopped flat at the ground)
+	var stamm := S.kurve(PackedVector2Array([Vector2(-5.5 * g, 3), Vector2(-2.4 * g, -2 * g), Vector2(-1.8 * g, -16 * g),
+		Vector2(1.8 * g, -16 * g), Vector2(2.4 * g, -2 * g), Vector2(5.5 * g, 3)]), 2)
+	draw_colored_polygon(stamm, S.STAMM)
+	S.feder(self, stamm, S.UMRISS, 1.0, true)
 	var blaetter := [[Vector2(-14, -22), 15.0], [Vector2(13, -24), 14.0], [Vector2(0, -36), 17.0], [Vector2(0, -16), 13.0]]
 	for b in blaetter:
 		var p: Vector2 = b[0] * g
 		var r: float = b[1] * g
-		var leaf := PackedVector2Array([p + Vector2(-r, r * 0.4), p + Vector2(-r * 0.6, -r * 0.5), p + Vector2(0, -r), p + Vector2(r, -r * 0.4), p + Vector2(r * 0.6, r * 0.6)])
-		draw_colored_polygon(leaf, dunkel)
-		draw_polyline(leaf + PackedVector2Array([leaf[0]]), C.UMRISS, 2.0)
-		draw_line(p + Vector2(-r * 0.6, -r * 0.5), p + Vector2(0, -r), laub, 3.0)
+		S.laub(self,p,Vector2(r,r*0.8),dunkel.lerp(laub,0.18),b[0].x)
 	if reif() and welkt == 0.0:
 		# small berries hanging in the leaves, more as the next drop comes closer
 		var n := int(frucht_timer / naechste * 4.0)

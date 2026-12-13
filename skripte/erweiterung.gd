@@ -11,50 +11,46 @@ static func _form(ci: CanvasItem, p: PackedVector2Array, f: Color) -> void:
 
 
 static func _bogen(ci: CanvasItem, p: Vector2, breite: float, hoehe: float, farbe: Color, gebrochen := false) -> void:
-	var linie := PackedVector2Array([p, p + Vector2(0, -hoehe * 0.62), p + Vector2(breite * 0.18, -hoehe * 0.85), p + Vector2(breite * 0.5, -hoehe), p + Vector2(breite * 0.82, -hoehe * 0.85), p + Vector2(breite, -hoehe * 0.62), p + Vector2(breite, 0)])
-	var stuecke := [linie] if not gebrochen else [linie.slice(0, 3), linie.slice(4, 7)]
-	for stueck in stuecke:
-		ci.draw_polyline(stueck, S.UMRISS, 19)
-		ci.draw_polyline(stueck, farbe, 13)
-		ci.draw_polyline(stueck, farbe.lightened(0.13), 2)
-	for i in 6:
-		for dx in [0.0, breite]:
-			var q := p + Vector2(dx, -18 - i * hoehe * 0.085)
-			ci.draw_line(q - Vector2(6, 1), q + Vector2(6, 1), farbe.darkened(0.4), 2)
+	# 12.12.2026 field-book pass: separate wedge stones instead of one thick dark band
+	# 13.12.2026: each leg reaches down to the real ground at its own x (they ended in mid-air on slopes)
+	var tief_l := maxf(0.0, ci.boden_y(p.x - 9.5) - p.y + 3.0)
+	var tief_r := maxf(0.0, ci.boden_y(p.x + breite + 9.5) - p.y + 3.0)
+	S.steinbogen(ci, p, breite, hoehe, 19.0, farbe, gebrochen, tief_l, tief_r)
 
 
 static func zeichnen(ci: Node2D) -> void:
-	var stein := Color("514845")
+	var stein := Color("8f8273")
 	# A long reservoir with a stone crossing. The top follows the real walkable ground.
 	var y: float = ci.boden_y(2820)
-	ci.draw_rect(Rect2(2550, y - 25, 600, 60), S.FELS_DUNKEL)
-	ci.draw_rect(Rect2(2570, y - 17, 560, 39), S.WASSER.darkened(0.4))
-	for i in 12:
-		var x := 2580.0 + i * 44
-		ci.draw_line(Vector2(x, y - 12 + i % 3 * 7), Vector2(x + 24, y - 12 + i % 3 * 7), S.WASSER.lightened(0.1), 1)
+	var trog := S.weich(PackedVector2Array([Vector2(2548, y - 22), Vector2(3152, y - 22), Vector2(3148, y + 30), Vector2(3120, y + 40), Vector2(2580, y + 40), Vector2(2552, y + 30)]), 2)
+	S.lasur(ci, trog, S.FELS_DUNKEL.lerp(Color("e9ddbd"), 0.1))
+	# masonry courses on the visible front of the trough (13.12.2026: dressed stones, not ovals)
+	S.mauerwerk(ci, trog, 12.0, 26.0, stein.darkened(0.08), 11.0)
+	var wasser := S.weich(PackedVector2Array([Vector2(2572, y - 16), Vector2(3128, y - 16), Vector2(3124, y - 2), Vector2(2576, y - 2)]), 2)
+	S.wasser(ci, wasser)
+	S.feder(ci, trog, S.UMRISS, 1.2, true)
 	_bogen(ci, Vector2(2545, y), 250, 210, stein)
-	_bogen(ci, Vector2(2895, y), 230, 190, stein.darkened(0.15))
+	_bogen(ci, Vector2(2895, y), 230, 190, stein.darkened(0.12))
+	# flat stepping stones; the walkable top line is unchanged
 	for i in 27:
 		var x := 2530.0 + i * 24
 		var by: float = ci.boden_y(x)
-		ci.draw_rect(Rect2(x, by - 3, 23, 12), S.UMRISS)
-		ci.draw_rect(Rect2(x + 1, by - 2, 21, 7), stein.lightened(0.1) if i % 4 else stein.darkened(0.2))
-		ci.draw_line(Vector2(x + 2, by - 2), Vector2(x + 18, by - 2), Color("89755e"), 1)
+		# 13.12.2026: flat slabs with straight joints instead of oval pebbles
+		var platte := S.quader(Rect2(x + 0.8, by - 1.0, 22.4, 6.5))
+		S.lasur(ci, platte, stein.lightened(0.08) if i % 4 else stein.darkened(0.1))
+		ci.draw_polyline(platte + PackedVector2Array([platte[0]]), S.UMRISS, 0.9, true)
 	# Ruined sanctuary: broken masonry, open arches, a raised but continuously walkable terrace.
 	var ry: float = ci.boden_y(3730)
 	for i in 4:
 		var x := 3410.0 + i * 190
-		_bogen(ci, Vector2(x, ry), 160, 190 + i % 2 * 22, stein.darkened(0.12), i >= 2)
-		for j in 6:
-			ci.draw_line(Vector2(x - 5, ry - 20 - j * 24), Vector2(x + 5, ry - 20 - j * 24), S.FELS_DUNKEL, 2)
-	for x in [3400.0, 3600.0, 3850.0, 4130.0]:
-		var by: float = ci.boden_y(x)
-		_form(ci, PackedVector2Array([Vector2(x - 28, by + 1), Vector2(x - 24, by - 13), Vector2(x - 8, by - 9), Vector2(x + 2, by - 20), Vector2(x + 24, by - 10), Vector2(x + 28, by + 1)]), stein)
+		_bogen(ci, Vector2(x, ry), 160, 190 + i % 2 * 22, stein.darkened(0.08), i >= 2)
+	# 13.12.2026: the loose rubble heaps at the arch feet were removed; small stones belong in the
+	# deep earth only.
 	# Two fruit-bearing roots match the extra food source used by the simulation.
-	for x in [2680.0, 3650.0]:
+	for x in ci.FRUCHTWURZELN:
 		var by: float = ci.boden_y(x)
-		ci.draw_polyline(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)]), S.UMRISS, 12)
-		ci.draw_polyline(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)]), S.STAMM.lightened(0.13), 7)
+		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.UMRISS, 12)
+		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.STAMM.lightened(0.13), 7)
 		ci.draw_line(Vector2(x, by - 58), Vector2(x - 26, by - 90), S.STAMM, 5)
 		Nahrung.frucht(ci, Vector2(x + 15, by - 98), 0.7)
 		Nahrung.frucht(ci, Vector2(x - 23, by - 85), 0.65)

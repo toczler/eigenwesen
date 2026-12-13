@@ -4,7 +4,7 @@ extends RefCounted
 const S = preload("res://skripte/stimmung.gd")
 
 
-static func _oval(m: Vector2, r: Vector2, n := 20) -> PackedVector2Array:
+static func _oval(m: Vector2, r: Vector2, n := 32) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for i in n:
 		var a := TAU * i / n
@@ -13,8 +13,9 @@ static func _oval(m: Vector2, r: Vector2, n := 20) -> PackedVector2Array:
 
 
 static func _form(ci: CanvasItem, p: PackedVector2Array, f: Color, rand: Color, breite := 1.0) -> void:
-	ci.draw_colored_polygon(p, f)
-	ci.draw_polyline(p + PackedVector2Array([p[0]]), rand, breite)
+	ci.draw_colored_polygon(S.weich(p,1), f)
+	var kontur := S.weich(p,1)
+	ci.draw_polyline(kontur + PackedVector2Array([kontur[0]]), rand, breite,true)
 
 
 static func zeichnen(ci: CanvasItem, fortschritt: float, farbe: Color, zeit: float) -> void:

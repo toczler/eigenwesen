@@ -6,6 +6,7 @@ const S = preload("res://skripte/stimmung.gd")
 const Nahrung = preload("res://skripte/nahrung.gd")
 const Geburt = preload("res://skripte/geburt.gd")
 const Hausobjekte = preload("res://skripte/hausobjekte.gd")
+const Klang = preload("res://skripte/klang.gd")
 
 var kat := C.K_FRUCHT
 var geschw := Vector2.ZERO
@@ -43,12 +44,16 @@ func sim(dt: float) -> void:
 		if daten["alter"] > VERROTTET and spiel:
 			spiel.verrottet(self)
 			return
-	var boden: float = welt.boden_y(position.x, ebene) - radius()
 	geschw.y += 900.0 * dt
 	position += geschw * dt
+	if kat == C.K_BALL and ebene > 0 and welt.schacht_offen(position.x, radius()) and position.y >= welt.boden_y(position.x, ebene) - radius() - 1:
+		ebene -= 1
+	var boden: float = welt.boden_y(position.x, ebene) - radius()
 	if position.y >= boden:
 		position.y = boden
 		if geschw.y > 120.0 and kat == C.K_BALL:
+			# the sound ball rings in the scale of the songs, louder the harder it lands
+			Klang.ton("kugel", position, pow(2.0, Klang.halbtoene(randi_range(0, 7)) / 12.0) * Klang.D4 / 440.0 * 2.0, clampf(geschw.y / 500.0, 0.15, 0.8))
 			geschw.y = -geschw.y * 0.55
 		else:
 			geschw.y = 0.0
@@ -65,10 +70,17 @@ func sim(dt: float) -> void:
 		geschw.x = -absf(geschw.x) * 0.5
 	if kat == C.K_BALL and absf(geschw.x) > 1.0:
 		rotation += geschw.x * dt / radius()
-	queue_redraw()
+	S.neu_zeichnen(self)  # 13.12.2026 frame rate: no _draw far off screen
+
+
+func _process(_delta: float) -> void:
+	S.nachholen(self)
 
 
 func _draw() -> void:
+	if getragen and spiel != null:
+		for w in spiel.alle_wesen:
+			if w.korb.has(self): return
 	match kat:
 		C.K_KRAUT:
 			Nahrung.kraut(self)
@@ -87,4 +99,10 @@ func _draw() -> void:
 		C.K_BALL:
 			Hausobjekte.kugel(self)
 		C.K_NEST:
+			draw_set_transform(Vector2(0, radius()))
+			welt.sockel(self, position + Vector2(0, radius()), 36.0, ebene)
+			draw_set_transform(Vector2.ZERO)
 			Hausobjekte.ruhestatt(self)
+			if float(daten.get("polster", 0)) > 0:
+				draw_rect(Rect2(-18, 8, 24, 6), Color("a98476"))
+				for x in [-12, -4, 4]: draw_line(Vector2(x, 8), Vector2(x, 14), S.UMRISS, 1)

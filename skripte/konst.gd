@@ -31,8 +31,9 @@ const K_BECKEN := 11
 const K_WERKBANK := 12
 const K_GLOCKE := 13
 const K_VORRAT := 14
-const KATEGORIEN := 15
-const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"]
+const K_ARBEIT := 15
+const KATEGORIEN := 39
+const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"] + ["Holzschlag", "Schöpfbrunnen", "Spaltblock", "Holzlege", "Siedekessel", "Kiesfilter", "Trinkkrug", "Teekessel", "Teetisch", "Kornbeet", "Handmühle", "Teigtrog", "Backplatte", "Brotbrett", "Wurzelbeet", "Suppentopf", "Suppenschale", "Kräuterbeet", "Mörser", "Salbentisch", "Fasergras", "Webrahmen", "Flickkorb", "Hauttrommel"]
 const K_EI := 100  # birth sacs; stored category ID retained, creatures do not attend to them
 
 # Body chemistry: substances in the blood (0..1). They change slowly and act on the drives.
@@ -56,7 +57,7 @@ const A_KUSCHELN := 6
 const AKTIONEN := 7
 const AKT_NAMEN := ["warten", "umhergehen", "essen", "nutzen", "ruhen", "weggehen", "binden"]
 
-const MAX_WESEN := 8  # young and adult creatures + eggs; above this nobody becomes pregnant
+const MAX_KINDER := 4  # babies, children and birth sacs at once (12.12.2026: adults no longer block births)
 const MAX_GESAMT := 12  # hard limit including old creatures
 const MAX_TIERE := 10  # burrowers
 const MAX_PFLANZEN := 14  # berry bushes
