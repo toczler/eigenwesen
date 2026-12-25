@@ -10,6 +10,7 @@ const BASIS: Array[float] = [430.0, 500.0, 580.0]
 var nacht := 0.0
 var roete := 0.0  # glow of sunset and sunrise
 var zeit := 0.0
+const DRIFT := 110.0  # how far sun, moon and stars shift from one end of the islands to the other
 var gestirne: Control  # sun and moon wander over the sky on their own canvas item
 var _gestirn_phase := -1.0
 var frost := 0.0  # cools the sky (the world itself is tinted by the canvas colour)
@@ -66,6 +67,9 @@ func _process(_delta: float) -> void:
 	if kamera == null:
 		return
 	var cx := kamera.get_screen_center_position().x
+	# 25.12.2026: the sky has its own depth. Glued to the screen, sun and moon seemed to be pushed
+	# along by the creature panel whenever the camera moved.
+	gestirne.position.x = -DRIFT * clampf((cx - (kamera.limit_left + kamera.limit_right) * 0.5) / maxf(1.0, (kamera.limit_right - kamera.limit_left) * 0.5), -1.0, 1.0)
 	for s in schichten:
 		s[0].position.x = cx * s[1]
 	wolken.position.x = cx * 0.6 + fmod(Time.get_ticks_msec() / 1000.0 * 4.0, 2400.0) - 1200.0
@@ -86,11 +90,6 @@ func _himmel_zeichnen() -> void:
 		farbe = farbe.lerp(Color("a598a8").lerp(Color("f0ab78"),smoothstep(0.05,0.62,t)),roete*0.85*(1.0-regen*0.6))
 		dunkel = dunkel.lerp(Color("8a6470"),roete*0.7*smoothstep(0.25,0.65,t))
 		himmel.draw_rect(Rect2(0,g.y*i/96.0,g.x,g.y/96.0+1),farbe.lerp(dunkel,nacht))
-	if nacht > 0.01:
-		# Sparse engraved stars; fixed positions never consume the world's RNG.
-		for i in 90:
-			var p := Vector2(fmod(i*173.7+43,g.x),fmod(i*97.3+21,g.y*0.52))
-			himmel.draw_circle(p,0.55+(i%4)*0.25,Color(0.91,0.88,0.73,nacht*nacht*(0.35+0.15*(i%4))),true,-1,true)
 	# Warm paper fibres, fixed to the page rather than crawling across the scene.
 	var fasern := PackedVector2Array()
 	for i in 1100:
@@ -104,6 +103,11 @@ func _himmel_zeichnen() -> void:
 func _gestirne_zeichnen() -> void:
 	var phase := fposmod(zeit, TAG) / TAG
 	var g := gestirne.size
+	if nacht > 0.01:
+		# Sparse engraved stars; fixed positions never consume the world's RNG.
+		for i in 105:
+			var p := Vector2(fmod(i*173.7+43,g.x+2.0*DRIFT)-DRIFT,fmod(i*97.3+21,g.y*0.52))
+			gestirne.draw_circle(p,0.55+(i%4)*0.25,Color(0.91,0.88,0.73,nacht*nacht*(0.35+0.15*(i%4))),true,-1,true)
 	var klar := (1.0 - regen * 0.85)
 	var u := fposmod(phase - 0.90, 1.0) / 0.60
 	if u < 1.0:
@@ -141,7 +145,8 @@ func _gestirne_zeichnen() -> void:
 
 
 static func _bahn(u: float, g: Vector2) -> Vector2:
-	return Vector2(g.x * (0.10 + 0.80 * u), g.y * (0.45 - 0.31 * sin(PI * u)))
+	var links := minf(345.0 + 50.0 + DRIFT, g.x * 0.42)  # clear of the creature panel, wherever the camera is
+	return Vector2(lerpf(links, g.x - 50.0 - DRIFT, u), g.y * (0.45 - 0.31 * sin(PI * u)))
 
 
 func _berge_zeichnen(n: Node2D, i: int) -> void:
