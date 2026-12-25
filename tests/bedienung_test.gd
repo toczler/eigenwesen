@@ -88,7 +88,7 @@ func lauf() -> void:
 		pruefe(m._gezeigt()==platz.kat,"pointing at upper tool teaches its actual category: "+id)
 	m.zeit=1260
 	await process_frame
-	pruefe(m.hud.tagesanzeige.text.contains("Nacht") and m.hud.tagesanzeige.text.contains("21:00") and m.hud.tagesanzeige.text.contains("Pause"),"clock shows paused night and cycle time")
+	pruefe(m.hud.tagesanzeige.text.contains("Nacht") and m.hud.tagesanzeige.text.contains("01:00") and m.hud.tagesanzeige.text.contains("Pause"),"clock shows paused night and the hour")
 	TranslationServer.set_locale("en")
 	await process_frame
 	pruefe(m.hud.tagesanzeige.text.contains("Night") and m.hud.tagesanzeige.text.contains("Paused"),"clock text follows the English locale")

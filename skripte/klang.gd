@@ -59,6 +59,7 @@ var _bis_note := 0.0
 var _stille := 6.0  # first song after a few seconds
 var _summ_pause := 45.0
 var _summ: Array = []  # pending hummed notes: [time, pitch, creature]
+var koerbe: Array = []  # the hum of the two skeps
 var _plan: Array = []  # pending music notes: [time, sample, semitones, volume, length or 0]
 var _takt := 0.0  # beats since the song started, for the chords
 # 13.12.2026 ambience: wind and crickets follow the time of day, birds call now and then by day,
@@ -118,6 +119,15 @@ func _ready() -> void:
 	teich.attenuation = 2.0
 	teich.volume_db = linear_to_db(0.35)
 	add_child(teich)
+	for i in 2:
+		var p := AudioStreamPlayer2D.new()
+		p.bus = "Klang"
+		p.stream = proben["bienen"]
+		p.max_distance = 420.0
+		p.attenuation = 2.0
+		p.volume_db = -60.0
+		add_child(p)
+		koerbe.append(p)
 
 
 func _exit_tree() -> void:
@@ -234,6 +244,11 @@ func _umgebung(delta: float) -> void:
 	if not teich.playing:
 		teich.position = Vector2((spiel.welt.TEICH_A + spiel.welt.TEICH_B) * 0.5, spiel.welt.boden_y(spiel.welt.TEICH_A) + 10.0)
 		teich.play()
+	for i in mini(koerbe.size(), spiel.bienen.stoecke.size() if spiel.bienen else 0):
+		var p: AudioStreamPlayer2D = koerbe[i]
+		p.position = spiel.bienen.tor(spiel.bienen.stoecke[i])
+		if not p.playing: p.play(i * 1.3)
+		p.volume_db = move_toward(p.volume_db, linear_to_db(maxf(0.22 * spiel.bienen.flugwetter(), 0.001)), delta * 20.0)
 	# birds by day, from a bush or the tree near the camera
 	_vogel_in -= delta
 	if _vogel_in <= 0.0:
@@ -400,6 +415,7 @@ func _proben() -> void:
 	proben["zupf"] = _zupf()
 	proben["floete"] = _floete()
 	proben["regen"] = _regen()
+	proben["bienen"] = _bienen()
 	proben["stimme"] = _stimme(false)
 	proben["frage"] = _stimme(true)
 	proben["summen"] = _summ_ton()
@@ -624,6 +640,21 @@ func _wind() -> AudioStreamWAV:
 		a = lerpf(a, randf_range(-1.0, 1.0), hell)
 		b = lerpf(b, a, 0.08)
 		s[i] = b * (0.55 + 0.45 * sin(t * 0.61 + 0.4) * sin(t * 0.23))
+	return _schleife(s, 0.6)
+
+
+## A skep from outside: several low wing tones that drift against each other.
+func _bienen() -> AudioStreamWAV:
+	var n := int(4.0 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	for k in 5:
+		var ph := randf() * TAU
+		var f := 196.0 + k * 11.0
+		for i in n:
+			var t := float(i) / RATE
+			ph += TAU * f * (1.0 + 0.025 * sin(TAU * (0.4 + k * 0.17) * t + k)) / RATE
+			s[i] += (sin(ph) + 0.4 * sin(ph * 2.0) + 0.15 * sin(ph * 3.0)) * (0.6 + 0.4 * sin(TAU * (0.23 + k * 0.11) * t + k * 2.0))
 	return _schleife(s, 0.6)
 
 

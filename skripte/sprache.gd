@@ -3,6 +3,11 @@ extends RefCounted
 
 const EN := {
 	"Tag": "Day", "Abend": "Dusk", "Nacht": "Night", "Morgen": "Dawn",
+	"Die Bienen bringen %s Honig": "The bees bring %s some honey",
+	"Die Bienen bringen Honig zur Haustür": "The bees bring honey to the doorstep",
+	"Die Bienen sind schon unterwegs": "The bees are already on their way",
+	"Die Bienen bleiben im Korb: zu dunkel, zu nass oder zu kalt": "The bees stay inside: too dark, too wet or too cold",
+	"Bienenkorb: Die nächste Wabe ist zu %d %% gefüllt": "Skep: the next comb is %d %% full",
 	"Tag %d · Ein Tag dauert 30 Spielminuten.": "Day %d · One day lasts 30 game minutes.",
 	"Vorrat: %d / %d · Klick: Frucht entnehmen": "Pantry: %d / %d · Click: take fruit",
 	"Vorrat: %d / %d": "Pantry: %d / %d",

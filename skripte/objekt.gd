@@ -6,6 +6,7 @@ const S = preload("res://skripte/stimmung.gd")
 const Nahrung = preload("res://skripte/nahrung.gd")
 const Geburt = preload("res://skripte/geburt.gd")
 const Hausobjekte = preload("res://skripte/hausobjekte.gd")
+const Bienen = preload("res://skripte/bienen.gd")
 const Klang = preload("res://skripte/klang.gd")
 
 var kat := C.K_FRUCHT
@@ -89,7 +90,9 @@ func _draw() -> void:
 			var f: Color = daten["genom"].farbe() if daten.has("genom") else Color("b2a089")
 			Geburt.zeichnen(self, reife, f, phase)
 		C.K_FRUCHT:
-			if daten.has("beere"):
+			if daten.has("honig"):
+				Bienen.wabe(self)
+			elif daten.has("beere"):
 				var welk := clampf((float(daten.get("alter", 0.0)) - VERROTTET * 0.7) / (VERROTTET * 0.3), 0.0, 1.0)
 				Nahrung.beeren(self, Vector2.ZERO, welk)
 			else:

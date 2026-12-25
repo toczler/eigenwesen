@@ -10,6 +10,7 @@ const Ausdruck = preload("res://skripte/ausdruck.gd")
 const Leiter = preload("res://skripte/leiterschacht.gd")
 const Klang = preload("res://skripte/klang.gd")
 const Wortschatz = preload("res://skripte/wortschatz.gd")
+const Tageslicht = preload("res://skripte/tageslicht.gd")
 
 const SICHT := 1200.0
 const AUFWAND := 0.04  # every action costs a little, so useless habits fade
@@ -173,7 +174,8 @@ func _abstand(dt: float) -> void:
 func _chemie(dt: float) -> void:
 	var schlaf := aktion == C.A_RUHEN and am_ziel
 	triebe[C.HUNGER] += dt * (0.0045 if schlaf else 0.007) * genom.gene["stoffwechsel"]
-	triebe[C.MUEDE] += dt * 0.004
+	# 25.12.2026: tired sooner at night, livelier by day; the average over a day is unchanged
+	triebe[C.MUEDE] += dt * 0.004 * lerpf(0.8, 1.3, Tageslicht.nacht(spiel.zeit))
 	triebe[C.LANGEWEILE] += dt * (0.002 if schlaf else 0.008)
 	triebe[C.SCHMERZ] -= dt * 0.02
 	triebe[C.EINSAM] += dt * 0.0025
@@ -578,7 +580,12 @@ func _ausfuehren(dt: float) -> void:
 				return
 			match ziel_kat:
 				C.K_FRUCHT:
-					if ziel.daten.has("beere"):
+					if ziel.daten.has("honig"):  # sweet and comforting; soothes aches as well
+						triebe[C.HUNGER] -= 0.4
+						triebe[C.SCHMERZ] -= 0.15
+						_stoff(C.ZUCKER, 0.45)
+						_stoff(C.GLUECK, 0.3)
+					elif ziel.daten.has("beere"):
 						triebe[C.HUNGER] -= 0.35
 						_stoff(C.ZUCKER, 0.25)
 					else:
@@ -1552,6 +1559,7 @@ func _pflege(dt: float) -> void:
 	match p.typ:
 		"fuettern":
 			var beere: bool = traegt.daten.has("beere")
+			if traegt.daten.has("honig"): an._stoff(C.GLUECK, 0.3)
 			an.triebe[C.HUNGER] = maxf(0.0, an.triebe[C.HUNGER] - (0.35 if beere else 0.45))
 			an._stoff(C.ZUCKER, 0.25 if beere else 0.35)
 			an._effekt("mampf")

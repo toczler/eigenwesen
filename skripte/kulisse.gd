@@ -4,9 +4,14 @@ extends Node2D
 
 const S = preload("res://skripte/stimmung.gd")
 
+const TAG := 1800.0  # Tageslicht.DAUER
 const BASIS: Array[float] = [430.0, 500.0, 580.0]
 
 var nacht := 0.0
+var roete := 0.0  # glow of sunset and sunrise
+var zeit := 0.0
+var gestirne: Control  # sun and moon wander over the sky on their own canvas item
+var _gestirn_phase := -1.0
 var frost := 0.0  # cools the sky (the world itself is tinted by the canvas colour)
 var regen := 0.0
 var kamera: Camera2D
@@ -25,6 +30,11 @@ func _ready() -> void:
 	himmel.draw.connect(_himmel_zeichnen)
 	himmel.resized.connect(himmel.queue_redraw)
 	ebene.add_child(himmel)
+	gestirne = Control.new()
+	gestirne.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gestirne.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gestirne.draw.connect(_gestirne_zeichnen)
+	ebene.add_child(gestirne)
 	for i in 3:
 		var n := Node2D.new()
 		n.z_index = -9 + i
@@ -49,6 +59,10 @@ func _teil(eltern: Node2D, malen: Callable) -> void:
 
 
 func _process(_delta: float) -> void:
+	var phase := fposmod(zeit, TAG) / TAG
+	if absf(phase - _gestirn_phase) > 0.0002:
+		_gestirn_phase = phase
+		gestirne.queue_redraw()
 	if kamera == null:
 		return
 	var cx := kamera.get_screen_center_position().x
@@ -68,21 +82,66 @@ func _himmel_zeichnen() -> void:
 		var farbe: Color = S.HIMMEL[index].lerp(S.HIMMEL[index+1],stufe-index)
 		var dunkel := Color("202b43").lerp(Color("3b4759"),t)
 		farbe = farbe.lerp(Color("cfdbe2").lerp(Color("e9ecea"),t),frost*0.85).lerp(Color("b9bdb4").lerp(Color("d6d2c1"),t),regen*0.75)
+		# dusk: dull violet above, apricot over the hills
+		farbe = farbe.lerp(Color("a598a8").lerp(Color("f0ab78"),smoothstep(0.05,0.62,t)),roete*0.85*(1.0-regen*0.6))
+		dunkel = dunkel.lerp(Color("8a6470"),roete*0.7*smoothstep(0.25,0.65,t))
 		himmel.draw_rect(Rect2(0,g.y*i/96.0,g.x,g.y/96.0+1),farbe.lerp(dunkel,nacht))
 	if nacht > 0.01:
 		# Sparse engraved stars; fixed positions never consume the world's RNG.
-		for i in 45:
+		for i in 90:
 			var p := Vector2(fmod(i*173.7+43,g.x),fmod(i*97.3+21,g.y*0.52))
-			himmel.draw_circle(p,0.7+(i%3)*0.25,Color(0.91,0.88,0.73,nacht*0.7),true,-1,true)
-		var mond := Vector2(g.x*0.79,g.y*0.18)
-		himmel.draw_circle(mond,19,Color(0.88,0.84,0.68,nacht),true,-1,true)
-		himmel.draw_circle(mond+Vector2(7,-4),17,Color(0.17,0.21,0.30,nacht),true,-1,true)
+			himmel.draw_circle(p,0.55+(i%4)*0.25,Color(0.91,0.88,0.73,nacht*nacht*(0.35+0.15*(i%4))),true,-1,true)
 	# Warm paper fibres, fixed to the page rather than crawling across the scene.
 	var fasern := PackedVector2Array()
 	for i in 1100:
 		var von := Vector2(fmod(float(i * 347),maxf(1,g.x)),fmod(float(i * 173),maxf(1,g.y)))
 		fasern.append_array([von,von+Vector2(2+(i%3),0.4)])
 	himmel.draw_multiline(fasern,Color(S.UMRISS,0.035),1)
+
+
+## Sun by day and moon by night rise and set behind the hills on the same wide arc. The moon goes
+## through its phases in eight nights, from crescent to full and back.
+func _gestirne_zeichnen() -> void:
+	var phase := fposmod(zeit, TAG) / TAG
+	var g := gestirne.size
+	var klar := (1.0 - regen * 0.85)
+	var u := fposmod(phase - 0.90, 1.0) / 0.60
+	if u < 1.0:
+		var p := _bahn(u, g)
+		var f := Color("f6e3ad").lerp(Color("ee9a5c"), roete)
+		for i in 5: gestirne.draw_circle(p, 74.0 - i * 11.0, Color(f, 0.055 * klar), true, -1.0, true)
+		var strahlen := PackedVector2Array()
+		for i in 24:
+			var r := Vector2.from_angle(TAU * i / 24.0 + 0.05)
+			strahlen.append_array([p + r * 31.0, p + r * (39.0 if i % 2 else 46.0)])
+		gestirne.draw_multiline(strahlen, Color("b98a4d", 0.45 * klar), 1.1, true)
+		gestirne.draw_circle(p, 25.0, Color(f, klar), true, -1.0, true)
+		gestirne.draw_arc(p, 25.0, 0, TAU, 48, Color("a8743f", 0.6 * klar), 1.1, true)
+	u = fposmod(phase - 0.50, 1.0) / 0.44
+	if u < 1.0 and nacht > 0.05:
+		var p := _bahn(u, g)
+		var tag := int(zeit / TAG)
+		var voll := 0.5 - 0.5 * cos(TAU * (float(tag % 8) + 2.0) / 9.0)  # lit part of the disc
+		var rechts := tag % 8 < 3
+		var a := nacht * klar
+		for i in 4: gestirne.draw_circle(p, 58.0 - i * 10.0, Color(0.88, 0.86, 0.74, 0.035 * a * (0.5 + voll)), true, -1.0, true)
+		gestirne.draw_circle(p, 20.0, Color(0.42, 0.47, 0.58, 0.55 * a), true, -1.0, true)
+		var hell := PackedVector2Array()
+		for i in 25:  # the lit limb, then back along the terminator
+			var w := -PI / 2 + PI * i / 24.0
+			hell.append(p + Vector2(cos(w) * (1.0 if rechts else -1.0), sin(w)) * 20.0)
+		for i in range(23, 0, -1):
+			var w := -PI / 2 + PI * i / 24.0
+			hell.append(p + Vector2(cos(w) * (1.0 - 2.0 * voll) * (1.0 if rechts else -1.0), sin(w)) * 20.0)
+		gestirne.draw_colored_polygon(hell, Color(0.93, 0.89, 0.74, a))
+		hell.append(hell[0])
+		gestirne.draw_polyline(hell, Color(0.93, 0.89, 0.74, a), 1.0, true)
+		for k in [Vector2(-6, -5), Vector2(4, 3), Vector2(-3, 8), Vector2(8, -8)]:
+			if Geometry2D.is_point_in_polygon(p + k, hell): gestirne.draw_arc(p + k, 2.6, 0.4, 3.6, 10, Color(0.62, 0.58, 0.47, 0.8 * a), 0.9, true)
+
+
+static func _bahn(u: float, g: Vector2) -> Vector2:
+	return Vector2(g.x * (0.10 + 0.80 * u), g.y * (0.45 - 0.31 * sin(PI * u)))
 
 
 func _berge_zeichnen(n: Node2D, i: int) -> void:

@@ -168,6 +168,7 @@ func _futter_suchen() -> void:
 	var beste := 450.0
 	for o in spiel.objekte:
 		if spiel.zaun_dicht() and (o.position.x < spiel.ZAUN_X) != (position.x < spiel.ZAUN_X): continue
+		if o.daten.has("honig"): continue  # the bees' gift is for the creatures
 		if o.kat == C.K_FRUCHT and not o.getragen and o.ebene == 0 and absf(o.position.x - position.x) < beste:
 			beste = absf(o.position.x - position.x)
 			ziel = o
@@ -187,7 +188,7 @@ func _horten_suchen() -> void:
 		return
 	var beste := 260.0
 	for o in spiel.objekte:
-		if o.kat != C.K_FRUCHT or o.getragen or o.ebene != 0: continue
+		if o.kat != C.K_FRUCHT or o.getragen or o.ebene != 0 or o.daten.has("honig"): continue
 		if spiel.zaun_dicht() and (o.position.x < spiel.ZAUN_X) != (h.x < spiel.ZAUN_X): continue
 		if absf(o.position.x - h.x) >= beste: continue
 		if spiel.alle_wesen.any(func(w): return w.ziel == o): continue  # never take a creature's meal

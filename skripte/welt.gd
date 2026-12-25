@@ -26,7 +26,6 @@ const HAUS_Y := 550.0  # ground floor (the ground is flat inside the house)
 const STOCK := 150.0  # height of one floor
 const EBENEN := 3
 const LEITERN := [810.0, 1710.0]
-const LIFTE := LEITERN  # compatibility for existing diagnostic tools
 const VORRAT_X := 1010.0  # kitchen pantry
 const BRUT_X := 1180.0  # warming lamp in the bedroom
 const ZIMMER := ["Herdraum", "Ruhesaal", "Werkstube"]
@@ -80,9 +79,6 @@ func leiter_x(x: float) -> float:
 	return LEITERN[0] if absf(x - LEITERN[0]) < absf(x - LEITERN[1]) else LEITERN[1]
 
 
-## Compatibility name for existing diagnostic tools.
-func lift_x(x: float) -> float:
-	return leiter_x(x)
 
 
 ## Walls of the upper floors: things there stay between them.
@@ -374,7 +370,9 @@ func _rau(punkte: PackedVector2Array) -> PackedVector2Array:
 
 
 ## 25.12.2026: small meadow plants along an island, denser in patches, none in the house or the pond.
-func _wiese(von: float, bis: float, saat: float) -> void:
+## Where meadow plants stand: [x, noise, height, lean, kind 0..5]. Drawing and insects share it.
+static func wiesenpflanzen(von: float, bis: float, saat: float) -> Array:
+	var liste := []
 	var x := von
 	while x < bis:
 		var n := S.rausch(x * 0.71 + saat)
@@ -382,10 +380,39 @@ func _wiese(von: float, bis: float, saat: float) -> void:
 		x += 6.0 + n * 17.0
 		if (x > HAUS_A - 22 and x < HAUS_B + 22) or (x > TEICH_A - 24 and x < TEICH_B + 24) or absf(x - HOEHLE_X) < 80: continue
 		if S.rausch(x * 1.9) > dicht: continue
+		liste.append([x, n, 6.0 + S.rausch(x * 0.37) * 8.0, (S.rausch(x * 2.3) - 0.5) * 6.0, int(S.rausch(x * 3.1) * 6.0)])
+	return liste
+
+
+## Blossoms of the meadow, for bees and butterflies.
+func wiesenblumen() -> Array:
+	var liste := []
+	for w in wiesenpflanzen(A_LINKS - 40.0, rechts + 40.0, 1.0):
+		if w[4] in [3, 4]: liste.append(Vector2(w[0] + w[3], boden_y(w[0]) - w[2] - 4.0))
+	return liste
+
+
+func fenster_mitten() -> Array:
+	var liste := []
+	for e in EBENEN:
+		for wx in [HAUS_A + 300.0, HAUS_B - 300.0]: liste.append(Vector2(wx, HAUS_Y - e * STOCK - 80.0))
+	return liste
+
+
+## Firm open ground: not in the house, on a bridge, in the pond or in front of the cave.
+func landeplatz(x: float) -> bool:
+	if x < links + 40.0 or x > rechts - 40.0 or (x > B_RECHTS - 20.0 and x < A_LINKS + 20.0): return false
+	return not (x > HAUS_A - 24.0 and x < HAUS_B + 24.0) and not (x > TEICH_A - 20.0 and x < TEICH_B + 20.0) and absf(x - HOEHLE_X) > 70.0
+
+
+func _wiese(von: float, bis: float, saat: float) -> void:
+	for w in wiesenpflanzen(von, bis, saat):
+		var x: float = w[0]
+		var n: float = w[1]
+		var h: float = w[2]
+		var neig: float = w[3]
+		var art: int = w[4]
 		var p := Vector2(x, boden_y(x) + 1.0)
-		var h := 6.0 + S.rausch(x * 0.37) * 8.0
-		var neig := (S.rausch(x * 2.3) - 0.5) * 6.0
-		var art := int(S.rausch(x * 3.1) * 6.0)
 		if art <= 2:  # grass tuft
 			for k in 5:
 				var dx := (k - 2) * 1.6
@@ -554,7 +581,7 @@ func _haus() -> void:
 	# (short bars with a stub) were removed: on the plastered walls they hung in mid-air.
 	for e in EBENEN:
 		var fy := HAUS_Y - e * STOCK
-		for wx in [a + 300.0, b - 300.0]:
+		for wx in [a + 300.0, b - 300.0]:  # the same places as fenster_mitten()
 			var m := Vector2(wx, fy - 80)
 			# 13.12.2026 field book: glass with a faint sheen, outlined wooden mullion/transom and a
 			# projecting sill board (the cross was two bare light lines, the sill a flat strip)

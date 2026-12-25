@@ -95,6 +95,8 @@ func sim(dt: float) -> void:
 	pause = maxf(0, pause - dt)
 	taetig = maxf(0, taetig - dt)
 	if bestand == 0 and rezept().erneuern > 0:
+		# 25.12.2026: a proper shower waters the beds under the open sky
+		if not gegossen and ebene == 0 and spiel.wetter and spiel.wetter.staerke() > 0.5 and not spiel.welt.im_haus(position.x): gegossen = true
 		wachstum += dt * wachstempo()
 		if wachstum >= float(rezept().erneuern):
 			bestand = 1

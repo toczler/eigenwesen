@@ -119,8 +119,7 @@ func _process(delta: float) -> void:
 	detail_flaeche.visible = is_instance_valid(w) and (gehirn_sichtbar or koerper_sichtbar)
 	detail_flaeche.position = Vector2(size.x-560,60)
 	detail_flaeche.size = Vector2(548,548 if gehirn_sichtbar else size.y-178)
-	var sekunden := int(fposmod(spiel.zeit,Tageslicht.DAUER))
-	tagesanzeige.text = (tr("Pause")+" · " if spiel.pause else "")+tr(Tageslicht.phase_name(spiel.zeit))+" · %02d:%02d" % [sekunden/60,sekunden%60]
+	tagesanzeige.text = (tr("Pause")+" · " if spiel.pause else "")+tr(Tageslicht.phase_name(spiel.zeit))+" · "+Tageslicht.uhrzeit(spiel.zeit)
 	# 25.12.2026: the label is as wide as its text, centred in its frame
 	var tb := ThemeDB.fallback_font.get_string_size(tagesanzeige.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32.0
 	tagesanzeige.size = Vector2(tb,30)
@@ -139,11 +138,6 @@ func _box(r: Rect2) -> void:
 func _text(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	draw_string(S.titelschrift() if groesse >= 18 else ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
 
-
-## Text over the game world: light with a dark outline.
-func _text_umriss(p: Vector2, s: String, groesse := 16, farbe := TEXT, breite := -1.0, ausr := HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string_outline(S.titelschrift() if groesse>=18 else ThemeDB.fallback_font,p,s,ausr,breite,groesse,5,Color(S.UMRISS,farbe.a))
-	draw_string(S.titelschrift() if groesse >= 18 else ThemeDB.fallback_font, p, s, ausr, breite, groesse, farbe)
 
 
 ## 13.12.2026: hover hints on a paper label. Dark text with a dark outline merged into one smudge

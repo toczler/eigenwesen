@@ -59,6 +59,7 @@ var frost_rest := 0.0
 var tageslicht: Node2D
 var frost_farbe: CanvasModulate
 var wetter: Node2D  # snow and rain on screen
+var bienen: Node2D  # skeps, foragers and honey deliveries
 var zaun := 0.0  # fence condition 0..1 (0 = not built); wears out, creatures repair it with timber
 var vorratslager: Dictionary = Handwerk.startvorrat()
 var arbeitsfenster: Control
@@ -158,6 +159,12 @@ func _ready() -> void:
 	wetter.spiel = self
 	wetter.welt = welt
 	add_child(wetter)
+	bienen = preload("res://skripte/bienen.gd").new()
+	bienen.spiel = self
+	add_child(bienen)
+	var falter := preload("res://skripte/falter.gd").new()
+	falter.spiel = self
+	add_child(falter)
 	_oberflaeche()
 	var vorherige_sprache := TranslationServer.get_locale()
 	if not (speichern_an and _laden()):
@@ -270,6 +277,7 @@ func _neue_welt(saat: int) -> void:
 	for x in [1830.0, 2170.0]:
 		_objekt(C.K_PILZ, Vector2(x, 0))
 	_standard_moebel()
+	bienen.neu(saat)
 	_objekt(C.K_NEST, Vector2(1560, 0), 1)
 	_objekt(C.K_NEST, Vector2(3880, 0))
 	for x in welt.FRUCHTWURZELN:
@@ -763,7 +771,7 @@ func _graeber_zeichnen() -> void:
 func _fruechte_am_baum() -> int:
 	var n := 0
 	for o in objekte:
-		if o.kat == C.K_FRUCHT and o.ebene == 0 and absf(o.position.x - welt.BAUM_X) < 300.0:
+		if o.kat == C.K_FRUCHT and o.ebene == 0 and not o.daten.has("honig") and absf(o.position.x - welt.BAUM_X) < 300.0:
 			n += 1
 	return n
 
@@ -783,7 +791,7 @@ func _sim(dt: float) -> void:
 		for x in welt.FRUCHTWURZELN:
 			var nah := 0
 			for o in objekte:
-				if o.kat == C.K_FRUCHT and absf(o.position.x - x) < 200:
+				if o.kat == C.K_FRUCHT and not o.daten.has("honig") and absf(o.position.x - x) < 200:
 					nah += 1
 			if nah < 2:
 				_objekt(C.K_FRUCHT, Vector2(x, welt.boden_y(x) - 85))
@@ -849,6 +857,7 @@ func _sim(dt: float) -> void:
 			grummel.erase(g)
 			g.queue_free()
 	_hoehlenblick()
+	bienen.sim(dt)
 	_oekosystem(dt)
 
 
@@ -1018,7 +1027,9 @@ func _unhandled_input(e: InputEvent) -> void:
 					trage_geschw = Vector2.ZERO
 					if o.kat == C.K_BALL:
 						hud.zeige(tr("Rechtsklick: zur ausgewählten Kreatur werfen."))
-				if getragen == null:
+				var biene: String = bienen.beruehren(hand_pos) if getragen == null else ""
+				if biene != "": hud.zeige(biene)
+				elif getragen == null:
 					for m in moebel:
 						if m.treffer(hand_pos):
 							hud.zeige(m.beruehren())
@@ -1268,7 +1279,7 @@ func _speichern() -> void:
 	var d := {"version": 6, "kategorien": C.KATEGORIEN, "vorratslager": vorratslager, "hoehlen": welt.hoehlen, "moebel": moebel.map(func(m): return m.speichern()), "feld_timer": feld_timer, "grummel": grummel.map(func(g): return g.speichern()),
 		"pflanzen": pflanzen.map(func(p): return p.speichern()), "tiere": tiere.map(func(t): return t.speichern()),
 		"verlauf": verlauf, "oeko_timer": [tier_timer, samen_timer, verlauf_timer],
-		"timer": [frucht_timer, pilz_timer, kraut_timer, grummel_timer, grummel_naechster], "zeit": zeit, "letzte_empfaengnis": letzte_empfaengnis, "naechste_id": naechste_id, "stammbaum": stammbaum, "graeber": graeber, "zaun": zaun, "frost": [kaelte, frost_timer, frost_naechster, frost_rest],
+		"timer": [frucht_timer, pilz_timer, kraut_timer, grummel_timer, grummel_naechster], "zeit": zeit, "letzte_empfaengnis": letzte_empfaengnis, "naechste_id": naechste_id, "stammbaum": stammbaum, "graeber": graeber, "zaun": zaun, "bienen": bienen.speichern(), "frost": [kaelte, frost_timer, frost_naechster, frost_rest],
 		"auswahl": auswahl.id if auswahl else -1, "wesen": [], "objekte": [], "sprache": TranslationServer.get_locale()}
 	for w in alle_wesen:
 		d["wesen"].append(w.speichern())
@@ -1316,6 +1327,7 @@ func _laden() -> bool:
 	frost_timer = fr[1]
 	frost_naechster = fr[2]
 	frost_rest = fr[3]
+	bienen.laden(d.get("bienen", []))
 	grab_knoten.queue_redraw()
 	for wd in d["wesen"]:
 		var w := Wesen.new()
@@ -1544,7 +1556,7 @@ func _platz_halbbreite(m: Node2D) -> float:
 
 
 func _pflanzenplatz_frei(x: float, ausnahme: Node2D = null) -> bool:
-	if not welt.pflanze_erlaubt(x): return false
+	if not welt.pflanze_erlaubt(x) or not bienen.frei(x, 60.0): return false
 	if x >= grab_platz(0)-38 and x <= grab_platz(GRAEBER_MAX-1)+38: return false
 	for m in moebel:
 		if m.ebene == 0 and absf(x-m.position.x) < _platz_halbbreite(m)+38.0: return false

@@ -62,8 +62,6 @@ const MAX_GESAMT := 12  # hard limit including old creatures
 const MAX_TIERE := 10  # burrowers
 const MAX_PFLANZEN := 14  # berry bushes
 
-const UMRISS := Color("10151e")
-
 
 ## Weights/instincts saved with fewer categories (older versions): new categories are appended
 ## at the end, so every old (drive, category, action) keeps its value and the new ones start at 0.
