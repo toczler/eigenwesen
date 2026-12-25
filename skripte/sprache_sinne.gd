@@ -39,7 +39,7 @@ const EN := {
 	"hohes, zähes Gras": "tall, tough grass",
 	"ein Rahmen mit gespannten Fäden": "a frame with stretched threads",
 	"ein Korb mit Nadel und Faden": "a basket with needle and thread",
-	"ein rundes Ding mit straffer Haut": "a round thing with a tight skin",
+	"ein rundes Ding mit straff gespannter Decke": "a round thing with a tightly stretched top",
 	"ein langes Messingrohr auf drei Beinen, es zeigt zum Himmel": "a long brass tube on three legs, pointing at the sky",
 	"ein rötliches Tier mit buschigem Schwanz": "a reddish animal with a bushy tail",
 	"ein kleines, flinkes Tier mit großem Schwanz": "a small, quick animal with a big tail",

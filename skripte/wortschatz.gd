@@ -95,8 +95,7 @@ Flickkorb|mending basket|n|Flickkorb
 Korb|basket|n|Flickkorb
 Teleskop|telescope|n|Teleskop
 Fernrohr|spyglass|n|Teleskop
-Hauttrommel|hide drum|n|Hauttrommel
-Trommel|drum|n|Hauttrommel
+Trommel|drum|n|Trommel
 Arbeit|work|n|
 Werkstatt|workshop|n|
 Fruchtblase|sac|n|

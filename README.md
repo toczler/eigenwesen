@@ -182,7 +182,7 @@ There are **25 activities**, including woodcutting and boiling plus 23 others:
 | 21 | Cut fibre grass | Regrowing reeds → 3 fibres |
 | 22 | Weave cloth | 2 fibres → 1 cloth |
 | 23 | Mend bedding | 1 cloth → improve an actual nearby cot; wears with use |
-| 24 | Play the hide drum | Rhythmic activity → ease boredom and loneliness, including nearby companions |
+| 24 | Play the drum | Rhythmic activity → ease boredom and loneliness, including nearby companions |
 | 25 | Watch the stars | Clear night → the next astronomy discovery, less boredom; friends nearby learn too |
 
 ## A local AI as the creature's mind (optional)

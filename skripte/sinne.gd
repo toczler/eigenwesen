@@ -28,7 +28,7 @@ const AUSSEHEN := ["", "etwas Rundes mit glatter Schale am Boden", "ein bräunli
 	"ein junger Baum, daneben eine Schneide", "ein runder Steinring mit Seil und Eimer", "ein dicker Klotz mit einer Schneide darin", "ein Stapel trockener Hölzer", "ein bauchiger Metallkessel", "ein Trichter voller Steinchen",
 	"ein Krug mit Henkel", "eine Kanne mit langem Schnabel", "ein kleiner Tisch mit einer Tasse", "ein Beet mit goldenen Halmen", "zwei runde Steine mit Kurbel", "eine Holzwanne mit etwas Weichem", "eine Höhle aus Stein mit flacher Platte",
 	"ein Brett mit etwas Braunem, Knusprigem", "ein Beet, aus dem dicke Knollen schauen", "ein Topf, in dem es brodelt", "eine Schale mit etwas Dampfendem", "ein Beet mit kleinen grünen Blättern", "eine Steinschale mit Stößel", "ein Tisch mit einem Tiegel voll Weichem",
-	"hohes, zähes Gras", "ein Rahmen mit gespannten Fäden", "ein Korb mit Nadel und Faden", "ein rundes Ding mit straffer Haut", "ein langes Messingrohr auf drei Beinen, es zeigt zum Himmel"]
+	"hohes, zähes Gras", "ein Rahmen mit gespannten Fäden", "ein Korb mit Nadel und Faden", "ein rundes Ding mit straff gespannter Decke", "ein langes Messingrohr auf drei Beinen, es zeigt zum Himmel"]
 const GERUCH := {C.K_FRUCHT: "etwas Süßes", C.K_PILZ: "etwas Dumpfes, Erdiges", C.K_KRAUT: "etwas Würziges", C.K_GRUMMEL: "etwas Scharfes, Muffiges", C.K_HERD: "Rauch",
 	C.K_VORRAT: "Essen", C.K_ARBEIT + 7: "etwas Duftendes, Warmes", C.K_ARBEIT + 13: "frisch Gebackenes", C.K_ARBEIT + 15: "etwas Kräftiges, Gekochtes", C.K_ARBEIT + 17: "etwas Würziges"}
 const GESCHMACK := {C.K_FRUCHT: "süß und saftig", C.K_PILZ: "erdig und bitter", C.K_KRAUT: "scharf und frisch", C.K_VORRAT: "mild"}

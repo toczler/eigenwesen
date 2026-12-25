@@ -872,7 +872,7 @@ static func _umschreiben(liste: Dictionary, nomen_art: bool) -> Dictionary:
 	var aus := {}
 	for wort in liste:
 		var konz: int = liste[wort][0]
-		var schl := Wortschatz.schluessel(wort, Wortschatz.kat_konzept(konz) if nomen_art else Wortschatz.akt_konzept(konz), "n" if nomen_art else "v")
+		var schl := Wortschatz.schluessel("trommel" if wort == "hauttrommel" else wort, Wortschatz.kat_konzept(konz) if nomen_art else Wortschatz.akt_konzept(konz), "n" if nomen_art else "v")
 		if not aus.has(schl) or aus[schl][1] < liste[wort][1]:
 			aus[schl] = [konz, liste[wort][1]]
 	return aus

@@ -109,7 +109,7 @@ const EN := {
 	"Fasergras": "Fibre grass",
 	"Webrahmen": "Loom",
 	"Flickkorb": "Mending basket",
-	"Hauttrommel": "Hide drum",
+	"Trommel": "Drum",
 	"fällen": "fell",
 	"schöpfen": "draw water",
 	"spalten": "split",

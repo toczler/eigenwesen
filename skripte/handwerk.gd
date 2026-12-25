@@ -439,8 +439,8 @@ const REZEPTE := [
 	},
 	{
 		"id": "drum",
-		"name": "Hauttrommel",
-		"en": "Hide drum",
+		"name": "Trommel",
+		"en": "Drum",
 		"verb": "trommeln",
 		"dauer": 5,
 		"kosten": {},

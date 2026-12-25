@@ -152,6 +152,7 @@ func _lauf() -> void:
 	var alt := {"apple": [C.K_FRUCHT, 0.5], "apfel": [C.K_FRUCHT, 0.7], "Pippo": [C.K_BALL, 0.4]}
 	var neu: Dictionary = w._umschreiben(alt, true)
 	_pruefe(neu.size() == 2 and neu["apfel"][1] == 0.7 and neu.has("pippo"), "old save words merged: %s" % str(neu))
+	_pruefe(w._umschreiben({"hauttrommel": [38, 0.6]}, true).has("trommel") and C.KAT_NAMEN[38] == "Trommel", "the drum keeps its learned word under the new name")
 	var d: Dictionary = w.speichern()
 	w.laden(d)
 	_pruefe(w.nomen.has("apfel") and w.nomen.has("ball"), "save and load keep words")
