@@ -370,7 +370,18 @@ func _notnahrung() -> Array:
 
 ## Look for replenishing landscape food within sight, without inspecting distant meals.
 ## Skip a source we are already standing at, so a depleted site does not trap the search.
+## 25.12.2026: once hunger wears its health down, it remembers the way to food beyond sight. Before,
+## creatures could starve while pacing between the two bare fruit roots of the ruins.
 func _futter_suchziel() -> float:
+	if gesundheit < 0.9:
+		var nah := INF
+		var x := 0.0
+		for o in spiel.objekte:
+			if o.kat != C.K_FRUCHT or o.getragen: continue
+			if absf(o.position.x - position.x) < nah:
+				nah = absf(o.position.x - position.x)
+				x = o.position.x
+		if nah < INF: return x
 	var orte: Array = [spiel.welt.BAUM_X]
 	orte.append_array(spiel.welt.FRUCHTWURZELN)
 	for p in spiel.pflanzen:

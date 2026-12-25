@@ -6,6 +6,7 @@
 - Optional AI mind: a language model on your own computer (Ollama) can think for the creatures. Off by default, chosen in the menu, local addresses only. See the README.
 - Senses for the AI mind: sight, hearing, smell, touch and taste, a memory for places, and learning by watching others. **N** shows what the selected creature perceives.
 - Wild animals: squirrels, an owl, a falcon and a fox.
+- Fixed: creatures could starve in the ruins, pacing between two bare fruit roots. A weakened creature now remembers the way to distant food.
 - Butterflies by day and fireflies at night; crickets sing softly now and then.
 - Day and night: a sun and a moon that rise and set behind the hills, a warm sky at dusk and dawn, moon phases over eight nights, more stars, and windows that show the sky outside. The clock now shows the hour instead of the elapsed cycle time. Creatures tire sooner at night and later by day; the daily average is unchanged.
 - Weather you can see: snowfall and a snow cover during frost, and passing rain showers that water the garden beds.

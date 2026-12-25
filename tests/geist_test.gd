@@ -92,6 +92,17 @@ func lauf() -> void:
 	# saving
 	var d = bytes_to_var(var_to_bytes(w.speichern()))
 	pruefe(d.sternkunde == w.sternkunde and d.erfahrung.has(C.K_BALL * 10 + C.A_SPIELEN) and d.orte.size() == w.orte.size(), "what it learned is saved")
+	# the model goes away while playing
+	g.adresse = "http://127.0.0.1:9"
+	g.denken(w)
+	for i in 300:
+		if g._wer == null: break
+		await create_timer(0.02).timeout
+	pruefe(g._wer == null and g.status != "" and g._pause >= 10.0, "without a connection it waits before asking again")
+	w.aktion = -1
+	w.vorsatz = {}
+	w._entscheiden()
+	pruefe(w.aktion >= 0, "and the creature decides on its own")
 	# English
 	Sprache.registrieren()
 	TranslationServer.set_locale("en")

@@ -40,6 +40,15 @@ func _lauf() -> void:
 		if w.triebe[C.HUNGER] < 0.7: break
 	await process_frame
 	pruefe(w.triebe[C.HUNGER] < 0.7 and not is_instance_valid(f), "search switches to a real newly available meal and eats it")
+	# starving in the ruins, the only fruit lies far west beyond sight
+	var fern = m._objekt(C.K_FRUCHT, Vector2(560, m.welt.boden_y(560) - 10), 0)
+	w.position = Vector2(3300, m.welt.boden_y(3300))
+	w.ebene = 0
+	w.triebe[C.HUNGER] = 0.98
+	w.gesundheit = 0.95
+	pruefe(absf(w._futter_suchziel() - fern.position.x) > 500.0, "while still healthy it searches within sight")
+	w.gesundheit = 0.6
+	pruefe(absf(w._futter_suchziel() - fern.position.x) < 1.0, "a weakened creature remembers the way to distant food")
 	m.free()
 	print("RESULT %d failed" % fehler)
 	quit(1 if fehler else 0)
