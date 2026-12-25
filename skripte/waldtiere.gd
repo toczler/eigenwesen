@@ -18,6 +18,8 @@ const HELL := Color("efe3c8")
 
 var spiel: Node
 var rng := RandomNumberGenerator.new()
+const FALKENPLATZ := 3  # the falcon sleeps here, so the owl never uses it
+const EULENPLAETZE: Array[int] = [0, 1, 2, 4]
 var hoernchen: Array = []  # {x, h, art, t, ziel, blick, tempo, hoch}
 var eule := {}
 var falke := {}
@@ -141,7 +143,7 @@ func _eule_sim(dt: float, nacht: float) -> void:
 	if eule.t > 0.0: return
 	eule.t = rng.randf_range(18.0, 45.0)
 	eule.kopf = rng.randf_range(-1.0, 1.0)
-	var ziel: int = rng.randi() % plaetze().size() if nacht > 0.6 else 0  # sleeps on the first arch by day
+	var ziel: int = EULENPLAETZE[rng.randi() % EULENPLAETZE.size()] if nacht > 0.6 else 0  # sleeps on the first arch by day
 	if ziel == eule.platz: return
 	eule.von = eule.platz
 	eule.platz = ziel
@@ -159,7 +161,7 @@ func eule_ort() -> Vector2:
 # ---------------------------------------------------------------- falcon
 
 func _falke_sim(dt: float, nacht: float) -> void:
-	var sitzplatz: Vector2 = plaetze()[3]
+	var sitzplatz: Vector2 = plaetze()[FALKENPLATZ]
 	falke.wut = maxf(0.0, falke.wut - dt)
 	if falke.stoss >= 0.0:  # stoop and climb away again
 		falke.stoss += dt / 2.6
@@ -430,7 +432,7 @@ func _flug(f: Color, s: float, rund: bool) -> void:
 
 
 func _falke_zeichnen() -> void:
-	var sitzplatz: Vector2 = plaetze()[3]
+	var sitzplatz: Vector2 = plaetze()[FALKENPLATZ]
 	if falke.stoss < 0.0 and falke.ort.distance_to(sitzplatz) < 1.0:
 		draw_set_transform(sitzplatz)
 		_f([Vector2(-5, -3), Vector2(-12, 8), Vector2(-7, 10), Vector2(-1, -1)], FALKE.darkened(0.2), 0.9)
