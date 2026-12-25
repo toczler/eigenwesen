@@ -206,7 +206,7 @@ const EN := {
 	"Werkbank: %d %%": "Workbench: %d %%",
 	"Vorrat: %d / 4": "Pantry: %d / 4",
 	"Klick: wählen / benutzen · Enter: sprechen · Tab: nächstes · A/D: Kamera · Leertaste: Pause · Esc: Menü": "Click: select / use · Enter: talk · Tab: next · A/D: camera · Space: pause · Esc: menu",
-	"Klangkugel halten + Rechtsklick: zur Auswahl werfen.\nMöbel anklicken, um sie zu benutzen.\nLehren: auf etwas zeigen, Enter, Wort tippen (Tab ergänzt).\nStreicheln gleich nach einem Wort lobt es, ein Klaps berichtigt.\nA / D: Kamera · F: Folgen · Esc: Menü": "Hold an orb + right click: toss to selected creature.\nClick furniture to use it.\nTeach: point at something, Enter, type a word (Tab completes).\nStroking right after a word praises it, a tap corrects it.\nA / D: camera · F: follow · Esc: menu",
+	"Klangkugel halten + Rechtsklick: zur Auswahl werfen.\nMöbel anklicken, um sie zu benutzen.\nLehren: auf etwas zeigen, Enter, Wort tippen (Tab ergänzt).\nStreicheln gleich nach einem Wort lobt es, ein Klaps berichtigt.\nA / D: Kamera · F: Folgen · H: Tafel · Esc: Menü": "Hold an orb + right click: toss to selected creature.\nClick furniture to use it.\nTeach: point at something, Enter, type a word (Tab completes).\nStroking right after a word praises it, a tap corrects it.\nA / D: camera · F: follow · H: panel · Esc: menu",
 
 	"Durchscheinende Fruchtblase": "Translucent birth sac",
 	"Hunger": "Hunger", "Müdigkeit": "Tiredness", "Langeweile": "Boredom", "Schmerz": "Pain", "Einsamkeit": "Loneliness",

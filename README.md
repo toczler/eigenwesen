@@ -229,6 +229,7 @@ some two seconds per thought).
 | T | family tree |
 | A / D, arrow keys | move the camera (F: follow again) |
 | Space | pause |
+| H | fold or open the creature panel (also the small button on it) |
 | B | brain view |
 | K | body view (chemistry, genes, islands) |
 | N | senses of the selected creature (with the AI mind) |

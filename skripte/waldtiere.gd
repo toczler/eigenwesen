@@ -34,7 +34,7 @@ func neu(saat: int) -> void:
 	for i in 2:
 		hoernchen.append({"x": baum + (i * 2 - 1) * 9.0, "h": 175.0, "art": "krone", "t": 4.0 + i * 9.0, "ziel": baum, "blick": 1.0, "nr": i})
 	eule = {"platz": 0, "von": 0, "flug": -1.0, "dauer": 1.0, "t": 20.0, "kopf": 0.0, "ruf": 15.0}
-	falke = {"x": 900.0, "ziel": 2600.0, "sitzt": 0.0, "stoss": -1.0, "opfer": null, "getroffen": null, "ort": Vector2(900, 110), "blick": 1.0, "wut": 0.0, "von": Vector2.ZERO}
+	falke = {"x": 300.0, "ziel": 2600.0, "sitzt": 0.0, "stoss": -1.0, "opfer": null, "getroffen": null, "ort": Vector2(300, 110), "blick": 1.0, "wut": 0.0, "von": Vector2.ZERO}
 	fuchs = {"x": -1815.0, "ziel": -1815.0, "art": "schlaf", "t": 0.0, "blick": 1.0, "tempo": 0.0, "beute": null, "leise": false, "gang": 0.0}
 
 

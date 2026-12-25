@@ -132,6 +132,8 @@ const EN := {
 	"selbst noch nie versucht, aber bei %s gesehen: %s": "never tried yourself, but seen with %s: %s",
 	"dem Geruch nachgehen: %s%s, %s (%s)": "follow the smell: %s%s, %s (%s)",
 	"„%s“": "“%s”",
+	"Tafel ausblenden (H)": "Hide the panel (H)",
+	"Tafel einblenden (H)": "Show the panel (H)",
 	"Sinne": "Senses",
 	"Gerade ist es still.": "It is quiet just now.",
 	"Erinnert sich an: %s.": "Remembers: %s.",

@@ -44,6 +44,24 @@ func lauf() -> void:
 	pruefe(HUD.namenszeile("Vesis")=="Vesis","short creature name stays complete")
 	pruefe(m.hud.zustandszeilen(w).size()==3 and m.hud.status_rechteck(w).end.y>=442,"cold, pregnancy and poison each have a visible row")
 	pruefe(m.hud.status_flaeche.tooltip_text==w.name_text,"hover retains the full unshortened name")
+	# folding the creature panel
+	await process_frame
+	var knopf: Vector2 = m.hud._falten.get_global_rect().get_center()
+	maus(knopf,1)
+	maus(knopf,0)
+	await process_frame
+	pruefe(m.hud.tafel_klein and m.hud.status_flaeche.size.y<50 and m.hud.status_flaeche.get_global_rect().encloses(m.hud._falten.get_global_rect()),"the button folds the creature panel to a strip")
+	maus(Vector2(30,80),1)
+	maus(Vector2(30,80),0)
+	await process_frame
+	pruefe(not m.hud.tafel_klein,"a click on the strip opens it again")
+	var taste := InputEventKey.new()
+	taste.keycode=KEY_H
+	taste.pressed=true
+	m._unhandled_input(taste)
+	pruefe(m.hud.tafel_klein,"H folds it as well")
+	m._unhandled_input(taste)
+	pruefe(not m.hud.tafel_klein,"and H opens it")
 	var lokal := Vector2(180,170)
 	var weltpunkt: Vector2=m.get_canvas_transform().affine_inverse()*lokal
 	var ball=m._objekt(C.K_BALL,weltpunkt,2)

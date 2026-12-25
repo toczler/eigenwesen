@@ -1069,6 +1069,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				_ansicht("gehirn")
 			KEY_K:
 				_ansicht("koerper")
+			KEY_H:
+				hud.tafel_falten()
 			KEY_N:
 				if geist and geist.modell != "": _ansicht("sinne")
 				else: hud.zeige(tr("Die Sinne zeigt der KI-Geist (Menü)."))
@@ -1461,7 +1463,7 @@ func _menue_bauen(eltern: Node, thema: Theme) -> void:
 	_knopf(liste, tr("Neu"), _neu_beginnen)
 	_knopf(liste, tr("Beenden"), func(): _speichern(); get_tree().quit())
 	var hilfe := Label.new()
-	hilfe.text = tr("Klangkugel halten + Rechtsklick: zur Auswahl werfen.\nMöbel anklicken, um sie zu benutzen.\nLehren: auf etwas zeigen, Enter, Wort tippen (Tab ergänzt).\nStreicheln gleich nach einem Wort lobt es, ein Klaps berichtigt.\nA / D: Kamera · F: Folgen · Esc: Menü")
+	hilfe.text = tr("Klangkugel halten + Rechtsklick: zur Auswahl werfen.\nMöbel anklicken, um sie zu benutzen.\nLehren: auf etwas zeigen, Enter, Wort tippen (Tab ergänzt).\nStreicheln gleich nach einem Wort lobt es, ein Klaps berichtigt.\nA / D: Kamera · F: Folgen · H: Tafel · Esc: Menü")
 	hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hilfe.add_theme_font_size_override("font_size", 13)
 	liste.add_child(hilfe)

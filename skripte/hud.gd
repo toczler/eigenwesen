@@ -13,6 +13,8 @@ var stammbaum_sichtbar := false
 var familientafel: PanelContainer
 var koerper_sichtbar := false
 var status_flaeche: Control
+var tafel_klein := false  # the creature panel folded to a strip with its name (H)
+var _falten: Button
 var detail_flaeche: Control
 var tagesanzeige: Label
 var ki_anzeige: Label  # what the local model is doing: loading, thinking, no connection
@@ -22,6 +24,7 @@ var meldung := ""
 var meldung_zeit := 0.0
 
 const S = preload("res://skripte/stimmung.gd")
+const Klang = preload("res://skripte/klang.gd")
 const PANEL := S.PANEL
 const TEXT := S.TEXT
 const GEDIMMT := S.TEXT_DUNKEL
@@ -32,6 +35,21 @@ func _ready() -> void:
 	status_flaeche = Control.new()
 	status_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(status_flaeche)
+	status_flaeche.gui_input.connect(func(e: InputEvent):
+		if tafel_klein and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: tafel_falten())
+	_falten = Button.new()
+	_falten.theme = spiel._thema()
+	_falten.focus_mode = Control.FOCUS_NONE
+	_falten.pressed.connect(tafel_falten)
+	_falten.custom_minimum_size = Vector2(26, 26)
+	_falten.add_theme_font_size_override("font_size", 14)
+	for art in ["normal", "hover", "pressed"]:  # tighter than the big buttons
+		var feld: StyleBox = _falten.theme.get_stylebox(art, "Button").duplicate()
+		feld.set_content_margin_all(1)
+		_falten.add_theme_stylebox_override(art, feld)
+	status_flaeche.add_child(_falten)
+	var cfg := ConfigFile.new()
+	if spiel.speichern_an and cfg.load(Klang.EINSTELLUNGEN) == OK: tafel_klein = bool(cfg.get_value("ansicht", "tafel_klein", false))
 	detail_flaeche = Control.new()
 	detail_flaeche.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(detail_flaeche)
@@ -71,7 +89,20 @@ func zustandszeilen(w: Node) -> Array[String]:
 
 
 func status_rechteck(w: Node) -> Rect2:
+	if tafel_klein:
+		var breite := S.titelschrift().get_string_size(namenszeile(w.name_text),HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
+		return Rect2(12,60,breite+116,46)
 	return Rect2(12,60,330,365+maxi(0,zustandszeilen(w).size()-1)*17)
+
+
+## Folds the creature panel to a small strip or opens it again (H, or the button on the panel).
+func tafel_falten() -> void:
+	tafel_klein = not tafel_klein
+	if not spiel.speichern_an: return
+	var cfg := ConfigFile.new()
+	cfg.load(Klang.EINSTELLUNGEN)  # keep the volumes in the same file
+	cfg.set_value("ansicht", "tafel_klein", tafel_klein)
+	cfg.save(Klang.EINSTELLUNGEN)
 
 
 ## 13.12.2026: while typing, what the word will do, and a dashed ring around the thing shown.
@@ -123,6 +154,10 @@ func _process(delta: float) -> void:
 		status_flaeche.position = r.position
 		status_flaeche.size = r.size
 		status_flaeche.tooltip_text = w.name_text
+		_falten.text = "+" if tafel_klein else "–"
+		_falten.tooltip_text = tr("Tafel einblenden (H)") if tafel_klein else tr("Tafel ausblenden (H)")
+		_falten.size = Vector2(26, 26)
+		_falten.position = Vector2(r.size.x - 34, 10)
 	detail_flaeche.visible = is_instance_valid(w) and (gehirn_sichtbar or koerper_sichtbar)
 	detail_flaeche.position = Vector2(size.x-560,60)
 	detail_flaeche.size = Vector2(548,548 if gehirn_sichtbar else size.y-178)
@@ -258,6 +293,16 @@ func _draw() -> void:
 	_text(Vector2(56,44),name_anzeige,22)
 	var nb := S.titelschrift().get_string_size(name_anzeige,HORIZONTAL_ALIGNMENT_LEFT,-1,22).x
 	_geschlecht(Vector2(70+nb,36),w.weiblich())
+	if not tafel_klein: _tafelinhalt(w)
+	draw_set_transform(Vector2(0, 48))
+	if gehirn_sichtbar:
+		_gehirn(w)
+	elif koerper_sichtbar:
+		_koerper(w)
+
+
+## Everything on the open creature panel below its name.
+func _tafelinhalt(w) -> void:
 	_text(Vector2(24,66),"%s · %s" % [tr(w.lebensphase()),tr("Alter: %d min") % int(w.alter/60)],13,GEDIMMT,304)
 	for t in C.TRIEBE:
 		var y := 80.0 + t * 25.0
@@ -282,12 +327,6 @@ func _draw() -> void:
 		_innere_stimme(w.innere_stimme, Vector2(24, gy + (102 + zusatz if not zeilen.is_empty() else 86)), zeilen.is_empty())
 	else: _text(Vector2(24,gy+102+zusatz),w.gedanke,15,TEXT,306)
 	_text(Vector2(24,gy+122+zusatz),tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung,13,GEDIMMT)
-
-	draw_set_transform(Vector2(0, 48))
-	if gehirn_sichtbar:
-		_gehirn(w)
-	elif koerper_sichtbar:
-		_koerper(w)
 
 
 ## A thought from the local model, in quotation marks, on two lines when there is room.
