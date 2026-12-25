@@ -32,6 +32,9 @@ const AUSSEHEN := ["", "etwas Rundes mit glatter Schale am Boden", "ein bräunli
 const GERUCH := {C.K_FRUCHT: "etwas Süßes", C.K_PILZ: "etwas Dumpfes, Erdiges", C.K_KRAUT: "etwas Würziges", C.K_GRUMMEL: "etwas Scharfes, Muffiges", C.K_HERD: "Rauch",
 	C.K_VORRAT: "Essen", C.K_ARBEIT + 7: "etwas Duftendes, Warmes", C.K_ARBEIT + 13: "frisch Gebackenes", C.K_ARBEIT + 15: "etwas Kräftiges, Gekochtes", C.K_ARBEIT + 17: "etwas Würziges"}
 const GESCHMACK := {C.K_FRUCHT: "süß und saftig", C.K_PILZ: "erdig und bitter", C.K_KRAUT: "scharf und frisch", C.K_VORRAT: "mild"}
+## The same for things that can only be looked at (C.SCHAU).
+const SCHAU_AUSSEHEN := ["ein rötliches Tier mit buschigem Schwanz", "ein kleines, flinkes Tier mit großem Schwanz", "ein Vogel mit großen runden Augen", "ein Vogel mit spitzen Flügeln", "ein winziges, summendes Ding mit Streifen",
+	"ein geflochtener Korb, in dem es summt", "ein buntes, flatterndes Ding", "ein schwebender Lichtpunkt", "das große, warme Licht am Himmel", "das große, blasse Licht am Himmel"]
 ## sound -> [what it is like, how far it carries as a share of OHR]
 const KLAENGE := {"grummel": ["ein tiefes Knurren", 1.0], "glocke": ["einen hellen, langen Schlag", 1.0], "kugel": ["ein feines Klingen", 0.4], "tropfen": ["ein Plätschern", 0.3],
 	"eule": ["ein dunkles Huhu aus der Höhe", 1.0], "falke": ["einen hellen Schrei aus der Luft", 1.0]}
@@ -84,7 +87,7 @@ static func grosse_stimme(text: String, wo_x: float, zeigt := -1) -> void:
 	if not an or not is_instance_valid(spiel): return
 	for w in spiel.alle_wesen:
 		if _wach(w) and (w == spiel.auswahl or absf(w.position.x - wo_x) < 400.0):
-			eindruck(w, _t("Eine große, freundliche Stimme sagt „%s“%s.") % [text.left(60), _t(" und die Hand zeigt auf: ") + _t(AUSSEHEN[zeigt]) if zeigt > 0 and zeigt < AUSSEHEN.size() else ""])
+			eindruck(w, _t("Eine große, freundliche Stimme sagt „%s“%s.") % [text.left(60), _t(" und die Hand zeigt auf: ") + _t(aussehen(zeigt)) if zeigt > 0 else ""])
 
 
 ## Someone did something and it had an effect: those who see it learn from watching.
@@ -154,23 +157,33 @@ static func jetzt(w: Node2D, kandidaten: Array) -> PackedStringArray:
 	return t
 
 
-## The living scenery: animals, bees and the sky.
+static func aussehen(k: int) -> String:
+	return SCHAU_AUSSEHEN[k - C.SCHAU_AB] if k >= C.SCHAU_AB else AUSSEHEN[k]
+
+
+## The living scenery: animals, bees and the sky, by name if it has learned one.
 static func _landschaft(w: Node2D, regen: float) -> PackedStringArray:
-	var t := PackedStringArray()
+	var da := []  # [index into C.SCHAU, x]
 	var weite := sichtweite(w) * 0.6
 	var wald = spiel.waldtiere
 	if wald:
-		var sitze: Array = wald.plaetze()
-		if absf(wald.fuchs.x - w.position.x) < weite: t.append(_t("Du siehst ein rötliches Tier mit buschigem Schwanz%s.") % richtung(w, wald.fuchs.x))
-		if absf(sitze[wald.eule.platz].x - w.position.x) < weite: t.append(_t("Oben im Baum sitzt ein Vogel mit großen runden Augen%s.") % richtung(w, sitze[wald.eule.platz].x))
-		if absf(wald.falke.ort.x - w.position.x) < weite: t.append(_t("Du siehst einen Vogel mit spitzen Flügeln%s.") % richtung(w, wald.falke.ort.x))
-		for h in wald.hoernchen:
-			if absf(h.x - w.position.x) < weite * 0.6:
-				t.append(_t("Ein kleines, flinkes Tier huscht umher%s.") % richtung(w, h.x))
-				break
-	if spiel.bienen.flugwetter() > 0.3:
-		for k in spiel.bienen.ORTE:
-			if absf(k - w.position.x) < 260.0: t.append(_t("Es summt aus einem geflochtenen Korb%s.") % richtung(w, k))
-	var nacht := Tageslicht.nacht(spiel.zeit)
-	if regen < 0.15 and nacht > 0.6: t.append(_t("Am dunklen Himmel stehen viele helle Punkte und ein großes, blasses Licht."))
+		da.append([0, wald.fuchs.x])
+		for h in wald.hoernchen: da.append([1, h.x])
+		da.append([2, wald.eule_ort().x])
+		da.append([3, wald.falke.ort.x])
+	for k in spiel.bienen.ORTE: da.append([5, k])
+	var t := PackedStringArray()
+	var schon := {}
+	for d in da:
+		if schon.has(d[0]) or absf(d[1] - w.position.x) > weite: continue
+		schon[d[0]] = true
+		t.append(_t("Du siehst: %s%s.") % [name_oder_aussehen(w, C.SCHAU_AB + d[0]), richtung(w, d[1])])
+	if regen < 0.15:
+		if Tageslicht.nacht(spiel.zeit) > 0.6: t.append(_t("Am dunklen Himmel stehen viele helle Punkte. Du siehst auch: %s.") % name_oder_aussehen(w, C.SCHAU_AB + 9))
+		else: t.append(_t("Über dir: %s.") % name_oder_aussehen(w, C.SCHAU_AB + 8))
 	return t
+
+
+static func name_oder_aussehen(w: Node2D, k: int) -> String:
+	var wort: String = w._wort_fuer(w.nomen, k)
+	return Wortschatz.zeige(wort) if wort != "" else _t(aussehen(k))

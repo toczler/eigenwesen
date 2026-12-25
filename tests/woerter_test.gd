@@ -31,13 +31,15 @@ func _lauf() -> void:
 		if keys.has(k) or e[0] == "" or e[1] == "" or not e[2] in ["n", "v", "a", "w"]:
 			falsch.append(e[0])
 		keys[k] = true
-		if e[3] != "" and not (C.KAT_NAMEN.has(e[3]) or C.AKT_NAMEN.has(e[3])):
+		if e[3] != "" and not (C.KAT_NAMEN.has(e[3]) or C.AKT_NAMEN.has(e[3]) or C.SCHAU.has(e[3])):
 			falsch.append(e[3])
 	_pruefe(falsch.is_empty(), "keys unique, kinds and concepts valid %s" % str(falsch))
 	var ohne := []
 	for k in range(1, C.KAT_NAMEN.size()):
 		if Wortschatz.vorschlaege("", C.KAT_NAMEN[k]).is_empty():
 			ohne.append(C.KAT_NAMEN[k])
+	for n2 in C.SCHAU:
+		if Wortschatz.vorschlaege("", n2).is_empty(): ohne.append(n2)
 	for a in C.AKT_NAMEN.size():
 		if Wortschatz.vorschlaege("", C.AKT_NAMEN[a]).is_empty():
 			ohne.append(C.AKT_NAMEN[a])
@@ -106,6 +108,38 @@ func _lauf() -> void:
 	w.gesagt = {"n": "apfel", "k": C.K_FRUCHT, "v": "", "a": -1, "zeit": w.alter}
 	w.klapsen()
 	_pruefe(absf(w.nomen["apfel"][1] - 0.37) < 0.001, "a slap weakens: %.2f" % w.nomen["apfel"][1])
+
+	# animals and the sky can be named, although the brain does not use them
+	var gewichte: int = w.gehirn.w.size()
+	main.pause = true
+	main.waldtiere.fuchs.x = 560.0
+	main.waldtiere.fuchs.art = "sitz"
+	w._beenden()
+	w.position = Vector2(620.0, main.welt.boden_y(620.0))
+	w.ebene = 0
+	for o in main.objekte.duplicate():
+		if absf(o.position.x - 560.0) < 60.0 and o != ball: main.entfernen(o)
+	for anderes in main.alle_wesen:
+		if anderes != w: anderes.position.x = 1500.0
+	for tier in main.tiere: tier.position.x = -1500.0
+	main.hand_pos = Vector2(560.0, main.welt.boden_y(560.0) - 16.0)
+	main.hand_zuletzt = main.zeit
+	main._eingabe_offen()
+	_pruefe(main.lehr_ziel.get("kat", -1) == C.SCHAU_AB and main.lehr_hinweis().contains("Fuchs"), "pointing at the fox: " + main.lehr_hinweis())
+	_pruefe(not main.wort_vorschlaege.is_empty() and Wortschatz.eintrag(main.wort_vorschlaege[0])[0] == "Fuchs", "'Fuchs' is suggested first")
+	main.sagen("fox")
+	main.sagen("fox")
+	main._eingabe_zu()
+	_pruefe(w.nomen.has("fuchs") and w.nomen["fuchs"][0] == C.SCHAU_AB, "the fox has a name")
+	w.befehl = {}
+	_pruefe(w.befehlen("Fuchs") and w.befehl.is_empty() and w.sprechblase == "Fuchs!", "asked for the fox it answers: " + w.sprechblase)
+	var kul = main.tageslicht.kulisse
+	kul.gestirne.size = Vector2(1280, 720)
+	kul.zeit = 0.0
+	kul.regen = 0.0
+	_pruefe(kul.gestirn_bei(kul._bahn(0.1 / 0.60, kul.gestirne.size) + kul.gestirne.position) == 8 and kul.gestirn_bei(Vector2(5, 700)) == -1, "the sun can be pointed at")
+	w._entscheiden()
+	_pruefe(w.gehirn.w.size() == gewichte, "names for the scenery add no weights to the brain")
 
 	# nobody near: nothing is learned
 	for o in main.alle_wesen:

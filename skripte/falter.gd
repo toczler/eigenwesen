@@ -8,6 +8,7 @@ const FARBEN: Array[Color] = [Color("d98f4e"), Color("e9dfc0"), Color("8d97b8"),
 var spiel: Node
 var _uhr := 0.0
 var _blumen: Array = []
+var gesehen: Array = []  # [position, index into C.SCHAU] of what was drawn last
 
 
 func _ready() -> void:
@@ -19,7 +20,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func bei(p: Vector2) -> int:
+	for g in gesehen:
+		if g[0].distance_to(p) < 15.0: return g[1]
+	return -1
+
+
 func _draw() -> void:
+	gesehen.clear()
 	if _blumen.is_empty(): _blumen = spiel.welt.wiesenblumen()
 	var sicht: Rect2 = (get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(20.0)
 	var nacht := Tageslicht.nacht(spiel.zeit)
@@ -39,6 +47,7 @@ func _falter(i: int, sicht: Rect2) -> void:
 	var flug := sin(PI * u)
 	var p := von.lerp(nach, u) + Vector2(sin(_uhr * 2.3 + i) * 9.0, -34.0 + sin(_uhr * 3.7 + i * 2.0) * 9.0) * flug + Vector2(0, -3)
 	if not sicht.has_point(p): return
+	gesehen.append([p, 6])
 	var offen := absf(sin(_uhr * (9.0 if flug > 0.02 else 1.6) + i)) * 0.85 + 0.15
 	var f := FARBEN[i % FARBEN.size()]
 	for seite in [-1.0, 1.0]:
@@ -63,6 +72,7 @@ func _leuchtkaefer(staerke: float, sicht: Rect2) -> void:
 		var p := Vector2(x + sin(_uhr * 0.31 + i * 2.1) * 34.0, spiel.welt.boden_y(x) - 26.0 - S.rausch(i) * 46.0 + sin(_uhr * 0.47 + i) * 13.0)
 		var hell := smoothstep(0.1, 0.9, sin(_uhr * 1.1 + i * 1.7)) * staerke
 		if hell < 0.02: continue
+		gesehen.append([p, 7])
 		# brighter than white on purpose: the night colour of the canvas multiplies it down again
 		for r in 3: draw_circle(p, 7.0 - r * 2.2, Color(2.0, 1.9, 0.9, hell * (0.10 + r * 0.09)), true, -1.0, true)
 		draw_circle(p, 1.3, Color(2.2, 2.1, 1.3, hell), true, -1.0, true)

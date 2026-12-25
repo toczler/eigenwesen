@@ -87,7 +87,7 @@ More views of the current release:
   happy hormone. Click a skep to send a comb to the selected creature, or to see how full the next one is.
 - **Weather:** passing showers water the garden beds, so they regrow faster; during a frost it snows and the ground turns white.
 - **Language:** point at something with the mouse and press Enter: a dashed ring marks the thing, and the word you type
-  becomes its name for the creatures nearby (the nearest one repeats it). A built-in list of about 1250 German/English
+  becomes its name for the creatures nearby (the nearest one repeats it). A built-in list of about 1320 German/English
   words is suggested above the box (Tab completes); list words are understood in both languages, own names work too.
   Stroking a creature right after it says a learned word praises it, a tap corrects it.
   A new word typed while the selected creature does something names that action. Words it knows make a command,

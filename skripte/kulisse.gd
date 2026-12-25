@@ -144,6 +144,17 @@ func _gestirne_zeichnen() -> void:
 			if Geometry2D.is_point_in_polygon(p + k, hell): gestirne.draw_arc(p + k, 2.6, 0.4, 3.6, 10, Color(0.62, 0.58, 0.47, 0.8 * a), 0.9, true)
 
 
+## Index into C.SCHAU of the light at a point of the screen: 8 sun, 9 moon, -1 none.
+func gestirn_bei(p: Vector2) -> int:
+	var phase := fposmod(zeit, TAG) / TAG
+	p -= gestirne.position
+	var u := fposmod(phase - 0.90, 1.0) / 0.60
+	if u < 1.0 and regen < 0.5 and p.distance_to(_bahn(u, gestirne.size)) < 34.0: return 8
+	u = fposmod(phase - 0.50, 1.0) / 0.44
+	if u < 1.0 and nacht > 0.3 and p.distance_to(_bahn(u, gestirne.size)) < 30.0: return 9
+	return -1
+
+
 static func _bahn(u: float, g: Vector2) -> Vector2:
 	var links := minf(345.0 + 50.0 + DRIFT, g.x * 0.42)  # clear of the creature panel, wherever the camera is
 	return Vector2(lerpf(links, g.x - 50.0 - DRIFT, u), g.y * (0.45 - 0.31 * sin(PI * u)))

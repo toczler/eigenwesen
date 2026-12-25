@@ -25,6 +25,7 @@ var rng := RandomNumberGenerator.new()
 var stoecke: Array = []  # {x, nektar, waben, warten, bienen, knoten, bote}
 var _uhr := 0.0  # smooth drawing clock, stands still during a pause
 var _blumen: Array = []
+var gesehen: PackedVector2Array = []  # where bees were drawn last, for pointing at them
 
 
 func _ready() -> void:
@@ -235,7 +236,17 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Index into C.SCHAU of what is at p (bee, skep), -1 for neither.
+func bei(p: Vector2) -> int:
+	for b in gesehen:
+		if b.distance_to(p) < 13.0: return 4
+	for s in stoecke:
+		if p.distance_to(s.knoten.position + Vector2(0, -26)) < 28.0: return 5
+	return -1
+
+
 func _draw() -> void:
+	gesehen.clear()
 	var sicht: Rect2 = (get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(20.0)
 	var rest: float = spiel.rest
 	for s in stoecke:
@@ -264,6 +275,7 @@ func _draw() -> void:
 
 ## One bee, about nine units long: striped body, dark head, two veiled wings.
 func biene(p: Vector2, blick: float, t: float) -> void:
+	gesehen.append(p)
 	var s := Vector2(blick if blick != 0.0 else 1.0, 1.0)
 	var schlag := 0.55 + 0.45 * sin(t * 46.0)
 	for w in 2:

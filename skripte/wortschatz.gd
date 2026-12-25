@@ -1,5 +1,5 @@
 extends RefCounted
-## 13.12.2026: the word list. About 1000 German/English word pairs the player can teach.
+## 13.12.2026: the word list. About 1320 German/English word pairs the player can teach.
 ## A taught word is stored under its German key, so a creature taught "apple" also understands "Apfel"
 ## and says the word in the language the game is set to. Words not in the list still work as own names.
 ##
@@ -274,8 +274,8 @@ Tau|dew|n|
 Nebel|fog|n|
 Wolke|cloud|n|
 Himmel|sky|n|
-Sonne|sun|n|
-Mond|moon|n|
+Sonne|sun|n|Sonne
+Mond|moon|n|Mond
 Stern|star|n|
 Licht|light|n|
 Schatten|shadow|n|
@@ -313,7 +313,7 @@ Maulwurf|mole|n|Wühler
 Hamster|hamster|n|Wühler
 Kaninchen|rabbit|n|Wühler
 Hase|hare|n|Wühler
-Eichhörnchen|squirrel|n|Wühler
+Eichhörnchen|squirrel|n|Eichhörnchen
 Igel|hedgehog|n|Wühler
 Vogel|bird|n|
 Spatz|sparrow|n|
@@ -321,7 +321,10 @@ Amsel|blackbird|n|
 Meise|tit|n|
 Rabe|raven|n|
 Krähe|crow|n|
-Eule|owl|n|
+Eule|owl|n|Eule
+Uhu|eagle owl|n|Eule
+Falke|falcon|n|Falke
+Greifvogel|bird of prey|n|Falke
 Taube|dove|n|
 Ente|duck|n|
 Gans|goose|n|
@@ -339,12 +342,18 @@ Schnecke|snail|n|
 Wurm|worm|n|
 Käfer|beetle|n|
 Ameise|ant|n|
-Biene|bee|n|
+Biene|bee|n|Biene
+Honigbiene|honeybee|n|Biene
+Bienenkorb|skep|n|Bienenkorb
+Bienenstock|beehive|n|Bienenkorb
 Hummel|bumblebee|n|
 Wespe|wasp|n|
 Fliege|fly|n|
 Mücke|midge|n|
-Schmetterling|butterfly|n|
+Schmetterling|butterfly|n|Schmetterling
+Falter|moth|n|Schmetterling
+Glühwürmchen|firefly|n|Glühwürmchen
+Leuchtkäfer|glow-worm|n|Glühwürmchen
 Raupe|caterpillar|n|
 Spinne|spider|n|
 Netz|web|n|
@@ -358,7 +367,8 @@ Schaf|sheep|n|
 Ziege|goat|n|
 Schwein|pig|n|
 Esel|donkey|n|
-Fuchs|fox|n|
+Fuchs|fox|n|Fuchs
+Rotfuchs|red fox|n|Fuchs
 Wolf|wolf|n|
 Bär|bear|n|
 Hirsch|deer|n|
@@ -382,6 +392,69 @@ Horn|horn|n|
 Zahn|tooth|n|
 Herde|herd|n|
 Schwarm|swarm|n|
+Wabe|honeycomb|n|
+Imker|beekeeper|n|
+Nektar|nectar|n|
+Pollen|pollen|n|
+Wachs|wax|n|
+Königin|queen|n|
+Beute|prey|n|
+Jäger|hunter|n|
+Winterschlaf|hibernation|n|
+Specht|woodpecker|n|
+Marder|marten|n|
+Vorratskammer|store chamber|n|
+zirpen|chirp|v|
+# Himmel und Sterne
+Vollmond|full moon|n|Mond
+Neumond|new moon|n|Mond
+Halbmond|half moon|n|Mond
+Mondphase|moon phase|n|
+Krater|crater|n|
+Sternfarbe|star colour|n|
+Doppelstern|double star|n|
+Sternhaufen|star cluster|n|
+Sternbild|constellation|n|
+Sternschnuppe|shooting star|n|
+Nordstern|north star|n|
+Planet|planet|n|
+Monde|moons|n|
+Ringe|rings|n|
+Komet|comet|n|
+Meteorit|meteorite|n|
+Galaxie|galaxy|n|
+Milchstraße|Milky Way|n|
+Weltall|outer space|n|
+Umlaufbahn|orbit|n|
+Schwerkraft|gravity|n|
+Finsternis|eclipse|n|
+Merkur|Mercury|n|
+Venus|Venus|n|
+Mars|Mars|n|
+Jupiter|Jupiter|n|
+Saturn|Saturn|n|
+Uranus|Uranus|n|
+Neptun|Neptune|n|
+Astronomie|astronomy|n|
+Astronom|astronomer|n|
+Sternwarte|observatory|n|
+Okular|eyepiece|n|Teleskop
+Horizont|horizon|n|
+Morgenröte|dawn glow|n|
+Abendrot|sunset glow|n|
+leuchten|shine|v|
+kreisen|circle|v|
+# Sinne und Denken
+Sinn|sense|n|
+Geruch|smell|n|
+Stille|silence|n|
+Gedanke|thought|n|
+Erinnerung|memory|n|
+merken|keep in mind|v|
+beobachten|observe|v|
+entdecken|discover|v|
+Akkord|chord|n|
+Bass|bass|n|
 # Körper
 Körper|body|n|
 Kopf|head|n|
@@ -1424,6 +1497,7 @@ static func konzept(schl: String) -> String:
 
 
 static func kat_konzept(k: int) -> String:
+	if k >= C.SCHAU_AB: return C.SCHAU[k - C.SCHAU_AB] if k - C.SCHAU_AB < C.SCHAU.size() else ""
 	return C.KAT_NAMEN[k] if k >= 0 and k < C.KAT_NAMEN.size() else ""
 
 

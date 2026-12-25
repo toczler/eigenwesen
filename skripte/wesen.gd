@@ -910,6 +910,11 @@ func befehlen(text: String) -> bool:
 	if k < 0 and a < 0:
 		_sagen(tr("Fremde Worte."))
 		return false
+	if k >= C.SCHAU_AB:  # it knows the fox or the moon, but there is nothing to do with them
+		if a < 0:
+			_sagen(Wortschatz.zeige(_wort_fuer(nomen, k)) + "!")
+			return true
+		k = -1
 	befehl = {"k": k, "a": a, "zeit": 20.0}
 	if aktion >= 0 and not angekommen:
 		_beenden()  # rethink now

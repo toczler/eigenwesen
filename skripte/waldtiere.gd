@@ -277,6 +277,16 @@ func _fuchs_geht(x: float, dt: float, tempo: float) -> bool:
 
 
 ## A click on an animal tells what it is up to, like a note in the field guide.
+## Which animal is at p: an index into C.SCHAU, -1 for none. Used to teach its name.
+func bei(p: Vector2) -> int:
+	for h in hoernchen:
+		if p.distance_to(Vector2(h.x, spiel.welt.boden_y(h.x) - h.h - 12.0)) < 20.0: return 1
+	if p.distance_to(eule_ort() + Vector2(0, -13)) < 22.0: return 2
+	if p.distance_to(falke.ort + Vector2(0, -8)) < 28.0: return 3
+	if p.distance_to(Vector2(fuchs.x, spiel.welt.boden_y(fuchs.x) - 16.0)) < 30.0: return 0
+	return -1
+
+
 func beruehren(p: Vector2) -> String:
 	for h in hoernchen:
 		if h.art != "krone" and p.distance_to(Vector2(h.x, spiel.welt.boden_y(h.x) - h.h - 12.0)) < 20.0:

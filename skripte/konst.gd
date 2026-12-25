@@ -34,6 +34,10 @@ const K_VORRAT := 14
 const K_ARBEIT := 15
 const KATEGORIEN := 40
 const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"] + ["Holzschlag", "Schöpfbrunnen", "Spaltblock", "Holzlege", "Siedekessel", "Kiesfilter", "Trinkkrug", "Teekessel", "Teetisch", "Kornbeet", "Handmühle", "Teigtrog", "Backplatte", "Brotbrett", "Wurzelbeet", "Suppentopf", "Suppenschale", "Kräuterbeet", "Mörser", "Salbentisch", "Fasergras", "Webrahmen", "Flickkorb", "Hauttrommel", "Teleskop"]
+## Things to look at and to name, but not to act on: they are no input of the brain, so they cost no
+## weights and change no saved creature. Concept number = SCHAU_AB + index.
+const SCHAU_AB := 200
+const SCHAU := ["Fuchs", "Eichhörnchen", "Eule", "Falke", "Biene", "Bienenkorb", "Schmetterling", "Glühwürmchen", "Sonne", "Mond"]
 const K_EI := 100  # birth sacs; stored category ID retained, creatures do not attend to them
 
 # Body chemistry: substances in the blood (0..1). They change slowly and act on the drives.

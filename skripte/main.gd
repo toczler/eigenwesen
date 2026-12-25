@@ -63,6 +63,7 @@ var wetter: Node2D  # snow and rain on screen
 var bienen: Node2D  # skeps, foragers and honey deliveries
 var geist: Node = null  # optional mind from a local language model
 var waldtiere: Node2D  # squirrels, owl, falcon and fox
+var falter: Node2D  # butterflies and fireflies
 var zaun := 0.0  # fence condition 0..1 (0 = not built); wears out, creatures repair it with timber
 var vorratslager: Dictionary = Handwerk.startvorrat()
 var arbeitsfenster: Control
@@ -168,7 +169,7 @@ func _ready() -> void:
 	waldtiere = preload("res://skripte/waldtiere.gd").new()
 	waldtiere.spiel = self
 	add_child(waldtiere)
-	var falter := preload("res://skripte/falter.gd").new()
+	falter = preload("res://skripte/falter.gd").new()
 	falter.spiel = self
 	add_child(falter)
 	if DisplayServer.get_name() != "headless" or args.has("ki"):
@@ -510,7 +511,7 @@ func sagen(text: String) -> void:
 			hud.zeige(tr("Niemand ist nah genug, um zuzuhören."))
 			return
 		lerner.nachsprechen(schl)
-		hud.zeige("„%s“ = %s" % [_mit_uebersetzung(schl), tr(C.KAT_NAMEN[kat])])
+		hud.zeige("„%s“ = %s" % [_mit_uebersetzung(schl), tr(Wortschatz.kat_konzept(kat))])
 		return
 	var bekannt := false
 	for wort in woerter:
@@ -534,7 +535,7 @@ func _mit_uebersetzung(schl: String) -> String:
 ## What the text box will do with a word, shown above it while typing.
 func lehr_hinweis() -> String:
 	if not lehr_ziel.is_empty():
-		return tr("Du zeigst auf: %s – ein Wort gibt ihm einen Namen") % tr(C.KAT_NAMEN[lehr_ziel["kat"]])
+		return tr("Du zeigst auf: %s – ein Wort gibt ihm einen Namen") % tr(Wortschatz.kat_konzept(lehr_ziel["kat"]))
 	if auswahl and auswahl.aktion >= 0:
 		return tr("%s tut gerade: %s – ein neues Wort benennt das, bekannte Wörter sind ein Befehl") % [
 			auswahl.name_text, tr(C.AKT_NAMEN[auswahl.aktion])]
@@ -635,7 +636,12 @@ func _gezeigt() -> int:
 	for w in alle_wesen:
 		if not w.tot and w.treffer(hand_pos) and w != auswahl:
 			return C.K_WESEN
-	return -1
+	# animals, bees and lights in the sky have names too
+	var s: int = waldtiere.bei(hand_pos)
+	if s < 0: s = bienen.bei(hand_pos)
+	if s < 0 and falter: s = falter.bei(hand_pos)
+	if s < 0 and not welt.im_haus(hand_pos.x): s = tageslicht.kulisse.gestirn_bei(get_canvas_transform() * hand_pos)
+	return C.SCHAU_AB + s if s >= 0 else -1
 
 
 func gestorben(w: Node2D) -> void:
