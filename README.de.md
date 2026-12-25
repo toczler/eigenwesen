@@ -26,6 +26,14 @@ Alte Spielstände erhalten die neue Einrichtung und behalten ihr gelerntes Wisse
 
 Neu in v0.7: Aus zwei Bienenkörben fliegen tagsüber bei trockenem, mildem Wetter Bienen zu Büschen, Fruchtbäumen und Wiesenblumen. Beeren reifen dadurch etwas früher, und volle Waben tragen vier Bienen zu einem hungrigen Wesen im Freien oder vor die Haustür. Ein Klick auf den Korb schickt Honig zum ausgewählten Wesen. Dazu kommen Sonnenauf- und -untergang, ein Mond mit wechselnder Gestalt, Regen (gießt die Beete), Schnee bei Frost, Schmetterlinge und Glühwürmchen.
 
+**Sternkunde:** In den Ruinen steht ein Teleskop. In klaren Nächten lernen die Wesen dort in zwölf Schritten Astronomie; wer daneben steht, lernt mit.
+
+![Die zwölf Entdeckungen im Okular](docs/v0.7/astronomy-de.png)
+
+**Lokale KI als Geist der Wesen (freiwillig):** Läuft [Ollama](https://ollama.com) auf demselben Rechner, lässt sich im Menü unter „KI-Geist“ ein Modell wählen. Es ist dann reihum jeweils ein Wesen und erfährt nur, was dieses sieht, hört, riecht, fühlt, schmeckt und selbst erlebt oder bei anderen beobachtet hat. Unbekannte Dinge kennt es nur vom Aussehen; Nutzen und Wörter muss es lernen. Hunger, Schreck und Erschöpfung behalten Vorrang. Taste **N** zeigt die Sinne. Standardmäßig aus, nur lokale Adressen, nichts geht ins Netz.
+
+Außerdem neu: Eichhörnchen, Eule, Falke und Fuchs.
+
 Neu in v0.6.0: Wühler graben ihre Baue in Stufen (Gang, Nest, Vorratskammer, Hinterausgang – im Erdschnitt sichtbar), schlafen eingerollt und horten überzählige Früchte; Brückengeländer liegt vor den Wesen, Möbel bekommen Gelände-Sockel. Grummel kommt beim Neustart frühestens nach 15 Spielminuten und frisst mit eigener Animation. Klangkugeln fallen durch Leiterschächte. Wesen auswählen, Kugel mit links halten, dann rechts klicken: gezielter Wurf auf derselben Etage mit Flugbahn-Vorschau.
 
 Seit v0.6.0: **24 weitere Tätigkeiten** mit Vorräten, Arbeitsanimationen und lernbaren Zielen. Holz fällen/spalten/nachlegen; Wasser schöpfen/filtern/abkochen/trinken; Tee brühen/trinken; Korn ernten/mahlen, Teig kneten/Brot backen/essen; Wurzeln ernten/Suppe kochen/essen; Kräuter ernten/Salbe herstellen/auftragen; Fasern schneiden/Tuch weben/Liegen flicken; Trommeln mit Wirkung auf Nachbarn. **W** bzw. **Handwerk** zeigt Vorräte, Rezepte und fehlende Zutaten. Wesen auswählen und **Beauftragen** wählen; es geht selbst zum Arbeitsplatz. Feuer verbraucht Brennholz, Pflanzen wachsen nach, Lager und Arbeitsfortschritt werden gespeichert. Gehirnansicht: Bild ↑/↓ blättert durch die Kategorien.

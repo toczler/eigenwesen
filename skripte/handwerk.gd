@@ -455,6 +455,25 @@ const REZEPTE := [
 			"lonely": -0.2,
 			"happy": 0.08
 		}
+	},
+	{
+		"id": "stars",
+		"name": "Teleskop",
+		"en": "Telescope",
+		"verb": "Sterne beobachten",
+		"dauer": 9,
+		"kosten": {},
+		"ertrag": {},
+		"art": "telescope",
+		"x": 4130,
+		"ebene": 0,
+		"erneuern": 0,
+		"hitze": false,
+		"effekt": {
+			"bored": -0.25,
+			"lonely": -0.05,
+			"happy": 0.15
+		}
 	}
 ]
 

@@ -25,6 +25,17 @@ and fill their combs. Four bees then carry a honeycomb to a hungry creature outd
 ![A rain shower](docs/v0.7/rain.png)
 ![Snow during a frost](docs/v0.7/snow.png)
 
+Squirrels climb the fruit trees and bury berries, an owl hoots from the ruins at night, a falcon circles by day and chases the
+Grummel off, and a fox prowls the grove at dusk.
+
+![Squirrels, owl, falcon and fox](docs/v0.7/wild-animals.png)
+
+A brass telescope stands in the ruins. On clear nights creatures learn astronomy there, one discovery after another;
+friends standing beside the observer learn along.
+
+![Watching the stars](docs/v0.7/telescope.png)
+![The twelve discoveries in the eyepiece](docs/v0.7/astronomy.png)
+
 ![Five-fruit basket](docs/v0.7/fruit-basket.png)
 ![Family ledger](docs/v0.7/family-ledger.png)
 ![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/v0.7/teaching-words.png)
@@ -144,7 +155,7 @@ Creatures passing a worker or sleeper no longer push it away. Furniture requires
 Exhaustion can interrupt a long work order. Interrupted progress remains at the workplace, and learning reflects actual
 effects. Tea that finishes a cold grants the same temporary immunity as normal recovery.
 
-There are **24 new activities**, including woodcutting and boiling plus 22 others:
+There are **25 activities**, including woodcutting and boiling plus 23 others:
 
 | # | Activity | Inputs → result |
 |---|---|---|
@@ -172,6 +183,28 @@ There are **24 new activities**, including woodcutting and boiling plus 22 other
 | 22 | Weave cloth | 2 fibres → 1 cloth |
 | 23 | Mend bedding | 1 cloth → improve an actual nearby cot; wears with use |
 | 24 | Play the hide drum | Rhythmic activity → ease boredom and loneliness, including nearby companions |
+| 25 | Watch the stars | Clear night → the next astronomy discovery, less boredom; friends nearby learn too |
+
+## A local AI as the creature's mind (optional)
+
+![The senses view](docs/v0.7/senses.png)
+
+With [Ollama](https://ollama.com) running on the same computer, choose a model at **AI mind** in the pause menu.
+The model then does not play the game from above: it *is* one creature at a time and gets only what that creature can know.
+
+- **Senses:** it sees less far at night and in rain and never through walls. It hears sounds and speech with their direction,
+  smells food and danger close by, and feels warmth, rain, strokes and slaps. Food has a taste.
+- **Learning the world:** unknown things are described only by their looks ("a stone ring with a rope and a bucket").
+  It has to try them out, or watch somebody else, to find out what they do. It remembers what happened and where things are.
+- **Learning the language:** it hears a word together with what the speaker turns to, may say only words it knows, and can name
+  a thing it has tried. Others pick that name up, and your own teaching works as before.
+- **Still a creature:** the model only forms an intention. Hunger, fright and exhaustion win, and the inherited brain
+  keeps learning from the results.
+
+**N** shows the senses, and the status panel quotes the current thought. The AI mind is off by default, accepts only addresses on this computer
+(`127.0.0.1`, `localhost`) and sends nothing over the network. Tested with `qwen3:14b` (about 10 GB of graphics memory,
+some two seconds per thought). For a different port, set `adresse` in `ki.cfg` in the save folder.
+`-- --ki=<model>` selects a model at start.
 
 ## Controls
 | Input | Action |
@@ -194,6 +227,7 @@ There are **24 new activities**, including woodcutting and boiling plus 22 other
 | Space | pause |
 | B | brain view |
 | K | body view (chemistry, genes, islands) |
+| N | senses of the selected creature (with the AI mind) |
 | F5 | save (also autosaves every 5 minutes and on quit) |
 
 The clock at the upper right shows the part of the day, the hour and the pause status. Hover over the creature panel for its full name.

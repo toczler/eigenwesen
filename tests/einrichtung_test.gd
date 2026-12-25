@@ -129,7 +129,7 @@ func _lauf() -> void:
 	f = FileAccess.open_compressed(main.speicher_pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	f.store_var(d)
 	f.close()
-	pruefe(main._laden() and main.moebel.size() == 36, "v4 saves receive default furniture")
+	pruefe(main._laden() and main.moebel.size() == 37, "v4 saves receive default furniture")
 	pruefe(is_equal_approx(main.alle_wesen[0].gehirn.gewicht(C.HUNGER, C.K_FRUCHT, C.A_ESSEN), vorher), "old brain weights retain their category meaning")
 	var sac = main.objekte.filter(func(o): return o.kat == C.K_EI)[0]
 	pruefe(sac.daten["genom"].instinkte.size() == C.TRIEBE * C.KATEGORIEN * C.AKTIONEN, "old birth-sac genomes expand to all current categories")

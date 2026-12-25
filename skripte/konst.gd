@@ -32,8 +32,8 @@ const K_WERKBANK := 12
 const K_GLOCKE := 13
 const K_VORRAT := 14
 const K_ARBEIT := 15
-const KATEGORIEN := 39
-const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"] + ["Holzschlag", "Schöpfbrunnen", "Spaltblock", "Holzlege", "Siedekessel", "Kiesfilter", "Trinkkrug", "Teekessel", "Teetisch", "Kornbeet", "Handmühle", "Teigtrog", "Backplatte", "Brotbrett", "Wurzelbeet", "Suppentopf", "Suppenschale", "Kräuterbeet", "Mörser", "Salbentisch", "Fasergras", "Webrahmen", "Flickkorb", "Hauttrommel"]
+const KATEGORIEN := 40
+const KAT_NAMEN := ["nichts", "Frucht", "Pilz", "Klangkugel", "Ruhestatt", "Hand", "Wesen", "Kraut", "Grummel", "Wühler", "Herd", "Waschbecken", "Werkbank", "Glocke", "Vorrat"] + ["Holzschlag", "Schöpfbrunnen", "Spaltblock", "Holzlege", "Siedekessel", "Kiesfilter", "Trinkkrug", "Teekessel", "Teetisch", "Kornbeet", "Handmühle", "Teigtrog", "Backplatte", "Brotbrett", "Wurzelbeet", "Suppentopf", "Suppenschale", "Kräuterbeet", "Mörser", "Salbentisch", "Fasergras", "Webrahmen", "Flickkorb", "Hauttrommel", "Teleskop"]
 const K_EI := 100  # birth sacs; stored category ID retained, creatures do not attend to them
 
 # Body chemistry: substances in the blood (0..1). They change slowly and act on the drives.

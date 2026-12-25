@@ -93,6 +93,8 @@ Webrahmen|loom|n|Webrahmen
 Stoff|cloth|n|Webrahmen
 Flickkorb|mending basket|n|Flickkorb
 Korb|basket|n|Flickkorb
+Teleskop|telescope|n|Teleskop
+Fernrohr|spyglass|n|Teleskop
 Hauttrommel|hide drum|n|Hauttrommel
 Trommel|drum|n|Hauttrommel
 Arbeit|work|n|

@@ -13,6 +13,7 @@ extends Node2D
 ##   --koerper                open the body view (chemistry, genes, island)
 
 const Tageslicht = preload("res://skripte/tageslicht.gd")
+const Sinne = preload("res://skripte/sinne.gd")
 const C = preload("res://skripte/konst.gd")
 const S = preload("res://skripte/stimmung.gd")
 const Welt = preload("res://skripte/welt.gd")
@@ -60,6 +61,8 @@ var tageslicht: Node2D
 var frost_farbe: CanvasModulate
 var wetter: Node2D  # snow and rain on screen
 var bienen: Node2D  # skeps, foragers and honey deliveries
+var geist: Node = null  # optional mind from a local language model
+var waldtiere: Node2D  # squirrels, owl, falcon and fox
 var zaun := 0.0  # fence condition 0..1 (0 = not built); wears out, creatures repair it with timber
 var vorratslager: Dictionary = Handwerk.startvorrat()
 var arbeitsfenster: Control
@@ -162,9 +165,17 @@ func _ready() -> void:
 	bienen = preload("res://skripte/bienen.gd").new()
 	bienen.spiel = self
 	add_child(bienen)
+	waldtiere = preload("res://skripte/waldtiere.gd").new()
+	waldtiere.spiel = self
+	add_child(waldtiere)
 	var falter := preload("res://skripte/falter.gd").new()
 	falter.spiel = self
 	add_child(falter)
+	if DisplayServer.get_name() != "headless" or args.has("ki"):
+		geist = preload("res://skripte/geist.gd").new()
+		geist.spiel = self
+		add_child(geist)
+		if args.has("ki"): geist.modell = args["ki"]
 	_oberflaeche()
 	var vorherige_sprache := TranslationServer.get_locale()
 	if not (speichern_an and _laden()):
@@ -278,6 +289,7 @@ func _neue_welt(saat: int) -> void:
 		_objekt(C.K_PILZ, Vector2(x, 0))
 	_standard_moebel()
 	bienen.neu(saat)
+	waldtiere.neu(saat)
 	_objekt(C.K_NEST, Vector2(1560, 0), 1)
 	_objekt(C.K_NEST, Vector2(3880, 0))
 	for x in welt.FRUCHTWURZELN:
@@ -483,6 +495,7 @@ func sagen(text: String) -> void:
 	var woerter := Wortschatz.zerlegen(text)
 	var kat: int = lehr_ziel["kat"] if not lehr_ziel.is_empty() else _gezeigt()
 	var p: Vector2 = lehr_ziel["pos"] if not lehr_ziel.is_empty() else hand_pos
+	Sinne.grosse_stimme(text, p.x if kat >= 0 else auswahl.position.x, kat)
 	if kat >= 0 and woerter.size() == 1:
 		var lerner: Node2D = null
 		for w in alle_wesen:
@@ -858,6 +871,7 @@ func _sim(dt: float) -> void:
 			g.queue_free()
 	_hoehlenblick()
 	bienen.sim(dt)
+	waldtiere.sim(dt)
 	_oekosystem(dt)
 
 
@@ -1028,6 +1042,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					if o.kat == C.K_BALL:
 						hud.zeige(tr("Rechtsklick: zur ausgewählten Kreatur werfen."))
 				var biene: String = bienen.beruehren(hand_pos) if getragen == null else ""
+				if biene == "" and getragen == null: biene = waldtiere.beruehren(hand_pos)
 				if biene != "": hud.zeige(biene)
 				elif getragen == null:
 					for m in moebel:
@@ -1054,6 +1069,9 @@ func _unhandled_input(e: InputEvent) -> void:
 				_ansicht("gehirn")
 			KEY_K:
 				_ansicht("koerper")
+			KEY_N:
+				if geist and geist.modell != "": _ansicht("sinne")
+				else: hud.zeige(tr("Die Sinne zeigt der KI-Geist (Menü)."))
 			KEY_T:
 				_stammbaum_wechsel()
 			KEY_TAB:
@@ -1207,12 +1225,9 @@ func _thema() -> Theme:
 ## Brain and body view share the right side: opening one closes the other.
 func _ansicht(welche: String) -> void:
 	hud.stammbaum_sichtbar = false
-	if welche == "gehirn":
-		hud.gehirn_sichtbar = not hud.gehirn_sichtbar
-		hud.koerper_sichtbar = false
-	else:
-		hud.koerper_sichtbar = not hud.koerper_sichtbar
-		hud.gehirn_sichtbar = false
+	hud.gehirn_sichtbar = welche == "gehirn" and not hud.gehirn_sichtbar
+	hud.koerper_sichtbar = welche == "koerper" and not hud.koerper_sichtbar
+	hud.sinne_sichtbar = welche == "sinne" and not hud.sinne_sichtbar
 
 
 func _stammbaum_wechsel() -> void:
@@ -1223,6 +1238,7 @@ func _stammbaum_wechsel() -> void:
 		hud.familientafel.signatur = ""
 	hud.gehirn_sichtbar = false
 	hud.koerper_sichtbar = false
+	hud.sinne_sichtbar = false
 
 
 func _knopf(eltern: Node, text: String, aktion: Callable) -> Button:
@@ -1441,6 +1457,7 @@ func _menue_bauen(eltern: Node, thema: Theme) -> void:
 	if klang:
 		_regler(liste, tr("Musik"), klang.musik_lautst, func(v): klang.setze_lautstaerke(v, klang.klang_lautst))
 		_regler(liste, tr("Klänge"), klang.klang_lautst, func(v): klang.setze_lautstaerke(klang.musik_lautst, v))
+	if geist: _ki_auswahl(liste)
 	_knopf(liste, tr("Neu"), _neu_beginnen)
 	_knopf(liste, tr("Beenden"), func(): _speichern(); get_tree().quit())
 	var hilfe := Label.new()
@@ -1449,6 +1466,35 @@ func _menue_bauen(eltern: Node, thema: Theme) -> void:
 	hilfe.add_theme_font_size_override("font_size", 13)
 	liste.add_child(hilfe)
 	menue.hide()
+
+
+## Local model for the creatures' minds: off, or one of the models installed on this computer.
+func _ki_auswahl(eltern: Node) -> void:
+	var zeile := HBoxContainer.new()
+	var name := Label.new()
+	name.text = tr("KI-Geist")
+	name.custom_minimum_size.x = 110
+	zeile.add_child(name)
+	var wahl := OptionButton.new()
+	wahl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wahl.focus_mode = Control.FOCUS_NONE
+	zeile.add_child(wahl)
+	eltern.add_child(zeile)
+	var fuellen := func():
+		if not is_instance_valid(wahl): return
+		wahl.clear()
+		wahl.add_item(tr("aus"))
+		for m in geist.modelle:
+			wahl.add_item(m)
+			if m == geist.modell: wahl.select(wahl.item_count - 1)
+		if geist.modelle.is_empty():
+			wahl.add_item(tr("kein lokales Modell (Ollama)"))
+			wahl.set_item_disabled(1, true)
+	fuellen.call()
+	geist.modelle_da.connect(fuellen)
+	wahl.tree_exiting.connect(func(): if geist.modelle_da.is_connected(fuellen): geist.modelle_da.disconnect(fuellen))
+	wahl.item_selected.connect(func(i): geist.waehlen(geist.modelle[i - 1] if i > 0 else ""))
+	menue.visibility_changed.connect(func(): if menue.visible: geist.modelle_suchen())
 
 
 func _regler(eltern: Node, text: String, wert: float, aenderung: Callable) -> void:

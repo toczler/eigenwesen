@@ -102,6 +102,10 @@ static func pose(id: String, zeit: float) -> Dictionary:
 			p.links = Vector2(19, -36)
 			p.rechts = Vector2(34, -44 - (s + 1) * 7)
 			p.beugen = 4
+		"stars":
+			p.links = Vector2(22, -52)
+			p.rechts = Vector2(33, -60)
+			p.beugen = 3
 		"drum":
 			p.links = Vector2(18, -40 + s * 13)
 			p.rechts = Vector2(40, -40 - s * 13)
@@ -148,6 +152,9 @@ static func am_platz(p: Dictionary, zeit: float, ort: Callable) -> Dictionary:
 		"mend":
 			p.rechts = ort.call(Vector2(7, -69 + s * 8))
 			p.links = ort.call(Vector2(-19, -49))
+		"stars":
+			p.rechts = ort.call(Vector2(-1 + sin(zeit * 2.0) * 1.5, -72))
+			p.links = ort.call(Vector2(-15, -55))
 		"drum":
 			p.links = ort.call(Vector2(-14, -48 - maxf(0, s) * 9))
 			p.rechts = ort.call(Vector2(9, -48 - maxf(0, -s) * 9))

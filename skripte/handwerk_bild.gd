@@ -232,6 +232,21 @@ static func zeichnen(c: Node2D) -> void:
 					var a := -PI * 0.5 + (i - 1) * 0.5
 					var d := Vector2(cos(a), sin(a))
 					c.draw_line(Vector2(0, -52) + d * 14, Vector2(0, -52) + d * (20 + i % 2 * 3), Color(S.UMRISS, 0.6), 1.3, true)
+		"telescope":
+			# a brass tube on a wooden tripod, its eyepiece at the height of a creature's eye
+			for x in [-17.0, 19.0, 3.0]:
+				form(c, PackedVector2Array([Vector2(x * 0.12 - 2, -66), Vector2(x * 0.12 + 2, -66), Vector2(x + 2.4, 1), Vector2(x - 1.6, 1)]), HOLZ if x != 3.0 else HOLZ.darkened(0.2))
+			c.draw_line(Vector2(-9, -27), Vector2(11, -27), S.UMRISS, 3.0, true)
+			c.draw_line(Vector2(-9, -27), Vector2(11, -27), HOLZ.lightened(0.15), 1.6, true)
+			oval(c, Vector2(0, -67), Vector2(6, 4.5), METALL)
+			var d := Vector2(0.72, -0.69)
+			var n := Vector2(-d.y, d.x)
+			var m := Vector2(0, -73)
+			for teil in [[-27.0, -17.0, 3.4, 3.4], [-18.0, 14.0, 5.0, 6.4], [13.0, 40.0, 7.0, 8.6], [38.0, 44.0, 10.0, 10.0]]:
+				form(c, PackedVector2Array([m + d * teil[0] - n * teil[2], m + d * teil[1] - n * teil[3], m + d * teil[1] + n * teil[3], m + d * teil[0] + n * teil[2]]), Color("b98f4e").darkened(0.12 if teil[2] == 5.0 else 0.0))
+			c.draw_line(m + d * -14 - n * 2.4, m + d * 37 - n * 4.4, Color("ecd49a", 0.8), 1.6, true)
+			for k in [-17.0, 13.0]: c.draw_line(m + d * k - n * 6.6, m + d * k + n * 6.6, S.UMRISS, 1.6, true)
+			oval(c, m + d * -8 + n * 7.5, Vector2(3, 3), METALL)  # focusing knob
 		"loom":
 			# 13.12.2026 field book: outlined tapered posts on feet, round beams with end caps,
 			# warp threads, woven cloth and a wooden heddle bar (were bare lines without outline)

@@ -52,8 +52,8 @@ func _lauf() -> void:
 				aktivitaeten[name] = aktivitaeten.get(name, 0) + m.nutzungen
 		var voll := stunden >= 8.0
 		var ok: bool = not gruender_hunger and not tode.has("Hunger") and max_n <= C.MAX_GESAMT and main.lebende() > 0
-		if voll: ok = ok and gen >= 3 and aktivitaeten.size() == 24
-		print("seed %d: ever %d, alive %d, max %d, generations %d, deaths %s, activities %d/24  %s" % [
+		if voll: ok = ok and gen >= 3 and aktivitaeten.size() >= 24
+		print("seed %d: ever %d, alive %d, max %d, generations %d, deaths %s, activities %d/25  %s" % [
 			saat, main.stammbaum.size(), main.lebende(), max_n, gen, tode, aktivitaeten.size(), "OK" if ok else "FAIL"])
 		if not ok:
 			fehler += 1

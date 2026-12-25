@@ -5,6 +5,7 @@ extends Node2D
 ## Call through the static helpers, e.g. `Klang.ton("glocke", position)`; they do nothing when
 ## no instance exists (tests, headless runs).
 const C = preload("res://skripte/konst.gd")
+const Sinne = preload("res://skripte/sinne.gd")
 const S = preload("res://skripte/stimmung.gd")
 const Tageslicht = preload("res://skripte/tageslicht.gd")
 
@@ -74,6 +75,7 @@ var _feuer_takt := 0.0
 # ---------------------------------------------------------------- public helpers
 
 static func ton(name: String, wo: Vector2, hoehe := 1.0, lautst := 1.0) -> void:
+	Sinne.geraeusch(name, wo)
 	if ich != null and is_instance_valid(ich):
 		ich._spiele(name, wo, hoehe, lautst)
 
@@ -233,10 +235,17 @@ func _process(delta: float) -> void:
 	_summen_planen(delta)
 
 
+## 25.12.2026: crickets are a quiet accent now. They sing for a while, then the night is still
+## again; rain and frost silence them.
+func _grillenchor(nacht: float) -> float:
+	if nacht < 0.5 or spiel.kaelte > 0.15 or (spiel.wetter and spiel.wetter.staerke() > 0.1): return 0.0
+	return 0.085 * nacht * smoothstep(0.35, 0.8, sin(Time.get_ticks_msec() / 1000.0 * TAU / 75.0))
+
+
 func _umgebung(delta: float) -> void:
 	if spiel == null or spiel.welt == null: return
 	var nacht := Tageslicht.nacht(spiel.zeit)
-	var ziele := {"wind": lerpf(0.22, 0.12, nacht), "grillen": nacht * 0.3, "regen": spiel.wetter.staerke() * 0.42 if spiel.wetter else 0.0}
+	var ziele := {"wind": lerpf(0.22, 0.12, nacht), "grillen": _grillenchor(nacht), "regen": spiel.wetter.staerke() * 0.42 if spiel.wetter else 0.0}
 	for name in umgebung:
 		var p: AudioStreamPlayer = umgebung[name]
 		if not p.playing: p.play(randf() * 3.0)
@@ -416,6 +425,8 @@ func _proben() -> void:
 	proben["floete"] = _floete()
 	proben["regen"] = _regen()
 	proben["bienen"] = _bienen()
+	proben["eule"] = _eule()
+	proben["falke"] = _falke()
 	proben["stimme"] = _stimme(false)
 	proben["frage"] = _stimme(true)
 	proben["summen"] = _summ_ton()
@@ -643,6 +654,36 @@ func _wind() -> AudioStreamWAV:
 	return _schleife(s, 0.6)
 
 
+## Tawny call: a long "hoo", a pause, then a short stammer into a trembling end.
+func _eule() -> AudioStreamWAV:
+	var s := PackedFloat32Array()
+	s.resize(int(2.7 * RATE))
+	for ruf in [[0.0, 0.55, 0.0], [1.15, 0.12, 0.0], [1.42, 1.0, 1.0]]:
+		var n := int(float(ruf[1]) * RATE)
+		var ph := 0.0
+		for i in n:
+			var t := float(i) / RATE
+			var u := float(i) / n
+			ph += TAU * (372.0 + 26.0 * sin(PI * u)) / RATE
+			var laut := sin(PI * minf(1.0, u * 1.15 + 0.02)) * (1.0 - 0.45 * float(ruf[2]) * (0.5 + 0.5 * sin(TAU * 11.0 * t)))
+			s[int(float(ruf[0]) * RATE) + i] += (sin(ph) + 0.12 * sin(ph * 2.0) + randf_range(-0.03, 0.03)) * maxf(0.0, laut)
+	return _wav(s)
+
+
+## A few thin falling cries.
+func _falke() -> AudioStreamWAV:
+	var s := PackedFloat32Array()
+	s.resize(int(1.5 * RATE))
+	for k in 4:
+		var n := int(0.24 * RATE)
+		var ph := 0.0
+		for i in n:
+			var u := float(i) / n
+			ph += TAU * (2350.0 - 620.0 * u + 60.0 * sin(TAU * 38.0 * u * 0.24)) / RATE
+			s[int(k * 0.31 * RATE) + i] += (sin(ph) + 0.3 * sin(ph * 2.0)) * sin(PI * pow(u, 0.6)) * (0.7 + 0.1 * k)
+	return _wav(s)
+
+
 ## A skep from outside: several low wing tones that drift against each other.
 func _bienen() -> AudioStreamWAV:
 	var n := int(4.0 * RATE)
@@ -681,14 +722,14 @@ func _regen() -> AudioStreamWAV:
 	return _schleife(s, 0.5)
 
 
-## Two crickets with their own rhythm and pitch.
+## A cricket close by and a fainter one far off; a few chirps, then a pause.
 func _grillen() -> AudioStreamWAV:
 	var n := int(6.4 * RATE)
 	var s := PackedFloat32Array()
 	s.resize(n)
-	for g in [[4300.0, 0.47, 1.0], [3900.0, 0.61, 0.6]]:
-		var t0 := randf() * 0.3
-		while t0 < 6.3:
+	for g in [[3500.0, 0.62, 1.0, 0.2, 3.0], [3150.0, 0.8, 0.35, 3.4, 5.6]]:
+		var t0: float = g[3]
+		while t0 < float(g[4]):
 			for puls in 3:
 				var start := int((t0 + puls * 0.035) * RATE)
 				for k in int(0.018 * RATE):

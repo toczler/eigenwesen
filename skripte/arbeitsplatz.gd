@@ -3,6 +3,8 @@ extends "res://skripte/einrichtung.gd"
 ## Interrupted work persists; depleted harvest sites visibly regrow instead of yielding forever.
 const H = preload("res://skripte/handwerk.gd")
 const Bild = preload("res://skripte/handwerk_bild.gd")
+const Tageslicht = preload("res://skripte/tageslicht.gd")
+const Sternkunde = preload("res://skripte/sternkunde.gd")
 var bestand := 1
 var wachstum := 0.0
 var taetig := 0.0
@@ -21,7 +23,7 @@ func rezept() -> Dictionary:
 ## Click the visible tool or crown, rather than only the old seventy-pixel base box.
 func treffer(p: Vector2) -> bool:
 	var art: String = rezept().art
-	var hoehe: float = {"tree":120.0,"well":91.0,"loom":88.0,"oven":83.0,"filter":85.0,"kettle":82.0,"tea":82.0,"soup":82.0,"mortar":82.0,"sew":81.0}.get(art,70.0)
+	var hoehe: float = {"tree":120.0,"well":91.0,"loom":88.0,"oven":83.0,"filter":85.0,"kettle":82.0,"tea":82.0,"soup":82.0,"mortar":82.0,"sew":81.0,"telescope":104.0}.get(art,70.0)
 	var breite := 52.0 if art=="tree" else 42.0
 	return Rect2(-breite,-hoehe,breite*2,hoehe+8).has_point(p-position)
 
@@ -60,6 +62,9 @@ func hindernis() -> String:
 		if int(spiel.vorratslager.get(k, 0)) + int(d.ertrag[k]) > H.GRENZE: return tr("Vorrat voll")
 	var feuer = herd()
 	if d.hitze and (feuer == null or not feuer.aktiv or feuer.brennstoff <= 0): return tr("Feuer fehlt")
+	if d.id == "stars":
+		if Tageslicht.nacht(spiel.zeit) < 0.6: return tr("Zu hell für Sterne")
+		if spiel.wetter and spiel.wetter.staerke() > 0.15: return tr("Wolken verdecken den Himmel")
 	if d.id == "stoke":
 		if feuer == null: return tr("Feuer fehlt")
 		if feuer.brennstoff >= 1000: return tr("Feuer versorgt")
@@ -173,6 +178,9 @@ func benutzen(w: Node, aktion: int, dt: float) -> bool:
 			if andere != w and not andere.tot and andere.ebene == ebene and absf(andere.position.x - position.x) < 260:
 				andere.triebe[C.EINSAM] = maxf(0, andere.triebe[C.EINSAM] - 0.1)
 				andere._stoff(C.GLUECK, 0.04)
+	if d.id == "stars":
+		_sternstunde(w)
+		return true
 	nutzungen += 1
 	pause = 2 if d.id != "drum" else 12
 	arbeit = 0
@@ -180,6 +188,27 @@ func benutzen(w: Node, aktion: int, dt: float) -> bool:
 	if d.id != "drum": Klang.ton("kugel", position + Vector2(0, -45), 1.5, 0.22)  # small chime: done
 	queue_redraw()
 	return true
+
+## One look through the telescope: the next discovery. Friends standing by learn it too if they
+## already know everything before it, so knowledge is passed on.
+func _sternstunde(w: Node) -> void:
+	nutzungen += 1
+	pause = 3
+	arbeit = 0
+	var neu: int = mini(w.sternkunde, Sternkunde.LEHRE.size() - 1)
+	var entdeckt: bool = w.sternkunde <= neu
+	for x in spiel.alle_wesen:
+		if x == w or x.tot or x.ebene != ebene or absf(x.position.x - position.x) > 180.0: continue
+		if x.sternkunde == neu and entdeckt:
+			x.sternkunde = neu + 1
+			x._sagen(Sternkunde.wort(neu) + "?")
+		x.triebe[C.EINSAM] = maxf(0.0, x.triebe[C.EINSAM] - 0.1)
+	if entdeckt:
+		w.sternkunde = neu + 1
+		spiel.hud.zeige(tr("%s entdeckt: %s") % [w.name_text, Sternkunde.wort(neu)])
+	w._sagen(Sternkunde.wort(neu) + "!")
+	Klang.ton("kugel", position + Vector2(0, -80), 2.0, 0.25)
+	queue_redraw()
 
 func _wirkung(w: Node, e: Dictionary) -> void:
 	var trieb := {"hunger": C.HUNGER, "tired": C.MUEDE, "pain": C.SCHMERZ, "lonely": C.EINSAM, "bored": C.LANGEWEILE}

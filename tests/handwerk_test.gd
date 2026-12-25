@@ -44,7 +44,7 @@ func _lauf() -> void:
 	w.alter = 1800
 	w.triebe[C.LANGEWEILE] = 0.95
 	main.speicher_pfad = "user://test_handwerk.dat"
-	pruefe(H.REZEPTE.size() >= 22 and main.moebel.size() == 36, "24 new activities and additional house-side timber, splitting and firewood sites exist")
+	pruefe(H.REZEPTE.size() >= 22 and main.moebel.size() == 37, "24 new activities and additional house-side timber, splitting and firewood sites exist")
 	arbeit("woodcut")
 	pruefe(main.vorratslager.wood == 3 and not platz("woodcut").verfuegbar(), "felling creates timber and depletes the tree")
 	platz("woodcut").sim(120 / platz("woodcut").wachstempo())
@@ -144,7 +144,7 @@ func _lauf() -> void:
 	f = FileAccess.open_compressed(main.speicher_pfad, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	f.store_var(d)
 	f.close()
-	pruefe(main._laden() and main.moebel.size() == 36, "v5 worlds receive the missing workplaces once")
+	pruefe(main._laden() and main.moebel.size() == 37, "v5 worlds receive the missing workplaces once")
 	pruefe(is_equal_approx(main.alle_wesen[0].gehirn.gewicht(C.HUNGER, C.K_FRUCHT, C.A_ESSEN), gewicht), "v5 learned weights keep their old meaning")
 	pruefe(main.alle_wesen[0].gehirn.gewicht(C.HUNGER, H.kategorie("bread"), C.A_SPIELEN) == 0, "v5 creatures get no invented learned work skills")
 	var sac = main.objekte.filter(func(o): return o.kat == C.K_EI)[0]

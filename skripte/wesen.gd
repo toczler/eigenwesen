@@ -2,6 +2,7 @@ extends Node2D
 ## A creature: body chemistry (drives), behaviour and drawing. Decisions come from the brain (gehirn.gd).
 
 const Arbeitsgesten = preload("res://skripte/arbeitsgesten.gd")
+const Sinne = preload("res://skripte/sinne.gd")
 const C = preload("res://skripte/konst.gd")
 const Gehirn = preload("res://skripte/gehirn.gd")
 const Genom = preload("res://skripte/genom.gd")
@@ -69,6 +70,16 @@ var ziel_x := 0.0
 var ziel_e := 0  # floor for wandering / going away
 var aktion_zeit := 0.0  # time since arriving at the target (or since the start)
 var arbeitsauftrag := false
+var sternkunde := 0  # discoveries made at the telescope
+var erfahrung := {}  # category * 10 + action -> [times, average reward, what it changed]
+var tagebuch: Array = []  # the last few things it did and how they felt
+var abgeschaut := {}  # the same key -> [who, what it changed], seen in others
+var orte := {}  # category -> [x, floor] where it last saw such a thing
+var eindruecke: Array = []  # [text, age] of things heard and felt lately (sinne.gd)
+var reise := false  # on a longer walk of its own choice
+var vorsatz := {}  # intention from the local model (geist.gd) {"k", "a", "bis"}
+var innere_stimme := ""
+var innere_zeit := -99.0
 var futtersuche := false  # transient survival search; normal decisions resume after eating
 var gesamt_zeit := 0.0  # time since the decision; never reset, ends any action after 25 s
 var angekommen := false
@@ -313,7 +324,7 @@ const KETTEN := [["clean_water", ["boil", "stoke", "water", "filter"]],
 func _arbeitsteilung(wahl: Array) -> Array:
 	var o = wahl[0]
 	if wahl[2] != C.A_SPIELEN or not is_instance_valid(o) or not o.has_method("rezept"): return wahl
-	if _befehl_bonus(wahl[1], wahl[2]) > 0.0: return wahl
+	if _befehl_bonus(wahl[1], wahl[2]) + _vorsatz_bonus(wahl[1], wahl[2]) > 0.0: return wahl
 	var r: Dictionary = o.rezept()
 	if r.ertrag.is_empty() and r.id != "stoke": return wahl
 	var lager: Dictionary = spiel.vorratslager
@@ -390,7 +401,7 @@ func _entscheiden() -> void:
 			weg += absi(_ebene_von(kand[0]) - ebene) * 0.03
 		for a in aktionen:
 			var s: float = gehirn.bewertung(triebe, k, a) + rng.randf() * gehirn.neugier - weg
-			s += _befehl_bonus(k, a)
+			s += _befehl_bonus(k, a) + _vorsatz_bonus(k, a)
 			if s > beste:
 				beste = s
 				wahl = [kand[0], k, a]
@@ -411,6 +422,9 @@ func _entscheiden() -> void:
 	befolgt = _befehl_bonus(ziel_kat, aktion) > 0.0
 	if befolgt:
 		befehl = {}
+	var plan := vorsatz
+	vorsatz = {}
+	reise = false
 	if befolgt or rng.randf() < 0.35:
 		_sprechen()
 	aktion_zeit = 0.0
@@ -424,6 +438,10 @@ func _entscheiden() -> void:
 		if futtersuche:
 			ziel_e = 0
 			ziel_x = _futter_suchziel()
+		elif plan.has("x") and plan.a == aktion:
+			reise = true
+			ziel_e = plan.e
+			ziel_x = plan.x
 		elif spiel.welt.im_haus(position.x) and rng.randf() < 0.3:
 			# explore another floor of the house
 			ziel_e = rng.randi() % spiel.welt.EBENEN
@@ -564,7 +582,7 @@ func _ausfuehren(dt: float) -> void:
 				_beenden()
 		C.A_UMHER:
 			triebe[C.LANGEWEILE] -= dt * 0.012
-			if _gehe_zu(ziel_x, dt, ziel_e) or aktion_zeit > (65.0 if futtersuche else 12.0):
+			if _gehe_zu(ziel_x, dt, ziel_e) or aktion_zeit > (65.0 if futtersuche else (30.0 if reise else 12.0)):
 				_beenden()
 		C.A_WEG:
 			if _gehe_zu(ziel_x, dt, ziel_e) or aktion_zeit > 5.0:
@@ -744,6 +762,7 @@ func _beenden() -> void:
 	if aktion < 0:
 		return
 	var belohnung: float = gehirn.lernen(triebe_vorher, triebe, ziel_kat, aktion, extern, AUFWAND)
+	_erfahren(belohnung)
 	if befolgt:
 		# obeying pays off (or not): next time a command counts more (or less)
 		gehorsam = clampf(gehorsam + 0.3 * belohnung, 0.05, 1.0)
@@ -769,6 +788,7 @@ func geschlagen(g) -> void:
 	_stoff(C.ADRENALIN, 0.6)
 	freude = -1.0
 	_effekt("au")
+	Sinne.eindruck(self, tr("Die dunkle Gestalt hat dich geschlagen. Das tut weh."))
 	if g != null:
 		g.wut = 1.0
 	if rng.randf() < 0.35:
@@ -895,6 +915,32 @@ func _befehl_bonus(k: int, a: int) -> float:
 	return gehorsam * 1.2
 
 
+## What it made up its mind to do (geist.gd): stronger than habit, weaker than hunger or exhaustion,
+## which are settled after the choice.
+func _vorsatz_bonus(k: int, a: int) -> float:
+	if vorsatz.is_empty() or vorsatz.k != k or vorsatz.a != a or alter > vorsatz.bis: return 0.0
+	return 1.6
+
+
+## Remember what this action was like, in words the creature could think.
+func _erfahren(belohnung: float) -> void:
+	if ziel_kat == C.K_NICHTS or not angekommen or triebe_vorher.size() != C.TRIEBE: return
+	var teile := PackedStringArray()
+	for t in C.TRIEBE:
+		var d := triebe[t] - triebe_vorher[t]
+		if absf(d) >= 0.08: teile.append(tr(C.TRIEB_NAMEN[t]) + tr(" stieg" if d > 0.0 else " sank"))
+	var schl := ziel_kat * 10 + aktion
+	var e: Array = erfahrung.get(schl, [0, 0.0, ""])
+	var n: int = e[0] + 1
+	erfahrung[schl] = [n, lerpf(e[1], belohnung, 1.0 / mini(n, 8)), ", ".join(teile)]
+	Sinne.vorgemacht(self, schl, ", ".join(teile))
+	if aktion == C.A_ESSEN and Sinne.GESCHMACK.has(ziel_kat): Sinne.eindruck(self, tr("Es schmeckte %s.") % tr(Sinne.GESCHMACK[ziel_kat]))
+	if teile.is_empty(): return
+	var wort := _wort_fuer(nomen, ziel_kat)
+	tagebuch.append("%s: %s" % [Wortschatz.zeige(wort) if wort != "" else tr(C.AKT_NAMEN[aktion]), ", ".join(teile)])
+	if tagebuch.size() > 4: tagebuch.pop_front()
+
+
 ## Say what it is about to do, with the words it knows. Others nearby pick the words up.
 func _sprechen() -> void:
 	var n := _wort_fuer(nomen, ziel_kat) if ziel_kat != C.K_NICHTS else ""
@@ -920,6 +966,7 @@ func _sprechen() -> void:
 func _sagen(text: String) -> void:
 	sprechblase = text
 	sprech_zeit = 2.5
+	Sinne.rede(self, text)
 	var jetzt := Time.get_ticks_msec() / 1000.0
 	if jetzt - float(get_meta("stimme_t", -9.0)) > 1.4:  # a coo, not a chatter
 		set_meta("stimme_t", jetzt)
@@ -936,6 +983,7 @@ func streicheln() -> void:
 	triebe[C.EINSAM] = maxf(0.0, triebe[C.EINSAM] - 0.2)
 	freude = 1.0
 	_effekt("herz")
+	Sinne.eindruck(self, tr("Eine große Hand streicht dir sanft über den Kopf."))
 	_bestaerken(0.12)
 
 
@@ -947,6 +995,7 @@ func klapsen() -> void:
 	triebe[C.SCHMERZ] = minf(1.0, triebe[C.SCHMERZ] + 0.25)
 	freude = -1.0
 	_effekt("au")
+	Sinne.eindruck(self, tr("Eine große Hand gibt dir einen Klaps. Das tut weh."))
 	_bestaerken(-0.15)
 
 
@@ -980,7 +1029,7 @@ func speichern() -> Dictionary:
 		"vater_genom": vater_genom.speichern() if vater_genom else null,
 		"genom": genom.speichern(), "w": gehirn.w, "x": position.x, "seed": rng.seed, "state": rng.state,
 		"krank": krank, "immun": immun, "nomen": nomen, "verben": verben, "gehorsam": gehorsam, "kategorien": C.KATEGORIEN,
-		"stoffe": stoffe, "ebene": ebene}
+		"stoffe": stoffe, "ebene": ebene, "sternkunde": sternkunde, "erfahrung": erfahrung, "tagebuch": tagebuch, "abgeschaut": abgeschaut, "orte": orte}
 
 
 func laden(d: Dictionary) -> void:
@@ -989,7 +1038,7 @@ func laden(d: Dictionary) -> void:
 	gehirn.lernrate = genom.gene["lernrate"]
 	gehirn.neugier = genom.gene["neugier"]
 	gehirn.w = C.umbauen(d["w"], alte_kat)
-	for n in ["krank", "immun", "nomen", "verben", "gehorsam", "stoffe", "ebene"]:
+	for n in ["krank", "immun", "nomen", "verben", "gehorsam", "stoffe", "ebene", "sternkunde", "erfahrung", "tagebuch", "abgeschaut", "orte"]:
 		if d.has(n):
 			set(n, d[n])
 	farbe = genom.farbe()

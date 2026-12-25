@@ -2,7 +2,11 @@
 
 ## 0.7.0 – unreleased
 - Bees: two straw skeps with seven foragers each. By day, in dry and mild weather, they visit bushes, fruit trees and meadow flowers, ripen berries a little sooner and fill combs. Four bees carry a finished honeycomb to a hungry creature outdoors, or to the doorstep of the house. Honey feeds, soothes and cheers up. Click a skep to send honey to the selected creature.
-- Butterflies by day and fireflies at night.
+- Telescope in the eastern ruins: on clear nights creatures observe the sky and learn astronomy in twelve steps, from the moon's borrowed light to distant galaxies. Friends standing by learn along, and the round eyepiece shows what the selected creature sees.
+- Optional AI mind: a language model on your own computer (Ollama) can think for the creatures. Off by default, chosen in the menu, local addresses only. See the README.
+- Senses for the AI mind: sight, hearing, smell, touch and taste, a memory for places, and learning by watching others. **N** shows what the selected creature perceives.
+- Wild animals: squirrels, an owl, a falcon and a fox.
+- Butterflies by day and fireflies at night; crickets sing softly now and then.
 - Day and night: a sun and a moon that rise and set behind the hills, a warm sky at dusk and dawn, moon phases over eight nights, more stars, and windows that show the sky outside. The clock now shows the hour instead of the elapsed cycle time. Creatures tire sooner at night and later by day; the daily average is unchanged.
 - Weather you can see: snowfall and a snow cover during frost, and passing rain showers that water the garden beds.
 - Friendlier creatures: pear-shaped body with a light belly, big head, round eyes, leaf ears and a leafy sprout. The young in the birth sac match. Limbs are drawn as one continuous shape. The gene shown as back shape is now ear shape.

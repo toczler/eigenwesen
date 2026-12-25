@@ -3,6 +3,44 @@ extends RefCounted
 
 const EN := {
 	"Tag": "Day", "Abend": "Dusk", "Nacht": "Night", "Morgen": "Dawn",
+	"Eichhörnchen: Vergessene Vorräte werden manchmal zu Beerenbüschen": "Squirrel: forgotten stores sometimes grow into berry bushes",
+	"Eule: Sie schläft am Tag und gleitet nachts lautlos umher": "Owl: it sleeps by day and glides silently at night",
+	"Falke: Er stößt auf den Grummel herab, sobald er ihn sieht": "Falcon: it stoops at the Grummel as soon as it sees it",
+	"Fuchs: Er streift nachts umher und jagt, wenn es zu viele Wühler gibt": "Fox: it roams at night and hunts when there are too many burrowers",
+	"Teleskop": "Telescope",
+	"Sterne beobachten": "watch the stars",
+	"Zu hell für Sterne": "Too bright for stars",
+	"Wolken verdecken den Himmel": "Clouds hide the sky",
+	"%s entdeckt: %s": "%s discovers: %s",
+	"Kennt %d Wörter · Sternkunde %d/%d": "Knows %d words · Astronomy %d/%d",
+	"KI-Geist": "AI mind",
+	"aus": "off",
+	"Suche …": "Searching …",
+	"kein lokales Modell (Ollama)": "no local model (Ollama)",
+	"Mond": "Moon",
+	"Mondphase": "Moon phase",
+	"Krater": "Crater",
+	"Stern": "Star",
+	"Sternfarbe": "Star colour",
+	"Planet": "Planet",
+	"Monde": "Moons",
+	"Ringe": "Rings",
+	"Doppelstern": "Double star",
+	"Sternhaufen": "Star cluster",
+	"Nebel": "Nebula",
+	"Galaxie": "Galaxy",
+	"Der Mond leuchtet nicht selbst. Er wirft das Licht der Sonne zurück.": "The moon does not shine by itself. It reflects the light of the sun.",
+	"Der Mond wechselt seine Gestalt, weil wir seine beleuchtete Hälfte von verschiedenen Seiten sehen.": "The moon changes its shape because we see its sunlit half from different sides.",
+	"Einschläge von Gesteinsbrocken haben die Krater hinterlassen.": "Impacts of rocks left the craters behind.",
+	"Sterne sind ferne Sonnen. Nur der weite Weg macht sie klein.": "Stars are distant suns. Only the long way makes them small.",
+	"Blaue Sterne sind heißer als rote.": "Blue stars are hotter than red ones.",
+	"Planeten wandern langsam zwischen den Sternen, denn sie kreisen um die Sonne.": "Planets wander slowly among the stars because they circle the sun.",
+	"Auch andere Planeten haben Monde. Vier helle Punkte wechseln jede Nacht ihren Platz.": "Other planets have moons too. Four bright dots change places every night.",
+	"Die Ringe eines Planeten bestehen aus unzähligen Brocken aus Eis und Stein.": "The rings of a planet are made of countless pieces of ice and rock.",
+	"Manche Sterne sind zu zweit und kreisen umeinander.": "Some stars come in pairs and circle each other.",
+	"Sterne entstehen in Gruppen und bleiben lange beisammen.": "Stars are born in groups and stay together for a long time.",
+	"In leuchtenden Nebeln aus Gas und Staub entstehen neue Sterne.": "New stars are born in glowing nebulae of gas and dust.",
+	"Eine Galaxie besteht aus Milliarden Sternen. Ihr Licht war Millionen Jahre unterwegs.": "A galaxy is made of billions of stars. Its light has travelled for millions of years.",
 	"Die Bienen bringen %s Honig": "The bees bring %s some honey",
 	"Die Bienen bringen Honig zur Haustür": "The bees bring honey to the doorstep",
 	"Die Bienen sind schon unterwegs": "The bees are already on their way",
@@ -224,6 +262,6 @@ const EN := {
 static func registrieren() -> void:
 	var t := Translation.new()
 	t.locale = "en"
-	for k in EN:
-		t.add_message(k, EN[k])
+	for liste in [preload("res://skripte/sprache_sinne.gd").EN, EN]:
+		for k in liste: t.add_message(k, liste[k])
 	TranslationServer.add_translation(t)

@@ -5,6 +5,9 @@ const C = preload("res://skripte/konst.gd")
 
 var spiel: Node
 var gehirn_sichtbar := false
+var sinne_sichtbar := false  # what the local model perceives as this creature (N)
+var _sinne_text: PackedStringArray = []
+var _sinne_t := 0.0
 var gehirn_seite := 0
 var stammbaum_sichtbar := false
 var familientafel: PanelContainer
@@ -13,6 +16,7 @@ var status_flaeche: Control
 var detail_flaeche: Control
 var tagesanzeige: Label
 const Tageslicht = preload("res://skripte/tageslicht.gd")
+const Sternkunde = preload("res://skripte/sternkunde.gd")
 var meldung := ""
 var meldung_zeit := 0.0
 
@@ -231,6 +235,8 @@ func _draw() -> void:
 		if spiel.lebende() == 0 and eier == 0:
 			_zettel_zeilen(200, [[tr("Alle Wesen sind gestorben – füge eine Fruchtblase hinzu."), 20]])
 		return
+	if sinne_sichtbar and spiel.geist and spiel.geist.modell != "": _sinne(w)
+	else: _okular(w)
 	# --- status panel
 	draw_set_transform(Vector2(0, 48))
 	var panel := status_rechteck(w)
@@ -251,7 +257,7 @@ func _draw() -> void:
 	_balken(Rect2(132, gy + 2, 196, 15), w.gesundheit, Color("87956b") if w.gesundheit > 0.4 else Color("b26256"))
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, GEDIMMT)
-	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
+	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Sternkunde %d/%d") % [w.woerter(), w.sternkunde, Sternkunde.LEHRE.size()] if w.sternkunde > 0 else tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
 	var worte := _wortzeile(w)
 	var wg := 13
 	while wg > 10 and ThemeDB.fallback_font.get_string_size(worte, HORIZONTAL_ALIGNMENT_LEFT, -1, wg).x > 304.0: wg -= 1
@@ -261,7 +267,9 @@ func _draw() -> void:
 	for i in zeilen.size():
 		_text(Vector2(24,gy+78+i*17),zeilen[i],13,Color("a04e43"),306)
 	var zusatz := maxi(0,zeilen.size()-1)*17
-	_text(Vector2(24,gy+102+zusatz),w.gedanke,15,TEXT,306)
+	if spiel.geist and spiel.geist.modell != "" and w.innere_stimme != "" and w.alter - w.innere_zeit < 60.0:
+		_innere_stimme(w.innere_stimme, Vector2(24, gy + (102 + zusatz if not zeilen.is_empty() else 86)), zeilen.is_empty())
+	else: _text(Vector2(24,gy+102+zusatz),w.gedanke,15,TEXT,306)
 	_text(Vector2(24,gy+122+zusatz),tr("Letzte Belohnung: %+.2f") % w.letzte_belohnung,13,GEDIMMT)
 
 	draw_set_transform(Vector2(0, 48))
@@ -269,6 +277,62 @@ func _draw() -> void:
 		_gehirn(w)
 	elif koerper_sichtbar:
 		_koerper(w)
+
+
+## A thought from the local model, in quotation marks, on two lines when there is room.
+func _innere_stimme(text: String, p: Vector2, zweizeilig: bool) -> void:
+	var f := ThemeDB.fallback_font
+	var zeilen := [""]
+	for wort in (tr("„%s“") % text).split(" ", false):
+		var probe: String = (zeilen[-1] + " " + wort).strip_edges()
+		if f.get_string_size(probe, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= 300.0: zeilen[-1] = probe
+		elif zweizeilig and zeilen.size() < 2: zeilen.append(wort)
+		else:
+			zeilen[-1] += "…"
+			break
+	for i in zeilen.size(): _text(p + Vector2(0, i * 17), zeilen[i], 13, S.AKZENT.darkened(0.25), 306)
+
+
+## The view through the telescope while the selected creature observes, with one line of astronomy.
+func _okular(w) -> void:
+	if gehirn_sichtbar or koerper_sichtbar or stammbaum_sichtbar or not is_instance_valid(w.ziel) or w.ziel_kat != C.K_ARBEIT + 24 or not w.am_ziel or not w.ziel.arbeitet(): return
+	var i := mini(w.sternkunde, Sternkunde.LEHRE.size() - 1)
+	var m := Vector2(size.x - 130.0, 190.0)
+	Sternkunde.zeichnen(self, m, 84.0, i, w.aktion_zeit)
+	_zettel_mitte(Vector2(size.x - 14.0, m.y + 122.0), Sternkunde.satz(i))
+
+
+## What the creature sees, hears, smells and feels, and what it makes of it.
+func _sinne(w) -> void:
+	if Time.get_ticks_msec() / 1000.0 - _sinne_t > 0.5 or _sinne_text.is_empty():
+		_sinne_t = Time.get_ticks_msec() / 1000.0
+		_sinne_text = spiel.geist.sinne(w)
+		if _sinne_text.is_empty(): _sinne_text.append(tr("Gerade ist es still."))
+		var orte := PackedStringArray()
+		for k in w.orte: orte.append(spiel.geist._ding(w, k))
+		if not orte.is_empty(): _sinne_text.append(tr("Erinnert sich an: %s.") % ", ".join(orte))
+		if not w.tagebuch.is_empty(): _sinne_text.append(tr("Zuletzt getan: %s.") % " / ".join(PackedStringArray(w.tagebuch)))
+	var f := ThemeDB.fallback_font
+	var hoehe := 44.0
+	for z in _sinne_text: hoehe += f.get_multiline_string_size(z, HORIZONTAL_ALIGNMENT_LEFT, 380.0, 13).y + 6.0
+	var r := Rect2(size.x - 424.0, 60.0, 410.0, minf(hoehe + 8.0, size.y - 180.0))
+	_box(r)
+	_text(r.position + Vector2(14, 27), tr("Sinne"), 18)
+	var y := r.position.y + 50.0
+	for z in _sinne_text:
+		var h := f.get_multiline_string_size(z, HORIZONTAL_ALIGNMENT_LEFT, 380.0, 13).y
+		if y + h > r.end.y: break
+		draw_multiline_string(f, Vector2(r.position.x + 14.0, y), z, HORIZONTAL_ALIGNMENT_LEFT, 380.0, 13, -1, TEXT)
+		y += h + 6.0
+
+
+## A paper label with its right edge at p.x, wrapped to a readable width.
+func _zettel_mitte(p: Vector2, text: String) -> void:
+	var f := ThemeDB.fallback_font
+	var g := f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, 236.0, 13)
+	var r := Rect2(p.x - 256.0, p.y - 16.0, 256.0, g.y + 14.0)
+	_box(r)
+	draw_multiline_string(f, r.position + Vector2(10, 20), text, HORIZONTAL_ALIGNMENT_CENTER, 236.0, 13, -1, TEXT)
 
 
 func _farbe_wert(v: float, faktor := 1.6) -> Color:
