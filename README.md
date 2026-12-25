@@ -268,6 +268,8 @@ godot --headless --path . -s tests/einrichtung_test.gd -- --keinspeichern   # fu
 godot --headless --path . -s tests/oeko_test.gd -- --keinspeichern          # chemistry, house, ladders, grove ecosystem
 godot --headless --path . -s tests/wuehler_test.gd -- --keinspeichern       # burrows in stages, hoarding, store, save/load
 godot --headless --path . -s tests/bienen_test.gd -- --keinspeichern        # bees, weather, honey delivery, save/load
+godot --headless --path . -s tests/waldtiere_test.gd -- --keinspeichern     # squirrels, owl, falcon, fox
+godot --headless --path . -s tests/geist_test.gd -- --keinspeichern         # optional AI mind, senses (no model needed)
 ```
 
 ## Notes

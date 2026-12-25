@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 – unreleased
+## 0.7.0 – 2026-12-26
 - Bees: two straw skeps with seven foragers each. By day, in dry and mild weather, they visit bushes, fruit trees and meadow flowers, ripen berries a little sooner and fill combs. Four bees carry a finished honeycomb to a hungry creature outdoors, or to the doorstep of the house. Honey feeds, soothes and cheers up. Click a skep to send honey to the selected creature.
 - Telescope in the eastern ruins: on clear nights creatures observe the sky and learn astronomy in twelve steps, from the moon's borrowed light to distant galaxies. Friends standing by learn along, and the round eyepiece shows what the selected creature sees.
 - Optional AI mind: a language model on your own computer (Ollama) can think for the creatures. Off by default, chosen in the menu, local addresses only. See the README.
