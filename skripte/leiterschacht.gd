@@ -8,7 +8,7 @@ const HOLM_ABSTAND := 14.0
 
 static func _form(ci: CanvasItem, p: PackedVector2Array, f: Color, rand := 1.0) -> void:
 	ci.draw_colored_polygon(p, f)
-	ci.draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, rand)
+	ci.draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, rand, true)
 
 
 static func zeichnen(ci: CanvasItem, x: float, oben: float, unten: float, boeden: Array, innen: float) -> void:

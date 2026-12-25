@@ -68,7 +68,7 @@ static func pose(id: String, zeit: float) -> Dictionary:
 			p.rechts = Vector2(42 + s * 5, -34)
 			p.beugen = 3 + maxf(0, s) * 4
 		"bread":
-			p.rechts = Vector2(28, -35 - (s + 1) * 7)
+			p.rechts = Vector2(28, -37 - (s + 1) * 9)
 			p.links = Vector2(19, -31)
 		"vegetables":
 			p.links = Vector2(23, -12 - maxf(0, s) * 18)
@@ -81,7 +81,7 @@ static func pose(id: String, zeit: float) -> Dictionary:
 			p.links = Vector2(18, -36)
 			p.rechts = Vector2(29, -39 - (s + 1) * 6)
 		"herbs":
-			p.links = Vector2(16, -34)
+			p.links = Vector2(14, -30)
 			p.rechts = Vector2(35 + s * 6, -20 + q * 9)
 			p.beugen = 10 + q * 2
 		"salve":
@@ -92,7 +92,7 @@ static func pose(id: String, zeit: float) -> Dictionary:
 			p.links = Vector2(31, -36)
 			p.rechts = Vector2(23 + s * 8, -39 + q * 2)
 		"reeds":
-			p.links = Vector2(25, -41)
+			p.links = Vector2(17, -33)
 			p.rechts = Vector2(34 + s * 12, -22 + q * 5)
 			p.beugen = 9
 		"weave":
@@ -114,6 +114,48 @@ static func am_filter(p: Dictionary, mund: Vector2) -> Dictionary:
 	p.links = p.rechts + Vector2(-9, 8).rotated(p.neigung)
 	return p
 
+## 25.12.2026: hands meet the real fixture. `ort` converts a point of the workplace drawing into the
+## creature's own space, so the crank, pestle, ladle or needle is held at every body size and from
+## both sides, and nobody works with a second copy of the tool beside the one on the bench.
+static func am_platz(p: Dictionary, zeit: float, ort: Callable) -> Dictionary:
+	var s := sin(zeit * 5)
+	var q := cos(zeit * 5)
+	match p.id:
+		"boil", "brew", "soup":
+			p.kelle = ort.call(Vector2(s * 9, -57 + q * 1.5))
+			p.rechts = p.kelle + Vector2(-4, -13)
+			p.links = ort.call(Vector2(-21, -49))
+		"mill":
+			p.rechts = ort.call(Vector2(q * 18, -59 + s * 6))
+			p.links = ort.call(Vector2(-24, -43))
+		"knead":
+			p.links = ort.call(Vector2(-15 + s * 4, -48 + q * 2))
+			p.rechts = ort.call(Vector2(9 - s * 4, -51 + q * 2))
+		"bake":
+			p.schieber = ort.call(Vector2(-7 + s * 7, -21))
+			p.rechts = p.schieber + Vector2(-13, -5)
+			p.links = p.schieber + Vector2(-27, -10)
+		"eat_soup":
+			p.links = ort.call(Vector2(-20, -47))
+			p.rechts = ort.call(Vector2(-6, -57)).lerp(Vector2(24, -57), (s + 1) * 0.5)
+		"salve":  # the mortar makes the salve
+			p.rechts = ort.call(Vector2(4 + s * 2, -70))
+			p.links = ort.call(Vector2(-21, -48))
+		"heal":
+			p.spatel = ort.call(Vector2(-1 + s * 3, -55 + maxf(0, q) * 2))
+			p.rechts = p.spatel + Vector2(3, -10)
+			p.links = ort.call(Vector2(-30, -45))
+		"mend":
+			p.rechts = ort.call(Vector2(7, -69 + s * 8))
+			p.links = ort.call(Vector2(-19, -49))
+		"drum":
+			p.links = ort.call(Vector2(-14, -48 - maxf(0, s) * 9))
+			p.rechts = ort.call(Vector2(9, -48 - maxf(0, -s) * 9))
+	# nobody's arms grow: a hand that would be out of reach stops short
+	p.rechts = Vector2(11, -51) + (p.rechts - Vector2(11, -51)).limit_length(43)
+	p.links = Vector2(-2, -54) + (p.links - Vector2(-2, -54)).limit_length(46)
+	return p
+
 static func zeichnen(c: CanvasItem, p: Dictionary, zeit: float) -> void:
 	var l: Vector2 = p.links
 	var r: Vector2 = p.rechts
@@ -121,69 +163,77 @@ static func zeichnen(c: CanvasItem, p: Dictionary, zeit: float) -> void:
 		"woodcut", "split":
 			var richtung := (r - l).normalized()
 			var kopf := r + richtung * 21
-			c.draw_line(l - richtung * 9, kopf, Color("251d24"), 5)
-			c.draw_line(l - richtung * 9, kopf, HOLZ, 3)
+			c.draw_line(l - richtung * 9, kopf, Color("251d24"), 5, true)
+			c.draw_line(l - richtung * 9, kopf, HOLZ, 3, true)
 			B.axtkopf(c,kopf,richtung)
 		"water":
-			c.draw_polyline(PackedVector2Array([Vector2(34, -88), r, l, l + Vector2(0, 20)]), Color("b19b70"), 1.5)
+			c.draw_polyline(PackedVector2Array([Vector2(34, -88), r, l, l + Vector2(0, 20)]), Color("b19b70"), 1.5, true)
 		"stoke":
-			c.draw_line(l, r + Vector2(6, -2), Color("392c28"), 10)
-			c.draw_line(l, r + Vector2(6, -2), HOLZ, 6)
-			c.draw_circle(r + Vector2(6, -2), 3, Color("c4a374"))
+			# a log with bark and a cut face, like those on the pile
+			var a := l + Vector2(-3, -2)
+			var b := r + Vector2(6, -3)
+			var n := (b - a).normalized().orthogonal() * 5.0
+			B.form(c, PackedVector2Array([a - n, b - n, b + n, a + n]), HOLZ)
+			B.oval(c, b, Vector2(3.4, 5.2), Color("c4a374"))
 		"boil", "soup", "brew":
-			c.draw_line(r - Vector2(3, 5), r + Vector2(4, 20), HOLZ, 3)
-			if p.id == "soup": B.oval(c, r + Vector2(4, 20), Vector2(5, 3), EISEN)
-			if p.id == "brew":
-				for i in 3: c.draw_line(l, l + Vector2(-5 + i * 4, -12), Color("88916b"), 2)
-		"filter", "drink", "tea":
+			var ende: Vector2 = p.get("kelle", r + Vector2(4, 13))
+			var griff := r + (r - ende).normalized() * 7.0
+			c.draw_line(griff, ende, B.S.UMRISS, 4.4, true)
+			c.draw_line(griff, ende, HOLZ.lightened(0.15), 2.6, true)
+			if p.id == "brew":  # herbs in the other hand
+				for i in 3: B.S.blatt(c, l, l + Vector2(-7 + i * 6, -11), 2.4, Color("88916b"), Color(B.S.UMRISS, 0.4))
+		"tea":
+			var w: float = p.neigung
+			B.tasse(c, r + Vector2(-5, 7).rotated(w), Color("967265"), w, 0.62)
+			for i in 2: c.draw_line(r + Vector2(i * 5 - 8, -12), r + Vector2(i * 5 - 9, -19), Color(0.8, 0.75, 0.65, 0.6), 1.2, true)
+		"filter", "drink":
 			var winkel: float = p.neigung
-			B.krug(c,r,winkel,HOLZ if p.id == "filter" else EISEN if p.id == "drink" else Color("967265"))
+			B.krug(c,r,winkel,HOLZ if p.id == "filter" else EISEN)
 			if p.id == "filter" and winkel > 0.55:
 				var mund := r + Vector2(10, -12).rotated(winkel)
-				c.draw_polyline(PackedVector2Array([mund, mund + Vector2(3, 8), mund + Vector2(3, 26)]), Color("a8b8b2"), 1.5)
-			if p.id == "tea":
-				for i in 2: c.draw_line(r + Vector2(i * 5 - 2, -15), r + Vector2(i * 5 - 3, -22), Color(0.8, 0.75, 0.65, 0.5), 1)
+				c.draw_polyline(PackedVector2Array([mund, mund + Vector2(3, 8), mund + Vector2(3, 26)]), Color("a8b8b2"), 1.5, true)
 		"grain", "herbs", "reeds":
 			for i in 4:
 				var spitze := l + Vector2(-8 + i * 5, -13 - i % 2 * 5)
-				c.draw_line(l, spitze, Color("8b9268"), 1.5)
-				c.draw_circle(spitze, 2, Color("c4a374") if p.id == "grain" else Color("88916b"))
-			if p.id == "reeds":
-				c.draw_line(r, r + Vector2(6, -7), HOLZ, 3)
-				c.draw_arc(r + Vector2(5, -14), 9, -PI * 0.7, PI * 0.65, 12, EISEN, 2)
-			elif p.id == "grain": c.draw_line(r, r + Vector2(11, -3), EISEN, 2)
-		"mill":
-			c.draw_line(r, Vector2(31, -31), HOLZ, 3)
-		"knead":
-			B.oval(c, (l + r) / 2 + Vector2(0, 4), Vector2(15 + sin(zeit * 5) * 3, 6), Color("c4a374"))
-		"bake":
-			c.draw_line(l - Vector2(5, -3), r + Vector2(7, 3), EISEN, 3)
-			B.oval(c, (l + r) / 2 + Vector2(0, -3), Vector2(12, 6), Color("b17d4d"))
+				c.draw_line(l, spitze, Color("8b9268"), 1.5, true)
+				c.draw_circle(spitze, 2, Color("c4a374") if p.id == "grain" else Color("88916b"), true, -1.0, true)
+			if p.id != "herbs":  # sickle: wooden grip, tapering curved blade
+				c.draw_line(r + Vector2(-2, 2), r + Vector2(5, -5), B.S.UMRISS, 4.6, true)
+				c.draw_line(r + Vector2(-2, 2), r + Vector2(5, -5), HOLZ, 2.8, true)
+				var aussen := PackedVector2Array()
+				var innen := PackedVector2Array()
+				for i in 15:
+					var a := PI * 0.75 + PI * 1.05 * i / 14.0
+					var m := r + Vector2(13, -9)
+					aussen.append(m + Vector2(cos(a), sin(a)) * 11.0)
+					innen.append(m + Vector2(0.6, 0.6) + Vector2(cos(a), sin(a)) * (11.0 - 2.8 * sin(PI * i / 14.0) - 0.4))
+				innen.reverse()
+				aussen.append_array(innen)
+				B.S.lasur(c, aussen, Color("a9aaa0"))
+				c.draw_polyline(aussen + PackedVector2Array([aussen[0]]), B.S.UMRISS, 0.9, true)
+		"bake":  # a wooden peel carries the loaf into the chamber
+			var blatt: Vector2 = p.get("schieber", r + Vector2(13, 5))
+			var hinten := l + (l - blatt).normalized() * 6.0
+			c.draw_line(hinten, blatt, B.S.UMRISS, 4.6, true)
+			c.draw_line(hinten, blatt, HOLZ.lightened(0.2), 2.8, true)
+			B.oval(c, blatt + Vector2(7, 1), Vector2(13, 2.6), HOLZ.lightened(0.25))
+			B.oval(c, blatt + Vector2(8, -3.5), Vector2(10, 5), Color("b17d4d"))
 		"bread":
 			B.oval(c, r + Vector2(2, -4), Vector2(8, 5), Color("b17d4d"))
 			for i in 3:
 				var h := fmod(zeit * 12 + i * 7, 17)
-				c.draw_circle(r + Vector2(4 + i * 2, 2 + h), 1, Color("c4a374"))
+				c.draw_circle(r + Vector2(4 + i * 2, 2 + h), 1, Color("c4a374"), true, -1.0, true)
 		"vegetables":
 			B.form(c, PackedVector2Array([r + Vector2(-4, 0), r + Vector2(4, 0), r + Vector2(1, 13)]), Color("b17d4d"))
-			for i in 3: c.draw_line(r, r + Vector2(-5 + i * 5, -9), Color("88916b"), 1.5)
+			for i in 3: c.draw_line(r, r + Vector2(-5 + i * 5, -9), Color("88916b"), 1.5, true)
 		"eat_soup":
-			B.oval(c, l + Vector2(0, -2), Vector2(12, 5), Color("967265"))
-			c.draw_line(r, r + Vector2(9, -3), EISEN, 2)
-			B.oval(c, r + Vector2(10, -3), Vector2(3, 2), Color("b79c72"))
-		"salve":
-			B.oval(c, l + Vector2(0, 4), Vector2(10, 5), EISEN.darkened(0.3))
-			c.draw_line(r - Vector2(0, 10), r + Vector2(0, 7), EISEN, 5)
+			c.draw_line(r - Vector2(3, -1), r + Vector2(9, -3), B.S.UMRISS, 3.0, true)
+			c.draw_line(r - Vector2(3, -1), r + Vector2(9, -3), EISEN, 1.6, true)
+			B.oval(c, r + Vector2(10, -3), Vector2(3.4, 2.2), Color("b79c72"))
 		"heal":
-			c.draw_line(l + Vector2(-7, -2), l + Vector2(1, 0), Color("9da482"), 3)
+			var spitze: Vector2 = p.get("spatel", r + Vector2(-3, 10))
+			c.draw_line(r + (r - spitze) * 0.5, spitze, B.S.UMRISS, 3.6, true)
+			c.draw_line(r + (r - spitze) * 0.5, spitze, EISEN, 2.0, true)
 		"weave":
 			B.form(c, PackedVector2Array([r + Vector2(-8, 0), r + Vector2(0, -3), r + Vector2(8, 0), r + Vector2(0, 3)]), HOLZ)
-			c.draw_line(l, r, Color("c4a374"), 1)
-		"mend":
-			c.draw_rect(Rect2(l - Vector2(7, 3), Vector2(17, 12)), Color("926866"))
-			c.draw_polyline(PackedVector2Array([l, (l + r) / 2 + Vector2(8, 4), r]), Color("c4a374"), 1)
-			c.draw_line(r, r + Vector2(-2, 8), EISEN, 1.5)
-		"drum":
-			for hand in [l, r]:
-				if hand.y > -32:
-					c.draw_arc(hand + Vector2(0, 4), 8, PI, TAU, 10, Color("c4a374"), 1)
+			c.draw_line(l, r, Color("c4a374"), 1, true)

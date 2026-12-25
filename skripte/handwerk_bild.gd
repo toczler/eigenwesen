@@ -86,7 +86,9 @@ static func krug(c: CanvasItem, p: Vector2, winkel: float, f: Color) -> void:
 static func topf(c: CanvasItem, p: Vector2, f: Color, offen := true) -> void:
 	form(c, S.kurve(PackedVector2Array([p+Vector2(-17,-20),p+Vector2(-22,-11),p+Vector2(-18,-3),p+Vector2(-10,0),p+Vector2(10,0),p+Vector2(18,-3),p+Vector2(22,-11),p+Vector2(17,-20)])), f)
 	oval(c, p + Vector2(0, -20), Vector2(19, 5), Color("29232b") if offen else f.lightened(0.15))
-	for seite in [-1, 1]: c.draw_arc(p + Vector2(seite * 20, -14), 5, 0, TAU, 32, STEIN, 1.2, true)
+	for seite in [-1, 1]:
+		c.draw_arc(p + Vector2(seite * 21, -14), 4.6, 0, TAU, 24, S.UMRISS, 2.8, true)
+		c.draw_arc(p + Vector2(seite * 21, -14), 4.6, 0, TAU, 24, STEIN.lightened(0.15), 1.4, true)
 
 ## Turned vessels keep a stable foot; cups and bowls have distinct profiles.
 static func schale(c: CanvasItem, p: Vector2, f: Color) -> void:
@@ -94,20 +96,28 @@ static func schale(c: CanvasItem, p: Vector2, f: Color) -> void:
 	oval(c,p+Vector2(0,-14),Vector2(20,5),f.lightened(0.18))
 	oval(c,p+Vector2(0,-14),Vector2(16,3),Color("9b855f"))
 
-static func tasse(c: CanvasItem, p: Vector2, f: Color) -> void:
-	var griff := S.kurve(PackedVector2Array([p+Vector2(13,-16),p+Vector2(24,-19),p+Vector2(24,-5),p+Vector2(13,-6)]))
-	c.draw_polyline(griff,S.UMRISS,2.4,true)
-	c.draw_polyline(griff,f.lightened(0.2),1.2,true)
-	form(c,S.kurve(PackedVector2Array([p+Vector2(-14,-20),p+Vector2(-13,-3),p+Vector2(-8,0),p+Vector2(8,0),p+Vector2(13,-3),p+Vector2(14,-20)])),f)
-	oval(c,p+Vector2(0,-20),Vector2(14,4),S.UMRISS)
-	oval(c,p+Vector2(0,-20),Vector2(11,2.5),Color("96744e"))
+## `winkel`/`g`: tilted and smaller in a drinking hand (25.12.2026).
+static func tasse(c: CanvasItem, p: Vector2, f: Color, winkel := 0.0, g := 1.0) -> void:
+	var dreh := func(liste: Array) -> PackedVector2Array:
+		var aus := PackedVector2Array()
+		for v in liste: aus.append(p + (v * g).rotated(winkel))
+		return aus
+	var griff := S.kurve(dreh.call([Vector2(13,-16),Vector2(24,-19),Vector2(24,-5),Vector2(13,-6)]))
+	c.draw_polyline(griff,S.UMRISS,3.4*g,true)
+	c.draw_polyline(griff,f.lightened(0.2),1.8*g,true)
+	form(c,S.kurve(dreh.call([Vector2(-14,-20),Vector2(-13,-3),Vector2(-8,0),Vector2(8,0),Vector2(13,-3),Vector2(14,-20)])),f)
+	for ring in [[Vector2(14,4),S.UMRISS],[Vector2(11,2.5),Color("96744e")]]:
+		var oval_punkte := []
+		for i in 28: oval_punkte.append(Vector2(0,-20)+Vector2(cos(TAU*i/28.0),sin(TAU*i/28.0))*ring[0])
+		S.lasur(c,dreh.call(oval_punkte),ring[1])
 
 
 static func dampf(c: CanvasItem, zeit: float, y: float) -> void:
 	for i in 3:
-		var h := fmod(zeit * 13 + i * 12, 35)
-		var x := -10 + i * 10 + sin(zeit * 3 + i) * 3
-		c.draw_line(Vector2(x, y - h), Vector2(x + 2, y - h - 6), Color(0.8, 0.75, 0.65, (1 - h / 35) * 0.7), 2)
+		var h := fmod(zeit * 11 + i * 12, 36)
+		var faden := PackedVector2Array()
+		for k in 7: faden.append(Vector2(-10 + i * 10 + sin(zeit * 2.4 + i * 2 + k * 0.7) * (1.5 + k * 0.3), y - h - k * 2.0))
+		c.draw_polyline(faden, Color(0.98, 0.95, 0.87, sin(PI * h / 36.0) * 0.75), 2.2, true)
 
 static func zeichnen(c: Node2D) -> void:
 	var art: String = c.rezept().art
@@ -129,7 +139,7 @@ static func zeichnen(c: Node2D) -> void:
 			if arbeitet and bewegung > 0.6:
 				for i in 4:
 					var h := fmod(takt * 18 + i * 5, 18)
-					c.draw_line(Vector2(-5 - h, -26 + h * 0.6 + i), Vector2(-8 - h, -25 + h * 0.6 + i), KORN, 2)
+					c.draw_line(Vector2(-5 - h, -26 + h * 0.6 + i), Vector2(-8 - h, -25 + h * 0.6 + i), KORN, 2, true)
 		"well":
 			oval(c,Vector2(0,-3),Vector2(31,8),STEIN.darkened(0.1))
 			form(c,PackedVector2Array([Vector2(-31,-25),Vector2(31,-25),Vector2(31,-3),Vector2(-31,-3)]),STEIN)
@@ -144,7 +154,7 @@ static func zeichnen(c: Node2D) -> void:
 			oval(c,Vector2(0,-82),Vector2(7,6),KORN.darkened(0.2))
 			for i in 4: c.draw_line(Vector2(-5+i*3,-87),Vector2(-5+i*3,-78),S.UMRISS,0.65,true)
 			var y: float = -38 - (c.arbeit * 26 if arbeitet else 0)
-			c.draw_line(Vector2(0, -84), Vector2(0, y), KORN, 2)
+			c.draw_line(Vector2(0, -84), Vector2(0, y), KORN, 2, true)
 			topf(c, Vector2(0, y + 13), HOLZ)
 		"grain", "garden", "herbs", "reeds":
 			# 13.12.2026 field book: a plank raised bed with a soil mound (was a bare dark rectangle)
@@ -188,7 +198,7 @@ static func zeichnen(c: Node2D) -> void:
 				c.draw_line(Vector2(-25, -35), Vector2(1, -50), HOLZ, 3.5, true)
 				axtkopf(c,Vector2(1,-50),Vector2(1,-0.6).normalized())
 			elif bewegung > 0.6:
-				for i in 3: c.draw_circle(Vector2(-10 + i * 10, -27 - i * 3), 2, KORN)
+				for i in 3: c.draw_circle(Vector2(-10 + i * 10, -27 - i * 3), 2, KORN, true, -1.0, true)
 		"fire":
 			# 13.12.2026 field book: a woodpile seen end-on, every log lying on the base or on two
 			# logs below, between outlined posts (the slanted logs used to hang in the air)
@@ -209,14 +219,19 @@ static func zeichnen(c: Node2D) -> void:
 				for x in [-19,0,19]: c.draw_line(Vector2(x+(i%2)*6,y),Vector2(x+(i%2)*6,y-12),Color(S.UMRISS,0.4),0.6,true)
 			form(c,S.bogen(Vector2(-23,-17),46,45),S.UMRISS)
 			c.draw_line(Vector2(-28,-15),Vector2(28,-15),KORN,3,true)
-			oval(c,Vector2(0,-20),Vector2(15,5),KORN.darkened(0.1))
-			for x in [-8,0,8]: c.draw_line(Vector2(x,-23),Vector2(x+3,-18),HOLZ,0.8,true)
+			if not arbeitet:  # at work the loaf is on the peel
+				oval(c,Vector2(0,-20),Vector2(15,5),KORN.darkened(0.1))
+				for x in [-8,0,8]: c.draw_line(Vector2(x,-23),Vector2(x+3,-18),HOLZ,0.8,true)
 			if arbeitet: S.glimmen(c,Vector2(0,-29),18,Color("d69b58"))
 		"drum":
 			form(c, PackedVector2Array([Vector2(-28, -45), Vector2(28, -45), Vector2(19, -2), Vector2(-19, -2)]), HOLZ)
 			oval(c, Vector2(0, -45 + bewegung * 2), Vector2(29, 10), KORN)
-			for i in 5: c.draw_line(Vector2(-24 + i * 12, -40), Vector2(-17 + i * 9, -5), TUCH, 2)
-			if arbeitet: c.draw_arc(Vector2(0, -46), 32 + c.arbeit * 16, PI, TAU, 16, KORN, 2)
+			for i in 5: c.draw_line(Vector2(-24 + i * 12, -40), Vector2(-17 + i * 9, -5), TUCH, 2, true)
+			if arbeitet and absf(bewegung) < 0.55:  # short marks jump off the skin at each beat
+				for i in 3:
+					var a := -PI * 0.5 + (i - 1) * 0.5
+					var d := Vector2(cos(a), sin(a))
+					c.draw_line(Vector2(0, -52) + d * 14, Vector2(0, -52) + d * (20 + i % 2 * 3), Color(S.UMRISS, 0.6), 1.3, true)
 		"loom":
 			# 13.12.2026 field book: outlined tapered posts on feet, round beams with end caps,
 			# warp threads, woven cloth and a wooden heddle bar (were bare lines without outline)
@@ -249,7 +264,9 @@ static func zeichnen(c: Node2D) -> void:
 					if art == "soup": oval(c, Vector2(0, -58), Vector2(16, 3), Color("9b8559"))
 					if art == "oven": oval(c, Vector2(0, -59), Vector2(13, 6), KORN.lerp(HOLZ, c.arbeit * 0.5))
 					if arbeitet: dampf(c, c.phase, -62)
-					c.draw_line(Vector2(0, -59), Vector2(8 + bewegung * 9, -78), HOLZ, 3)
+					if not arbeitet:  # at work the ladle is in the hand
+						c.draw_line(Vector2(0, -58), Vector2(9, -78), S.UMRISS, 4.6, true)
+						c.draw_line(Vector2(0, -58), Vector2(9, -78), HOLZ.lightened(0.15), 2.8, true)
 				"filter":
 					# One supported funnel above its collector, with a continuous outlet.
 					c.draw_line(Vector2(26,-38),Vector2(26,-80),HOLZ,2,true)
@@ -264,7 +281,10 @@ static func zeichnen(c: Node2D) -> void:
 					topf(c,Vector2(0,-37),STEIN)
 					oval(c,Vector2(0,-57),Vector2(15,3),S.WASSER_HELL)
 				"cup":
-					tasse(c,Vector2(0,-37),TUCH)
+					if arbeitet:  # the cup is in the hand; the saucer stays
+						oval(c,Vector2(0,-38.5),Vector2(16,3),TUCH.lightened(0.15))
+					else:
+						tasse(c,Vector2(0,-37),TUCH)
 				"bowl":
 					schale(c,Vector2(0,-37),STEIN)
 				"mill":
@@ -279,12 +299,12 @@ static func zeichnen(c: Node2D) -> void:
 				"knead", "bread":
 					form(c, S.weich(PackedVector2Array([Vector2(-29,-37),Vector2(-27,-41),Vector2(27,-41),Vector2(29,-37)]),1), HOLZ.lightened(0.2))
 					oval(c, Vector2(0, -46), Vector2(21 + bewegung * 4, 9 - bewegung * 2), KORN if art == "knead" else Color("b17d4d"))
-					for i in 3: c.draw_line(Vector2(-12 + i * 10, -51), Vector2(-8 + i * 10, -42), HOLZ, 2)
+					for i in 3: c.draw_line(Vector2(-12 + i * 10, -51), Vector2(-8 + i * 10, -42), HOLZ, 2, true)
 				"mortar":
 					topf(c, Vector2(0, -37), STEIN)
-					c.draw_line(Vector2(-4+bewegung*8,-54),Vector2(7,-78),S.UMRISS,8,true)  # 13.12.2026: outlined
-					c.draw_line(Vector2(-4+bewegung*8,-54),Vector2(7,-78),STEIN.lightened(0.2),6,true)
-					oval(c, Vector2(7, -78), Vector2(3.6, 3.6), STEIN.lightened(0.2))  # rounded grip end
+					c.draw_line(Vector2(-3+bewegung*7,-54),Vector2(6,-78),S.UMRISS,8,true)  # 13.12.2026: outlined
+					c.draw_line(Vector2(-3+bewegung*7,-54),Vector2(6,-78),STEIN.lightened(0.2),6,true)
+					oval(c, Vector2(6, -78), Vector2(3.6, 3.6), STEIN.lightened(0.2))  # rounded grip end
 					oval(c, Vector2(-3, -58), Vector2(4, 3), Color("88916b"))
 				"salve":
 					for i in 3:
@@ -296,8 +316,10 @@ static func zeichnen(c: Node2D) -> void:
 					form(c, PackedVector2Array([Vector2(-28, -39), Vector2(-25, -60), Vector2(21, -58), Vector2(28, -39)]), HOLZ)
 					form(c, S.quader(Rect2(-19, -61, 26, 20)), TUCH)  # 13.12.2026: outlined, lying on the frame
 					for i in 3: c.draw_line(Vector2(-16, -55 + i * 5), Vector2(4, -55 + i * 5), Color(TUCH.lightened(0.3), 0.8), 0.7, true)
-					c.draw_line(Vector2(0, -57), Vector2(20, -74 + bewegung * 8), KORN, 1)
-					c.draw_line(Vector2(20, -74 + bewegung * 8), Vector2(17, -63 + bewegung * 8), STEIN, 2)
+					# 25.12.2026: at work the needle rises within the worker's reach
+					var nadel := Vector2(7, -69 + bewegung * 8) if arbeitet else Vector2(16, -63)
+					c.draw_line(Vector2(0, -54), nadel, KORN, 1.1, true)
+					c.draw_line(nadel + Vector2(1, -3), nadel + Vector2(-2, 7), STEIN.lightened(0.3), 1.8, true)
 
 
 static func _ellipse(m: Vector2, r: Vector2) -> PackedVector2Array:

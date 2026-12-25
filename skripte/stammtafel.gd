@@ -180,7 +180,7 @@ func _zeichnen() -> void:
 		var x0 := 160.0
 		var x1 := maxf(180.0, blatt.size.x - 20.0)
 		for lx in luecken + [x1 + 6.0]:
-			if lx - 6.0 > x0: blatt.draw_line(Vector2(x0, y + 12), Vector2(minf(lx - 6.0, x1), y + 12), Color(S.PANEL_RAND, 0.5), 1)
+			if lx - 6.0 > x0: blatt.draw_line(Vector2(x0, y + 12), Vector2(minf(lx - 6.0, x1), y + 12), Color(S.PANEL_RAND, 0.5), 1, true)
 			x0 = maxf(x0, lx + 6.0)
 	for zug in linien[0]:
 		blatt.draw_polyline(zug, Color(S.AKZENT, 0.75), 1.4, true)
@@ -188,7 +188,7 @@ func _zeichnen() -> void:
 		var r: Rect2 = layout.karten[e.id]
 		blatt.draw_rect(r, S.PANEL.lightened(0.035))
 		blatt.draw_rect(r, S.AKZENT if e.id == fokus else S.PANEL_RAND,false,2 if e.id == fokus else 1)
-		blatt.draw_circle(r.position+Vector2(16,19),6,e.farbe)
+		blatt.draw_circle(r.position+Vector2(16,19),6,e.farbe, true, -1.0, true)
 		var name: String = e.name
 		while font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x > 132 and name.length()>3: name = name.left(-2)+"…"
 		blatt.draw_string(font,r.position+Vector2(28,24),name,HORIZONTAL_ALIGNMENT_LEFT,-1,15,S.TEXT)

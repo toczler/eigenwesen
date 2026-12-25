@@ -225,7 +225,7 @@ func _draw() -> void:
 					var x := -13.0 + i * 12
 					var h := 22.0 + sin(phase * 5 + i) * 5
 					S.lasur(self,S.kurve(PackedVector2Array([Vector2(x - 7, -13), Vector2(x - 4, -13 - h * 0.5), Vector2(x + 1, -13 - h), Vector2(x + 3, -13 - h * 0.45), Vector2(x + 6, -13)]), 2), Color("b66b3c"))
-					draw_line(Vector2(x, -15), Vector2(x, -22), Color("e4b46a"), 3)
+					draw_line(Vector2(x, -15), Vector2(x, -22), Color("e4b46a"), 3, true)
 				S.glimmen(self, Vector2(0, -25), 27, Color("d78a45"))
 		C.K_BECKEN:
 			# 12.12.2026: a stone pedestal of three courses instead of a dark block.
@@ -266,9 +266,9 @@ func _draw() -> void:
 			S.feder(self, balken, S.UMRISS, 1.0, true)
 			var dx := sin(phase * 7) * 7 * klang
 			_form(S.weich(PackedVector2Array([Vector2(-8 + dx, -94), Vector2(8 + dx, -94), Vector2(15 + dx, -69), Vector2(23 + dx, -61), Vector2(-22 + dx, -61), Vector2(-14 + dx, -69)])), Color("94784e"))
-			draw_line(Vector2(-15 + dx, -65), Vector2(15 + dx, -65), Color("c4a572"), 2)
-			draw_line(Vector2(dx, -61), Vector2(dx, -20), holz.lightened(0.3), 2)
-			draw_circle(Vector2(dx, -57), 3, metall)
+			draw_line(Vector2(-15 + dx, -65), Vector2(15 + dx, -65), Color("c4a572"), 2, true)
+			draw_line(Vector2(dx, -61), Vector2(dx, -20), holz.lightened(0.3), 2, true)
+			draw_circle(Vector2(dx, -57), 3, metall, true, -1.0, true)
 		C.K_VORRAT:
 			_form(S.weich(PackedVector2Array([Vector2(-34, 0), Vector2(-34, -98), Vector2(33, -98), Vector2(35, 0)]), 1), holz.lightened(0.1))
 			var fach := S.weich(PackedVector2Array([Vector2(-28, -14), Vector2(-28, -89), Vector2(27, -89), Vector2(27, -14)]), 1)

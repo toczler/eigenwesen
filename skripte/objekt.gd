@@ -105,4 +105,4 @@ func _draw() -> void:
 			Hausobjekte.ruhestatt(self)
 			if float(daten.get("polster", 0)) > 0:
 				draw_rect(Rect2(-18, 8, 24, 6), Color("a98476"))
-				for x in [-12, -4, 4]: draw_line(Vector2(x, 8), Vector2(x, 14), S.UMRISS, 1)
+				for x in [-12, -4, 4]: draw_line(Vector2(x, 8), Vector2(x, 14), S.UMRISS, 1, true)

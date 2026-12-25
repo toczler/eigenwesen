@@ -7,7 +7,7 @@ const Nahrung = preload("res://skripte/nahrung.gd")
 
 static func _form(ci: CanvasItem, p: PackedVector2Array, f: Color) -> void:
 	ci.draw_colored_polygon(p, f)
-	ci.draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, 2)
+	ci.draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, 2, true)
 
 
 static func _bogen(ci: CanvasItem, p: Vector2, breite: float, hoehe: float, farbe: Color, gebrochen := false) -> void:
@@ -49,8 +49,8 @@ static func zeichnen(ci: Node2D) -> void:
 	# Two fruit-bearing roots match the extra food source used by the simulation.
 	for x in ci.FRUCHTWURZELN:
 		var by: float = ci.boden_y(x)
-		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.UMRISS, 12)
-		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.STAMM.lightened(0.13), 7)
-		ci.draw_line(Vector2(x, by - 58), Vector2(x - 26, by - 90), S.STAMM, 5)
+		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.UMRISS, 12, true)
+		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.STAMM.lightened(0.13), 7, true)
+		ci.draw_line(Vector2(x, by - 58), Vector2(x - 26, by - 90), S.STAMM, 5, true)
 		Nahrung.frucht(ci, Vector2(x + 15, by - 98), 0.7)
 		Nahrung.frucht(ci, Vector2(x - 23, by - 85), 0.65)

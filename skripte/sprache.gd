@@ -204,7 +204,7 @@ const EN := {
 	"Körper – Chemie und Gene": "Body – chemistry and genes", "letzte 4 Minuten": "last 4 minutes",
 	"Gene (Strich = Mitte des Bereichs)": "Genes (line = middle of the range)",
 	"Insel – Bewohner in den letzten 2 Stunden": "Islands – inhabitants over the last 2 hours", "Büsche": "Bushes",
-	"Hautfarbe": "Skin colour", "Helligkeit": "Brightness", "Größe": "Size", "Rückenform": "Back shape", "Muster": "Pattern",
+	"Hautfarbe": "Skin colour", "Helligkeit": "Brightness", "Größe": "Size", "Ohren": "Ears", "Muster": "Pattern",
 	"Lebensdauer": "Lifespan", "Stoffwechsel": "Metabolism", "Lernrate": "Learning rate", "Neugier": "Curiosity",
 	"Entgiftung": "Detox", "Abwehrkraft": "Immunity",
 	"Zwei Wühler sind in den Hain gekommen": "Two burrowers have entered the grove",

@@ -428,3 +428,113 @@ static func mauerwerk(ci: CanvasItem, poly: PackedVector2Array, lage := 9.0, lae
 			k += 1
 		y -= h
 		r += 1
+
+
+# ---------------------------------------------------------------- anatomy (25.12.2026)
+## One limb as a single silhouette from root `a` over joint `b` to end `c` (half widths wa, wb, wc).
+## The root stays open, so arms and legs grow out of the body instead of lying on it like tubes,
+## and the joint is a bend in the outline rather than a disc between two capsules.
+static func glied(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, wa: float, wb: float, wc: float, haut: Color, dunkel: Color, licht: Color) -> void:
+	var d1 := (b - a).normalized()
+	var d2 := (c - b).normalized()
+	var n1 := d1.orthogonal()
+	var n2 := d2.orthogonal()
+	var nb := (n1 + n2).normalized()
+	# folded tightly (climbing, close work): the joint normal degenerates, use the first segment's
+	if n1.dot(n2) < -0.6 or nb == Vector2.ZERO: nb = n1
+	var m1 := a.lerp(b, 0.42)
+	var m2 := b.lerp(c, 0.36)
+	var wm := maxf(wa, wb) * 1.12
+	var wn := maxf(wb, wc) * 1.14
+	var eine := kurve(PackedVector2Array([a - n1 * wa, m1 - n1 * wm, b - nb * wb, m2 - n2 * wn, c - n2 * wc]), 2)
+	var andere := kurve(PackedVector2Array([a + n1 * wa, m1 + n1 * wm * 0.8, b + nb * wb, m2 + n2 * wn * 0.8, c + n2 * wc]), 2)
+	var mitte := kurve(PackedVector2Array([a + n1 * wa * 0.1, m1, b + nb * wb * 0.1, m2, c]), 2)
+	var ton := haut.lerp(Color("e9ddbd"), 0.10)  # same paper mix as form(), so the open root blends in
+	# quads along the limb: never self-intersecting for the triangulator, however far it is bent
+	ci.draw_circle(a, wa * 0.96, ton, true, -1.0, true)  # rounded root under the first segment
+	_streifen(ci, eine, mitte, ton)
+	_streifen(ci, mitte, andere, ton.lerp(dunkel, 0.72), ton)
+	ci.draw_polyline(eine, UMRISS, 1.25, true)
+	ci.draw_polyline(andere, UMRISS, 1.25, true)
+	var glanz := PackedVector2Array()
+	for i in range(2, eine.size() - 3): glanz.append(eine[i].lerp(mitte[i], 0.38))
+	ci.draw_polyline(glanz, Color(licht, 0.8), 1.1, true)
+
+
+## Surface between two lines with the same number of points, as one triangle strip.
+## With `anfang` the colour runs from there to `farbe` over the first third.
+static func _streifen(ci: CanvasItem, links: PackedVector2Array, rechts: PackedVector2Array, farbe: Color, anfang := Color(0, 0, 0, 0)) -> void:
+	var punkte := links.duplicate()
+	punkte.append_array(rechts)
+	var n := links.size()
+	var idx := PackedInt32Array()
+	for i in n - 1:
+		idx.append_array([i, i + 1, n + i, i + 1, n + i + 1, n + i])
+	var farben := PackedColorArray([farbe])
+	if anfang.a > 0.0:
+		farben.resize(n * 2)
+		for i in n:
+			var f := anfang.lerp(farbe, smoothstep(0.08, 0.36, float(i) / (n - 1)))
+			farben[i] = f
+			farben[n + i] = f
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, punkte, farben)
+
+
+## Hand or foot: palm and digits share one outline (dark pass first, skin pass on top).
+## `wurzel` is the direction toward the wrist or ankle, where the outline stays open.
+static func pfote(ci: CanvasItem, ballen: PackedVector2Array, finger: Array, breite: float, haut: Color, licht: Color, wurzel := Vector2.ZERO, wurzel_breite := 3.0) -> void:
+	var ton := haut.lerp(Color("e9ddbd"), 0.10)
+	for f in finger: ci.draw_polyline(f, UMRISS, breite + 2.0, true)
+	ci.draw_polyline(ballen + PackedVector2Array([ballen[0]]), UMRISS, 2.0, true)
+	for f in finger: ci.draw_polyline(f, ton, breite, true)
+	lasur(ci, ballen, ton)
+	if wurzel != Vector2.ZERO:
+		var m := Vector2.ZERO
+		for p in ballen: m += p
+		m /= ballen.size()
+		ci.draw_line(m, m + wurzel, ton, wurzel_breite, true)
+	var sehnen := PackedVector2Array()  # short tendon strokes lead from the back of the hand into the digits
+	for f in finger:
+		var los: Vector2 = f[0]
+		sehnen.append_array([los, los.lerp(f[f.size() / 2], 0.55)])
+	ci.draw_multiline(sehnen, Color(UMRISS, 0.38), 0.7, true)
+	for f in finger:  # a small nail continues each digit
+		var n: int = f.size()
+		var d: Vector2 = (f[n - 1] - f[n - 2]).normalized()
+		ci.draw_line(f[n - 1] - d * 0.6, f[n - 1] + d * 1.6, licht, breite * 0.62, true)
+
+
+## Speech bubble on field-guide paper, its tail pointing down to `p` + 17. Shared by all figures.
+static func blase(ci: CanvasItem, p: Vector2, text: String, rand := AKZENT) -> void:
+	var font := ThemeDB.fallback_font
+	var b := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 18.0
+	var x := p.x - b * 0.5
+	var poly := PackedVector2Array()
+	for ecke in [[Vector2(x + 7, p.y - 7), PI], [Vector2(x + b - 7, p.y - 7), PI * 1.5], [Vector2(x + b - 7, p.y + 3), 0.0]]:
+		for i in 6:
+			var a: float = ecke[1] + PI * 0.5 * i / 5.0
+			poly.append(ecke[0] + Vector2(cos(a), sin(a)) * 7.0)
+	poly.append_array([p + Vector2(6, 10), p + Vector2(1, 18), p + Vector2(-4, 10)])
+	for i in 6:
+		var a := PI * 0.5 + PI * 0.5 * i / 5.0
+		poly.append(Vector2(x + 7, p.y + 3) + Vector2(cos(a), sin(a)) * 7.0)
+	ci.draw_colored_polygon(poly, PANEL)
+	ci.draw_polyline(poly + PackedVector2Array([poly[0]]), rand, 1.6, true)
+	ci.draw_string(font, Vector2(x + 9, p.y + 3.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, TEXT)
+
+
+## A pointed leaf from its stalk to its tip with midrib and side veins (ears, sprouts, plants).
+static func blatt(ci: CanvasItem, von: Vector2, bis: Vector2, breite: float, farbe: Color, ader: Color) -> void:
+	var d := bis - von
+	var n := d.normalized().orthogonal() * breite
+	var rand := kurve(PackedVector2Array([von, von + d * 0.22 + n * 0.95, von + d * 0.58 + n * 0.85, bis]), 2)
+	var zurueck := kurve(PackedVector2Array([bis, von + d * 0.58 - n * 0.85, von + d * 0.22 - n * 0.95, von]), 2)
+	for i in range(1, zurueck.size() - 1): rand.append(zurueck[i])
+	lasur(ci, rand, farbe)
+	ci.draw_polyline(rand + PackedVector2Array([rand[0]]), UMRISS, 1.1, true)
+	var adern := PackedVector2Array([von + d * 0.08, von + d * 0.88])
+	if breite > 4.0:
+		for t in [0.28, 0.46, 0.63]:
+			for seite in [-1.0, 1.0]:
+				adern.append_array([von + d * t, von + d * (t + 0.13) + n * seite * 0.52])
+	ci.draw_multiline(adern, ader, 0.9, true)

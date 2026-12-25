@@ -77,8 +77,8 @@ func _lehren() -> void:
 	var dreh := Time.get_ticks_msec() / 1000.0 * 0.8
 	for i in 12:
 		var a := dreh + i * TAU / 12.0
-		draw_arc(p, r, a, a + TAU / 24.0, 5, S.UMRISS, 4.0)
-		draw_arc(p, r, a, a + TAU / 24.0, 5, S.AKZENT, 2.0)
+		draw_arc(p, r, a, a + TAU / 24.0, 5, S.UMRISS, 4.0, true)
+		draw_arc(p, r, a, a + TAU / 24.0, 5, S.AKZENT, 2.0, true)
 
 
 ## The words it knows, strongest first, cut to one line.
@@ -187,14 +187,14 @@ func _zettel(grundlinie: float, s: String, groesse := 15) -> void:
 
 
 func _geschlecht(p: Vector2, weiblich: bool, farbe := TEXT) -> void:
-	draw_arc(p, 6.0, 0, TAU, 16, farbe, 2.0)
+	draw_arc(p, 6.0, 0, TAU, 16, farbe, 2.0, true)
 	if weiblich:
-		draw_line(p + Vector2(0, 6), p + Vector2(0, 14), farbe, 2.0)
-		draw_line(p + Vector2(-4, 10), p + Vector2(4, 10), farbe, 2.0)
+		draw_line(p + Vector2(0, 6), p + Vector2(0, 14), farbe, 2.0, true)
+		draw_line(p + Vector2(-4, 10), p + Vector2(4, 10), farbe, 2.0, true)
 	else:
-		draw_line(p + Vector2(4, -4), p + Vector2(10, -10), farbe, 2.0)
-		draw_line(p + Vector2(5, -10), p + Vector2(10, -10), farbe, 2.0)
-		draw_line(p + Vector2(10, -10), p + Vector2(10, -5), farbe, 2.0)
+		draw_line(p + Vector2(4, -4), p + Vector2(10, -10), farbe, 2.0, true)
+		draw_line(p + Vector2(5, -10), p + Vector2(10, -10), farbe, 2.0, true)
+		draw_line(p + Vector2(10, -10), p + Vector2(10, -5), farbe, 2.0, true)
 
 
 func _balken(r: Rect2, wert: float, farbe: Color) -> void:
@@ -336,7 +336,7 @@ func _koerper(w) -> void:
 			var linie := PackedVector2Array()
 			for j in verlauf.size():
 				linie.append(Vector2(kurve.position.x + kurve.size.x * j / 119.0, kurve.end.y - 2 - verlauf[j][i] * (kurve.size.y - 4)))
-			draw_polyline(linie, C.STOFF_FARBEN[i], 2.0)
+			draw_polyline(linie, C.STOFF_FARBEN[i], 2.0, true)
 	draw_rect(kurve, S.UMRISS, false, 2.0)
 	_text(Vector2(kurve.position.x, kurve.end.y + 14), tr("letzte 4 Minuten"), 11, GEDIMMT)
 	# --- genes: where each value lies in its possible range
@@ -355,7 +355,7 @@ func _koerper(w) -> void:
 		var br := Rect2(gx + 108, gy + 4, 132, 12)
 		var f := Color.from_hsv(v, 0.58, 0.9) if n == "farbe" else S.AKZENT
 		_balken(br, anteil, f)
-		draw_line(Vector2(br.position.x + br.size.x / 2, br.position.y - 2), Vector2(br.position.x + br.size.x / 2, br.end.y + 2), TEXT, 1.5)
+		draw_line(Vector2(br.position.x + br.size.x / 2, br.position.y - 2), Vector2(br.position.x + br.size.x / 2, br.end.y + 2), TEXT, 1.5, true)
 	# --- the islands: creatures, hoppers and bushes over time
 	y += 10.0 + ceili(namen.size() / 2.0) * 22.0 + 26.0
 	_text(Vector2(x0 + 16, y), tr("Insel – Bewohner in den letzten 2 Stunden"), 14)
@@ -373,7 +373,7 @@ func _koerper(w) -> void:
 			var linie := PackedVector2Array()
 			for j in daten.size():
 				linie.append(Vector2(g.position.x + g.size.x * j / 239.0, g.end.y - 2 - daten[j][k + 1] / maximum * (g.size.y - 4)))
-			draw_polyline(linie, farben[k], 2.0)
+			draw_polyline(linie, farben[k], 2.0, true)
 	draw_rect(g, S.UMRISS, false, 2.0)
 	var legende := [tr("Wesen"), tr("Wühler"), tr("Büsche")]
 	for k in 3:

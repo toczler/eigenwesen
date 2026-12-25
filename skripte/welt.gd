@@ -225,7 +225,7 @@ func _draw() -> void:
 	_form(brett, S.HOLZ, 3.0)
 	for i in range(1, 22):
 		var tx := lerpf(TEICH_A - 10, TEICH_B + 10, i / 22.0)
-		draw_line(Vector2(tx, boden_y(tx) + 2), Vector2(tx, boden_y(tx) + 10), S.HOLZ_DUNKEL, 2.0)
+		draw_line(Vector2(tx, boden_y(tx) + 2), Vector2(tx, boden_y(tx) + 10), S.HOLZ_DUNKEL, 2.0, true)
 	# --- the Grummel's cave: a rock mound with a dark mouth and a faint red glow
 	var h := Vector2(HOEHLE_X, boden_y(HOEHLE_X) + 4)
 	# 13.12.2026: an earth mound with a turf cap and a masonry portal. The boulder heap was dropped
@@ -441,7 +441,7 @@ func _hain() -> void:
 	for i in 40:
 		var gx := r.randf_range(links, B_RECHTS)
 		var p := Vector2(gx, _boden_b(gx))
-		draw_circle(p + Vector2(0, -2), r.randf_range(2.0, 4.0), MOOS_HELL)
+		draw_circle(p + Vector2(0, -2), r.randf_range(2.0, 4.0), MOOS_HELL, true, -1.0, true)
 
 
 ## Hanging bridge: planks on a sagging rope between two posts.
@@ -476,10 +476,10 @@ func _bruecke_gelaender(ci: CanvasItem, versatz := 0.0) -> void:
 		var t := float(i) / n
 		var oben := lerpf(_boden_b(von), _boden_a(bis), t) - 48.0 + sin(t * PI) * 22.0
 		seil.append(Vector2(lerpf(von, bis, t), oben + versatz))
-	ci.draw_polyline(seil, S.UMRISS, 4.0)
-	ci.draw_polyline(seil, Color("b08a5c"), 2.0)
+	ci.draw_polyline(seil, S.UMRISS, 4.0, true)
+	ci.draw_polyline(seil, Color("b08a5c"), 2.0, true)
 	for i in range(2, n - 1, 3):
-		ci.draw_line(seil[i], Vector2(lerpf(von, bis, float(i) / n), boden_y(lerpf(von, bis, float(i) / n)) + versatz), Color("8a6a48"), 1.5)
+		ci.draw_line(seil[i], Vector2(lerpf(von, bis, float(i) / n), boden_y(lerpf(von, bis, float(i) / n)) + versatz), Color("8a6a48"), 1.5, true)
 
 
 ## The big house in cutaway: back walls of the three rooms, floors, outer walls with doors,
@@ -496,7 +496,7 @@ func _haus() -> void:
 		# wall panels
 		for i in 8:
 			var px := a + 40.0 + i * (b - a - 80.0) / 7.0
-			draw_line(Vector2(px, y + 14), Vector2(px, y + STOCK - 6), waende_hell[e], 3.0)
+			draw_line(Vector2(px, y + 14), Vector2(px, y + STOCK - 6), waende_hell[e], 3.0, true)
 		draw_rect(Rect2(a, y + STOCK - 26, b - a, 4), waende_hell[e])
 	# Round-headed recessed windows behind each room. 13.12.2026: the old masonry-joint marks
 	# (short bars with a stub) were removed: on the plastered walls they hung in mid-air.
@@ -529,7 +529,7 @@ func _haus() -> void:
 		var stuecke := [[a, LEITERN[0] - 28.0], [LEITERN[0] + 28.0, LEITERN[1] - 28.0], [LEITERN[1] + 28.0, b]]
 		for st in stuecke:
 			_form(PackedVector2Array([Vector2(st[0], y), Vector2(st[1], y), Vector2(st[1], y + 14), Vector2(st[0], y + 14)]), S.HOLZ, 3.0)
-			draw_line(Vector2(st[0] + 4, y + 4), Vector2(st[1] - 4, y + 4), Color("9a6a52"), 2.0)
+			draw_line(Vector2(st[0] + 4, y + 4), Vector2(st[1] - 4, y + 4), Color("9a6a52"), 2.0, true)
 	# outer walls with a door on the ground floor
 	for wx in [a, b]:
 		var aussen := -1.0 if wx == a else 1.0
@@ -538,7 +538,7 @@ func _haus() -> void:
 		for i in 9:
 			var y := oben + 18.0 + i * 38.0
 			if y < HAUS_Y - 100.0:
-				draw_line(Vector2(x0 + 3, y), Vector2(x0 + 21, y), S.FELS, 2.0)
+				draw_line(Vector2(x0 + 3, y), Vector2(x0 + 21, y), S.FELS, 2.0, true)
 		# door: wooden lintel under the wall end and a flush wooden threshold. 13.12.2026: was a half ring
 		# floating beside the wall, with no posts and nothing to rest on
 		_form(S.weich(PackedVector2Array([Vector2(x0 - 5, HAUS_Y - 96), Vector2(x0 + 29, HAUS_Y - 96), Vector2(x0 + 29, HAUS_Y - 87), Vector2(x0 - 5, HAUS_Y - 87)]), 1), S.HOLZ, 1.2)
@@ -560,7 +560,7 @@ func _haus() -> void:
 		draw_rect(Rect2(p + Vector2(-16, -42), Vector2(32, 42)), S.UMRISS)
 		draw_rect(Rect2(p + Vector2(-12, -38), Vector2(24, 36)), S.FELS)
 		for i in 3:
-			draw_line(p + Vector2(-12, -10 - i * 11), p + Vector2(12, -10 - i * 11), S.FELS_DUNKEL, 2)
+			draw_line(p + Vector2(-12, -10 - i * 11), p + Vector2(12, -10 - i * 11), S.FELS_DUNKEL, 2, true)
 		draw_rect(Rect2(p + Vector2(-21, -45), Vector2(42, 7)), S.FELS_HELL)
 	for dx in [-410.0, 400.0]:
 		var p := m + Vector2(dx, -28)
@@ -593,9 +593,9 @@ func _schlafzimmer() -> void:
 	var y := HAUS_Y - STOCK
 	_schild(Vector2(HAUS_A + 160, y - 112), ZIMMER[1])
 	var p := Vector2(BRUT_X, y - STOCK)
-	draw_line(p, p + Vector2(0, 47), S.UMRISS, 3)
+	draw_line(p, p + Vector2(0, 47), S.UMRISS, 3, true)
 	_form(PackedVector2Array([p + Vector2(-17, 47), p + Vector2(17, 47), p + Vector2(21, 59), p + Vector2(-21, 59)]), S.HOLZ_DUNKEL, 2)
-	draw_circle(p + Vector2(0, 61), 5, Color("d7ac70"))
+	draw_circle(p + Vector2(0, 61), 5, Color("d7ac70"), true, -1.0, true)
 	S.lasur(self,PackedVector2Array([p + Vector2(-12, 64), p + Vector2(12, 64), p + Vector2(62, STOCK), p + Vector2(-62, STOCK)]), Color(0.8, 0.55, 0.3, 0.06))
 	draw_rect(Rect2(BRUT_X - 58, y - 6, 116, 8), Color("59403e"))
 	_lampe(Vector2(1490, y - STOCK))
@@ -639,10 +639,10 @@ func _spielzimmer() -> void:
 
 
 func _lampe(p: Vector2) -> void:
-	draw_line(p, p + Vector2(0, 26), S.UMRISS, 3.0)
+	draw_line(p, p + Vector2(0, 26), S.UMRISS, 3.0, true)
 	S.glimmen(self, p + Vector2(0, 32), 10.0, Color("ffd36b"))
 	S.lasur(self,PackedVector2Array([p + Vector2(-12, 26), p + Vector2(12, 26), p + Vector2(7, 36), p + Vector2(-7, 36)]), S.UMRISS)
-	draw_circle(p + Vector2(0, 34), 4.0, Color("ffd36b"))
+	draw_circle(p + Vector2(0, 34), 4.0, Color("ffd36b"), true, -1.0, true)
 
 
 ## Persistent entrances are shared by nearby animals; terrain remains walkable.
@@ -915,7 +915,7 @@ func _hoehlenaugen_zeichnen(ci: CanvasItem) -> void:
 		var auge := h + Vector2(seite * 12, -18)
 		var form := PackedVector2Array([auge + Vector2(seite * 6, -4), auge + Vector2(-seite * 5, 0), auge + Vector2(-seite * 3, 4), auge + Vector2(seite * 5, 2)])
 		S.lasur(ci,form, Color("a32935"))
-		ci.draw_line(auge + Vector2(seite * 4, -1), auge + Vector2(-seite * 3, 1), Color("ff7352"), 3)
+		ci.draw_line(auge + Vector2(seite * 4, -1), auge + Vector2(-seite * 3, 1), Color("ff7352"), 3, true)
 		ci.draw_rect(Rect2(auge + Vector2(-1, -1), Vector2(2, 3)), Color("ffe5a0"))
 
 ## Shared visible shaft width; creatures still use their explicit climbing route.

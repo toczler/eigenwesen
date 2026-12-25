@@ -926,8 +926,8 @@ func _wurfbogen(ci: CanvasItem) -> void:
 	var v: Vector2 = (zielpunkt - getragen.position) / flug - Vector2(0, 450 * flug)
 	for i in 21:
 		var t := flug * i / 20.0
-		ci.draw_circle(getragen.position + v * t + Vector2(0, 450 * t * t), 2, Color("c4a572"))
-	ci.draw_arc(zielpunkt, 20, 0, TAU, 24, Color("c4a572"), 2)
+		ci.draw_circle(getragen.position + v * t + Vector2(0, 450 * t * t), 2, Color("c4a572"), true, -1.0, true)
+	ci.draw_arc(zielpunkt, 20, 0, TAU, 24, Color("c4a572"), 2, true)
 
 ## Ballistic pass with a readable upward arc; the creature notices the incoming toy.
 func _zuwerfen(w: Node2D) -> void:

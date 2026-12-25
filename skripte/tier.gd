@@ -300,7 +300,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		for i in 4:  # soil flying back between the hind legs
 			var k := fmod(hupf * 9 + i * 11, 42)
-			draw_circle(Vector2(blick * (4 - k), -2 - absf(sin(hupf + i)) * 9), 1.8, Color("8b7460"))
+			draw_circle(Vector2(blick * (4 - k), -2 - absf(sin(hupf + i)) * 9), 1.8, Color("8b7460"), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO)
 
 

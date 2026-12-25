@@ -195,26 +195,21 @@ func _form(p: PackedVector2Array, f: Color, breite := 1.5) -> void:
 	S.form(self, S.weich(p) if p.size() < 24 else p, f, breite)
 
 
-func _glied(a: Vector2, b: Vector2, wa: float, wb: float, f: Color) -> void:
-	var n := (b - a).normalized().orthogonal()
-	var m := a.lerp(b, 0.4)
-	_form(PackedVector2Array([a - n * wa, m - n * wa * 1.12, b - n * wb, b + n * wb, m + n * wa * 0.9, a + n * wa]), f)
-	S.lasur(self,S.weich(PackedVector2Array([a, m, b, b + n * wb, m + n * wa * 0.9, a + n * wa])), f.darkened(0.35))
-	draw_polyline(S.kurve(PackedVector2Array([a - n * wa * 0.65, m - n * wa * 0.7, b - n * wb * 0.5])), f.lightened(0.2), 1.5)
+func _glied(a: Vector2, b: Vector2, c: Vector2, wa: float, wb: float, wc: float, f: Color) -> void:
+	S.glied(self, a, b, c, wa, wb, wc, f, f.darkened(0.45), f.lightened(0.25))
 
 
-func _hand(p: Vector2, f: Color, greift := false) -> void:
+func _hand(p: Vector2, f: Color, greift := false, arm := Vector2(0, -5)) -> void:
+	var finger := []
 	for i in 4:
-		var start := p + Vector2(-7 + i * 4, 1)
-		var knick := p + Vector2(-10 + i * 6, 8 + i % 2 * 3)
-		var ende := p + Vector2(-9 + i * 6, 13 + i % 2 * 2)
+		var start := p + Vector2(-6 + i * 4, 1)
+		var knick := p + Vector2(-9 + i * 6, 8 + i % 2 * 3)
+		var ende := p + Vector2(-8 + i * 5.6, 13 + i % 2 * 2)
 		if greift:
 			ende = p + Vector2(-4 + i * 3, 5)
-		draw_polyline(S.kurve(PackedVector2Array([start, knick, ende])), S.UMRISS, 4.0)
-		draw_polyline(S.kurve(PackedVector2Array([start, knick, ende])), f, 2.0)
-		draw_rect(Rect2(ende - Vector2.ONE, Vector2(2, 2)), Color("c4ac87"))
-	_form(PackedVector2Array([p + Vector2(-8, -4), p + Vector2(-4, -9), p + Vector2(4, -8), p + Vector2(9, -3), p + Vector2(8, 4), p + Vector2(-6, 5)]), f)
-	draw_line(p + Vector2(-4, -4), p + Vector2(3, -2), f.lightened(0.2), 2.0)
+		finger.append(S.kurve(PackedVector2Array([start, knick, ende]), 2))
+	var ballen := S.weich(PackedVector2Array([p + Vector2(-8, -3), p + Vector2(-4, -7), p + Vector2(4, -7), p + Vector2(8, -3), p + Vector2(7, 4), p + Vector2(-6, 5)]))
+	S.pfote(self, ballen, finger, 2.4, f, Color("c4ac87"), arm.normalized() * 7.0, 5.0)
 
 
 func _draw() -> void:
@@ -232,40 +227,44 @@ func _draw() -> void:
 		var dx := tritt if i == 0 else -tritt
 		var knie := Vector2(x + dx * 0.4 + (6 if i == 1 else -6), -16)
 		var fuss := Vector2(x + dx, -3)
-		_glied(Vector2(x, -34), knie, 7.0, 4.0, dunkel if i == 0 else haut)
-		_glied(knie, fuss, 4.0, 2.5, haut)
+		var bein := haut.lerp(dunkel, 0.6) if i == 0 else haut
+		_glied(Vector2(x, -34), knie, fuss, 7.0, 4.2, 2.6, bein)
+		var zehen := []
 		for j in 3:
-			var p := fuss + Vector2(j * 3 - 3, 0)
-			draw_line(p, p + Vector2(6 + j, 3), S.UMRISS, 3.0)
-			draw_line(p, p + Vector2(6 + j, 3), haut, 1.5)
+			zehen.append(S.kurve(PackedVector2Array([fuss, fuss + Vector2(3 + j * 2.5, 0.4), fuss + Vector2(6 + j * 3.4, 2.4)]), 2))
+		S.pfote(self, _oval(fuss + Vector2(-0.4, 0.4), Vector2(4.4, 2.6), 14), zehen, 2.2, bein, Color("c4ac87"), Vector2(0, -4), 3.8)
 	# Collapsed, ridged shoulders and a broad abdomen make a distinct scavenger silhouette.
 	_form(PackedVector2Array([Vector2(-13, -26), Vector2(-23, -35), Vector2(-31, -53), Vector2(-32, -66), Vector2(-26, -76), Vector2(-15, -83), Vector2(-5, -81), Vector2(5, -74), Vector2(12, -65), Vector2(21, -54), Vector2(25 + atem, -42), Vector2(21, -28), Vector2(7, -22)]), haut, 2.0)
 	S.lasur(self,S.weich(PackedVector2Array([Vector2(-27, -65), Vector2(-18, -74), Vector2(-13, -61), Vector2(-14, -43), Vector2(-6, -29), Vector2(-17, -33), Vector2(-25, -48)])), dunkel)
-	draw_polyline(S.kurve(PackedVector2Array([Vector2(-25, -72), Vector2(-16, -80), Vector2(-8, -78), Vector2(-2, -74)])), licht, 2.0)
+	draw_polyline(S.kurve(PackedVector2Array([Vector2(-25, -72), Vector2(-16, -80), Vector2(-8, -78), Vector2(-2, -74)])), licht, 2.0, true)
 	for i in 5:
 		var p := Vector2(-24 + i * 5, -67 + i * 5)
-		draw_polyline(S.kurve(PackedVector2Array([p + Vector2(-3, -3), p + Vector2(-4, 4), p + Vector2(0, 7)])), dunkel, 2.0)
-		draw_line(p + Vector2(0, -2), p + Vector2(-1, 4), licht.darkened(0.15), 1.0)
+		draw_polyline(S.kurve(PackedVector2Array([p + Vector2(-3, -3), p + Vector2(-4, 4), p + Vector2(0, 7)])), dunkel, 2.0, true)
+		draw_line(p + Vector2(0, -2), p + Vector2(-1, 4), licht.darkened(0.15), 1.0, true)
 	for i in 3:
 		var p := Vector2(1, -48 + i * 6)
-		draw_polyline(S.kurve(PackedVector2Array([p + Vector2(-5, -2), p + Vector2(3, 2), p + Vector2(12, -1)])), narbe, 2.0)
-		draw_line(p + Vector2(-3, -3), p + Vector2(5, -1), licht.darkened(0.2), 1.5)
+		draw_polyline(S.kurve(PackedVector2Array([p + Vector2(-5, -2), p + Vector2(3, 2), p + Vector2(12, -1)])), narbe, 2.0, true)
+		draw_line(p + Vector2(-3, -3), p + Vector2(5, -1), licht.darkened(0.2), 1.5, true)
 	# A sunken humanoid face and a deep jaw replace the muzzle, horns and mane.
 	var kopf := Vector2(18, -59)
-	_form(PackedVector2Array([Vector2(1, -73), Vector2(11, -71), kopf + Vector2(-4, -11), kopf + Vector2(-4, 1), Vector2(5, -58), Vector2(-2, -65)]), haut)
+	# 25.12.2026: an open neck growing out of the shoulders (was a closed capsule on the chest)
+	var hals_oben := S.kurve(PackedVector2Array([Vector2(1.5, -76), Vector2(8, -73), kopf + Vector2(-4, -13)]), 2)
+	var hals_unten := S.kurve(PackedVector2Array([Vector2(7, -56), Vector2(9, -53), kopf + Vector2(-3, 7)]), 2)
+	S._streifen(self, hals_oben, hals_unten, haut.lerp(Color("e9ddbd"), 0.10))
+	draw_polyline(hals_oben, S.UMRISS, 1.25, true)
+	draw_polyline(hals_unten, Color(S.UMRISS, 0.75), 1.1, true)
 	_form(PackedVector2Array([kopf + Vector2(-8, -8), kopf + Vector2(-5, -15), kopf + Vector2(3, -14), kopf + Vector2(9, -8), kopf + Vector2(9, -3), kopf + Vector2(12, 0), kopf + Vector2(9, 3), kopf + Vector2(10, 10), kopf + Vector2(4, 15), kopf + Vector2(-4, 11), kopf + Vector2(-7, 3)]), haut.lightened(0.08))
-	draw_polyline(S.kurve(PackedVector2Array([kopf + Vector2(-4, -11), kopf + Vector2(1, -12), kopf + Vector2(6, -9)])), licht, 2.0)
-	draw_polyline(S.kurve(PackedVector2Array([kopf + Vector2(0, -4), kopf + Vector2(4, -5), kopf + Vector2(8, -3)])), dunkel.darkened(0.2), 3.0)
-	draw_rect(Rect2(kopf + Vector2(5, -4), Vector2(2, 2)), Color("e4b575"))
+	draw_polyline(S.kurve(PackedVector2Array([kopf + Vector2(-4, -11), kopf + Vector2(1, -12), kopf + Vector2(6, -9)])), licht, 2.0, true)
+	draw_polyline(S.kurve(PackedVector2Array([kopf + Vector2(0, -4), kopf + Vector2(4, -5), kopf + Vector2(8, -3)])), dunkel.darkened(0.2), 3.0, true)
+	draw_circle(kopf + Vector2(6, -2.8), 1.3, Color("e4b575"), true, -1.0, true)
 	var offen := 3.0 + absf(sin(fresszeit * 13)) * 7 if fresszeit > 0 else (5.0 if wut > 0.3 else 2.0)
 	_form(PackedVector2Array([kopf + Vector2(-1, 6), kopf + Vector2(9, 5), kopf + Vector2(8, 9 + offen), kopf + Vector2(1, 11 + offen), kopf + Vector2(-3, 8)]), dunkel.darkened(0.35), 1.0)
 	for i in 3:
 		draw_rect(Rect2(kopf + Vector2(i * 3, 6), Vector2(2, 2 + i % 2)), licht)
 	# One enormous arm drags its fingers; the other guards food close to the chest.
 	var hand := Vector2(-31 - tritt * 0.5, -14)
-	_glied(Vector2(-20, -64), Vector2(-34, -38), 9.0, 5.0, haut)
-	_glied(Vector2(-34, -38), hand, 5.0, 3.0, haut)
-	_hand(hand, haut)
+	_glied(Vector2(-20, -64), Vector2(-34, -38), hand, 8.6, 5.0, 3.2, haut)
+	_hand(hand, haut, false, Vector2(-34, -38) - hand)
 	var nah := Vector2(23, -28)
 	var frisst := plan == "frucht" and is_instance_valid(ziel) and absf(ziel.position.x - position.x) < 30
 	if fresszeit > 0:
@@ -274,16 +273,15 @@ func _draw() -> void:
 		nah = kopf + Vector2(2, 16)
 	elif flieht:
 		nah = Vector2(30, -37)
-	_glied(Vector2(13, -51), Vector2(30, -38), 6.0, 3.5, haut)
-	_glied(Vector2(30, -38), nah, 3.5, 2.5, haut)
+	_glied(Vector2(13, -51), Vector2(30, -38), nah, 5.6, 3.6, 2.6, haut)
 	if fresszeit > 0:
 		var groesse := clampf(fresszeit / 1.6, 0.05, 1.0)
 		_form(_oval(nah + Vector2(2, -4), Vector2(19, 10) * groesse), beute_farbe)
 		for i in 3:
-			draw_line(nah + Vector2(-8 + i * 7, 0) * groesse, nah + Vector2(-12 + i * 8, 8) * groesse, beute_farbe.darkened(0.3), 3)
-	_hand(nah, haut, frisst or fresszeit > 0)
+			draw_line(nah + Vector2(-8 + i * 7, 0) * groesse, nah + Vector2(-12 + i * 8, 8) * groesse, beute_farbe.darkened(0.3), 3, true)
+	_hand(nah, haut, frisst or fresszeit > 0, Vector2(30, -38) - nah)
 	if frisst:
-		draw_rect(Rect2(kopf + Vector2(4, 10), Vector2(4, 3)), S.FRUCHT)
+		S.lasur(self, _oval(kopf + Vector2(6, 11), Vector2(3, 2.4), 12), S.FRUCHT)
 	draw_set_transform(Vector2.ZERO)
 	if sprech_zeit > 0.0:
 		_blase(Vector2(0, -116), sprechblase)
@@ -296,10 +294,4 @@ func _draw() -> void:
 
 
 func _blase(p: Vector2, text: String) -> void:
-	var font := ThemeDB.fallback_font
-	var b := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16
-	var r := Rect2(p - Vector2(b / 2.0, 14), Vector2(b, 24))
-	draw_rect(r, S.PANEL)
-	draw_rect(r, Color("8b6255"), false, 1.5)
-	draw_line(p + Vector2(0, 10), p + Vector2(0, 16), Color("8b6255"), 1.5)
-	draw_string(font, r.position + Vector2(8, 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, S.TEXT)
+	S.blase(self, p, text, Color("8b6255"))

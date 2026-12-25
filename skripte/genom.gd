@@ -15,7 +15,7 @@ const BEREICH := {
 	"farbe": [0.0, 1.0],          # hue
 	"helligkeit": [0.75, 1.0],
 	"groesse": [0.85, 1.15],
-	"ohren": [0.6, 1.4],          # back proportions; stored key retained for save compatibility
+	"ohren": [0.6, 1.4],          # length of the leaf ears
 	"flecken": [0.0, 1.0],        # fur pattern: plain, spots or stripes
 	"lebensdauer": [10800.0, 18000.0],  # game seconds (3-5 h)
 	"stoffwechsel": [0.8, 1.2],   # how fast hunger rises
@@ -25,7 +25,7 @@ const BEREICH := {
 	"entgiftung": [0.004, 0.012], # how fast poison is broken down
 	"abwehr": [0.6, 1.4],         # how fast the immune response rises
 }
-const GEN_NAMEN := {"farbe": "Hautfarbe", "helligkeit": "Helligkeit", "groesse": "Größe", "ohren": "Rückenform", "flecken": "Muster",
+const GEN_NAMEN := {"farbe": "Hautfarbe", "helligkeit": "Helligkeit", "groesse": "Größe", "ohren": "Ohren", "flecken": "Muster",
 	"lebensdauer": "Lebensdauer", "stoffwechsel": "Stoffwechsel", "lernrate": "Lernrate", "neugier": "Neugier",
 	"entgiftung": "Entgiftung", "abwehr": "Abwehrkraft"}
 
