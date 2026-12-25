@@ -289,7 +289,7 @@ func _gehirn(w) -> void:
 	var zh := 18.0
 	var start := gehirn_seite * 15
 	var anzahl := mini(15, C.KATEGORIEN - start)
-	_text(Vector2(x0 + 16, 57), tr("Bild ↑ / ↓: Kategorien %d–%d") % [start + 1, start + anzahl], 11, GEDIMMT)
+	_text(Vector2(x0 + 300, 38), tr("Bild ↑ / ↓: Kategorien %d–%d") % [start + 1, start + anzahl], 11, GEDIMMT)
 	for zeile in anzahl:
 		var k := start + zeile
 		_text(Vector2(x0 + 16, oy + zeile * zh + 13), tr(C.KAT_NAMEN[k]), 11)

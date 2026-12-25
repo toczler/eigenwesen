@@ -120,9 +120,9 @@ func _gestirne_zeichnen() -> void:
 	u = fposmod(phase - 0.50, 1.0) / 0.44
 	if u < 1.0 and nacht > 0.05:
 		var p := _bahn(u, g)
-		var tag := int(zeit / TAG)
-		var voll := 0.5 - 0.5 * cos(TAU * (float(tag % 8) + 2.0) / 9.0)  # lit part of the disc
-		var rechts := tag % 8 < 3
+		var tag := (int(zeit / TAG) + 1) % 8  # never quite empty: a new moon would have no area to paint
+		var voll := 0.5 - 0.5 * cos(TAU * (tag + 1.0) / 9.0)  # lit part of the disc
+		var rechts := tag < 4
 		var a := nacht * klar
 		for i in 4: gestirne.draw_circle(p, 58.0 - i * 10.0, Color(0.88, 0.86, 0.74, 0.035 * a * (0.5 + voll)), true, -1.0, true)
 		gestirne.draw_circle(p, 20.0, Color(0.42, 0.47, 0.58, 0.55 * a), true, -1.0, true)

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 – unreleased
+- Bees: two straw skeps with seven foragers each. By day, in dry and mild weather, they visit bushes, fruit trees and meadow flowers, ripen berries a little sooner and fill combs. Four bees carry a finished honeycomb to a hungry creature outdoors, or to the doorstep of the house. Honey feeds, soothes and cheers up. Click a skep to send honey to the selected creature.
+- Butterflies by day and fireflies at night.
+- Day and night: a sun and a moon that rise and set behind the hills, a warm sky at dusk and dawn, moon phases over eight nights, more stars, and windows that show the sky outside. The clock now shows the hour instead of the elapsed cycle time. Creatures tire sooner at night and later by day; the daily average is unchanged.
+- Weather you can see: snowfall and a snow cover during frost, and passing rain showers that water the garden beds.
+- Friendlier creatures: pear-shaped body with a light belly, big head, round eyes, leaf ears and a leafy sprout. The young in the birth sac match. Limbs are drawn as one continuous shape. The gene shown as back shape is now ear shape.
+- Every one of the 24 activities holds its tool at the real fixture; duplicate tools removed.
+- New backdrop of ruined towers, arcades and clouds, meadow plants, livelier fire, and calmer lamp light at night. Pen strokes are antialiased.
+- Music: eight songs instead of four, with broken chords, bass, and a wooden flute that takes over the melody. Fixed: the songs sounded a fifth above the creatures humming along. New sounds for rain and bees.
+- Burrowers keep their size when they enter and leave a burrow (they used to shrink abruptly at the mouth); tunnels and nest are wider, and an unfinished burrow shows them digging head down.
+- The chemistry colours of the body view are readable on paper, and the page hint of the brain view no longer overlaps the column heads.
+
 ## 0.6.0 – 2026-12-13
 - Teaching words is easier to follow: point at something and press Enter (or move straight to the text box); the thing stays marked with a dashed ring while you type, a line above the box says whether the word names a thing, names the current action or gives a command, and the nearest listener repeats the word ("Ap…?" while unsure, "Apfel!" when sure). You are told when nobody was close enough to hear.
 - Add a built-in word list of about 1250 German/English pairs (food, nature, animals, body, family, feelings, home, tools, time, colours, numbers, places, actions, qualities, small words). Suggestions appear above the text box, those fitting the shown thing first (Tab completes, a click teaches it at once); in command mode it offers the words the creature already knows. A word from the list is understood in both languages ("apple" taught, "Apfel essen" obeyed) and spoken in the game's language; own names still work. Older saves move their words over.

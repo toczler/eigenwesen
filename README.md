@@ -4,23 +4,31 @@ Field-guide style: warm paper, rounded organic silhouettes, fine sepia contours 
 and a scrollable family ledger. The ledger keeps fixed card sizes across all generations; click a card to inspect relatives,
 use All to restore the complete history, and Latest to jump to recent generations.
 
-![Field-guide house](docs/v0.6/field-guide-house.png)
+![Field-guide house](docs/v0.7/field-guide-house.png)
 
 Trees now use branching leaf studies and overlapping soft washes, with bark following the trunk and flared roots.
 Distant arcades sit more quietly behind the foreground, against a continuous paper-sky gradient.
 
-![Botanical study](docs/v0.6/botanical-study.png)
+![Botanical study](docs/v0.7/botanical-study.png)
 
-The world now moves through a thirty-minute cycle of game time, with gradual dusk and dawn,
-moonlight and warm light around lamps and burning hearths. Pausing holds the cycle;
-saving and loading preserves its phase.
+The world moves through a thirty-minute cycle of game time. The sun rises and sets behind the hills in a warm dusk,
+the moon changes its shape from night to night, the house windows show the sky outside, and lamps and hearths glow.
+Creatures tire a little sooner at night. Pausing holds the cycle; saving and loading preserves its phase.
 
-![Night lighting](docs/v0.6/night-lighting.png)
+![One day: noon, sunset, night, sunrise](docs/v0.7/day-cycle.png)
+![Night lighting](docs/v0.7/night-lighting.png)
 
-![Five-fruit basket](docs/v0.6/fruit-basket.png)
-![Family ledger](docs/v0.6/family-ledger.png)
-![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/v0.6/teaching-words.png)
-![A burrow in cutaway: tunnel, nest and store chamber](docs/v0.6/burrows.png)
+Bees live in two straw skeps. On dry, mild days they visit bushes, fruit trees and meadow flowers, help berries ripen
+and fill their combs. Four bees then carry a honeycomb to a hungry creature outdoors, or to the doorstep of the house.
+
+![Bees carrying a honeycomb to a creature](docs/v0.7/bees.png)
+![A rain shower](docs/v0.7/rain.png)
+![Snow during a frost](docs/v0.7/snow.png)
+
+![Five-fruit basket](docs/v0.7/fruit-basket.png)
+![Family ledger](docs/v0.7/family-ledger.png)
+![Teaching a word: the shown thing is ringed, suggestions from the German/English word list](docs/v0.7/teaching-words.png)
+![A burrow in cutaway: tunnel, nest and store chamber](docs/v0.7/burrows.png)
 
 
 A small artificial-life game made with Godot 4. You look after a little population of creatures on two floating islands with a furnished three-storey house, an eastern cistern and a ruined sanctuary.
@@ -29,26 +37,22 @@ brain that learns from what happens to it, and a genome it passes on to its youn
 slapping and handing them things.
 
 The world uses warm paper washes, sepia ink contours, rounded organic forms and weathered stone.
-The interface stays sharp at window resolution. The creatures have a bent spine, a small lowered head, unequal arms and splayed three-fingered hands.
-A long supporting arm rolls with the gait; a shorter grasping arm brings food to a moving horizontal jaw.
-Layered ivory highlights, deep crimson shadows and fine skin texture emphasise the asymmetric anatomy.
-Skin colour, back proportions and pigmentation reflect inherited genes;
-posture, eye brightness and movement communicate the creatures' condition.
+The interface stays sharp at window resolution. The creatures have a pear-shaped body with a light belly, a big head with
+round eyes, two leaf-shaped ears and a small leafy sprout that turns autumn-coloured in old age.
+Their faces show joy, sorrow, sleepiness and pain; one hand holds food or the tool of the moment.
+Skin colour, size, ear shape and spots reflect inherited genes. The Grummel stays the only eerie figure on the island.
 
-![The house](docs/v0.6/screen4.png)
-![Weathered ladder shafts and climbing poses](docs/v0.6/ladder-shafts.png)
-![The eastern cistern](docs/v0.6/cistern.png)
-![The ruined sanctuary](docs/v0.6/ruins.png)
+![Weathered ladder shafts and climbing poses](docs/v0.7/ladder-shafts.png)
+![The eastern cistern](docs/v0.7/cistern.png)
+![The ruined sanctuary](docs/v0.7/ruins.png)
 More views of the current release:
 
-![Pause menu](docs/v0.6/menu.png)
-![Island](docs/v0.6/screen1.png)
-![The grove and the body view](docs/v0.6/screen5.png)
-![Creatures in all moods](docs/v0.6/creatures.png)
-![The creature and the Grummel speaking](docs/v0.6/monsters.png)
-![Food and translucent birth sacs](docs/v0.6/food-birth-sac.png)
-![Brain view](docs/v0.6/screen2.png)
-![Family tree](docs/v0.6/screen3.png)
+![Pause menu](docs/v0.7/menu.png)
+![The grove and the body view](docs/v0.7/screen5.png)
+![Creatures in all moods](docs/v0.7/creatures.png)
+![The creature and the Grummel speaking](docs/v0.7/monsters.png)
+![Food and translucent birth sacs](docs/v0.7/food-birth-sac.png)
+![Brain view](docs/v0.7/screen2.png)
 
 ## How it works
 - **Body:** six drives rise over time. Eating, resting, playing, cuddling and being petted lower them.
@@ -60,13 +64,17 @@ More views of the current release:
 - **Learning:** when an action ends, each drive's weight learns from how much that drive went down. Harm (a drive going up),
   your petting (+) or slapping (−) and a small effort cost are shared among the drives that were active.
   Example: fruit is good to eat, but mushrooms hurt. A newborn tries both and soon avoids mushrooms.
-- **Genes:** skin colour, size, back shape, pattern, lifespan (3–5 game hours), metabolism, learning rate, curiosity, detox, immunity, sex and the
+- **Genes:** skin colour, size, ear shape, pattern, lifespan (3–5 game hours), metabolism, learning rate, curiosity, detox, immunity, sex and the
   instincts (the brain's starting weights). Two adults of different sex who cuddle may conceive a young creature. The child gets
   each gene from one parent (with crossing over) and a few mutations. A newborn appears curled inside a translucent birth sac:
-  skin and folded limbs remain visible through the soft membrane. It takes its first breath after two game minutes.
+  it sleeps with one paw at its cheek, visible through the soft membrane. It takes its first breath after two game minutes.
 - **Life:** baby → child → adult (fertile) → old. Up to twelve creatures and birth sacs in total, with at most four babies, children and birth sacs at once.
 - **Food:** fibrous seed pods, dark wrinkled berries, leathery gilled fungi and a pale-seeded healing herb share the world's muted botanical palette.
   Fruit on the tree and berries on the bushes use the same drawings as the loose food; berries shrink and brown before rotting.
+- **Bees:** seven foragers per skep collect nectar by day; night, rain and frost keep them at home. A visited bush ripens its berries
+  a little sooner. About sixty loads make a comb, and a skep keeps up to three. Honey satisfies hunger, soothes aches and raises the
+  happy hormone. Click a skep to send a comb to the selected creature, or to see how full the next one is.
+- **Weather:** passing showers water the garden beds, so they regrow faster; during a frost it snows and the ground turns white.
 - **Language:** point at something with the mouse and press Enter: a dashed ring marks the thing, and the word you type
   becomes its name for the creatures nearby (the nearest one repeats it). A built-in list of about 1250 German/English
   words is suggested above the box (Tab completes); list words are understood in both languages, own names work too.
@@ -106,9 +114,9 @@ More views of the current release:
 
 ## Work and supplies
 
-![Twenty-four activity animations](docs/v0.6/work-animations.gif)
+![Twenty-four activity animations](docs/v0.7/work-animations.gif)
 
-[Download the activity animation video (MP4)](docs/v0.6/work-animations.mp4)
+[Download the activity animation video (MP4)](docs/v0.7/work-animations.mp4)
 
 Open **Work (W)** to inspect shared stores and all recipes. **Show** finds a workplace; **Ask creature** sends the selected
 creature there. Clicking a workplace also asks it to work. Creatures can discover the same places independently and learn
@@ -174,6 +182,7 @@ There are **24 new activities**, including woodcutting and boiling plus 22 other
 | Enter | talk: type a word or command, Enter again to say it |
 | Left drag on an object or birth sac | carry and move it |
 | Hold an orb + right click | toss to the selected creature on the same floor; dots show the arc |
+| Left click on a skep | send honey to the selected creature |
 | Left click on furniture | use it; workplaces ask the selected creature to work |
 | W / Work button | paused recipe and supplies catalogue |
 | Page Up / Page Down | change the brain view category page |
@@ -187,7 +196,7 @@ There are **24 new activities**, including woodcutting and boiling plus 22 other
 | K | body view (chemistry, genes, islands) |
 | F5 | save (also autosaves every 5 minutes and on quit) |
 
-The clock at the upper right shows the day phase, cycle time and pause status. Hover over the creature panel for its full name.
+The clock at the upper right shows the part of the day, the hour and the pause status. Hover over the creature panel for its full name.
 The visible tops of tall tools and workstations can be clicked, and status panels block clicks into the world.
 Releasing a dragged object over the interface ends the drag.
 
@@ -219,12 +228,13 @@ godot --headless --path . -s tests/woerter_test.gd -- --keinspeichern       # wo
 godot --headless --path . -s tests/einrichtung_test.gd -- --keinspeichern   # furniture, learning, map, menu, v4 migration
 godot --headless --path . -s tests/oeko_test.gd -- --keinspeichern          # chemistry, house, ladders, grove ecosystem
 godot --headless --path . -s tests/wuehler_test.gd -- --keinspeichern       # burrows in stages, hoarding, store, save/load
+godot --headless --path . -s tests/bienen_test.gd -- --keinspeichern        # bees, weather, honey delivery, save/load
 ```
 
 ## Notes
 - Identifiers in the code are German (`wesen` = creature, `gehirn` = brain, `triebe` = drives, `genom` = genome); comments are English.
 - All graphics are drawn in code (`_draw`): paper washes, sepia ink contours and pen hatching. There are no external assets.
-- All sounds and songs are synthesized in code as well (`skripte/klang.gd`): bell, drum, axe, water, the sound ball, creature voices, and four original songs for day, evening, night and morning in D major pentatonic. Contented creatures sometimes hum along. Wind, birds, crickets, crackling hearths, the pond and footsteps make the ambience.
+- All sounds and songs are synthesized in code as well (`skripte/klang.gd`): bell, drum, axe, water, the sound ball, creature voices, and eight original songs, two each for day, evening, night and morning, with plucked melody, chords, bass and a wooden flute. Contented creatures sometimes hum along. Wind, rain, birds, bees, crickets, crackling hearths, the pond and footsteps make the ambience.
 
 ## Roadmap
 - Ideas: seasons, more animal species, an app icon.

@@ -98,6 +98,8 @@ func sim(dt: float) -> void:
 			return
 	if im_bau > 0.0 and angst <= 0.0:  # climbing out along the tunnel
 		im_bau = maxf(0.0, im_bau - dt * 1.1)
+		var bau: Dictionary = spiel.welt.hoehle_bei(heim if heim > -90000 else position.x)
+		if not bau.is_empty(): blick = -spiel.welt.bau_form(bau).d  # comes out facing the way it crawled
 		return
 	im_bau = 0.0
 	if zahm > 0.0:
@@ -314,12 +316,22 @@ func _im_bau_zeichnen(f: Color, jung: float) -> void:
 		_schlafend(form.nest + Vector2(platz, 10.0) - position, f, jung)
 		return
 	var weg: PackedVector2Array = form.weg
-	var bis := minf(im_bau, clampf(float(form.tief) * 1.4, 0.15, 1.0))  # not deeper than dug
+	var grabtiefe := float(form.tief)
+	if grabtiefe < 0.2 and versteckt:  # nothing to crawl into yet: digs head down at the mouth
+		draw_set_transform(Vector2(0, 2.0 + grabtiefe * 12.0), 0.42 * blick, Vector2(blick, 1.0) * jung)
+		_koerper(f, alter * 16.0, 6.0, 0.0, false)
+		draw_set_transform(Vector2.ZERO)
+		return
+	var bis := minf(im_bau, clampf(grabtiefe * 1.4, 0.15, 1.0))  # not deeper than dug
 	var w: Array = spiel.welt.auf_weg(weg, bis)
 	var v: Vector2 = w[1] if versteckt else -w[1]
 	var sx := 1.0 if v.x >= 0.0 else -1.0
-	# squeezed flat while it crawls through the tunnel
-	draw_set_transform(w[0] - position + Vector2(0, 5.5), atan2(v.y * sx, v.x * sx), Vector2(sx * 0.72, 0.46) * jung)
+	# 25.12.2026: it keeps its length and only ducks into the tunnel little by little. It used to jump
+	# from full size to 72 % length and 46 % height at the mouth, and back again on the way out.
+	var k := smoothstep(0.0, 0.45, bis)
+	var neigung := atan2(v.y * sx, v.x * sx) * k
+	var ort: Vector2 = Vector2(w[0].x - position.x, (w[0].y - position.y) * k) + Vector2(0, 8.5 * jung * k).rotated(neigung)
+	draw_set_transform(ort, neigung, Vector2(sx * lerpf(1.0, 0.92, k), lerpf(1.0, 0.68, k)) * jung)
 	_koerper(f, alter * 9.0, 3.0, 0.0, false)
 	draw_set_transform(Vector2.ZERO)
 
@@ -327,7 +339,7 @@ func _im_bau_zeichnen(f: Color, jung: float) -> void:
 ## Curled up asleep in the nest, breathing slowly.
 func _schlafend(p: Vector2, f: Color, jung: float) -> void:
 	var atem := 1.0 + 0.04 * sin(alter * 1.7 + get_instance_id())
-	draw_set_transform(p, 0.0, Vector2(jung * 0.85 * (1.0 if get_instance_id() % 2 == 0 else -1.0), jung * 0.85 * atem))
+	draw_set_transform(p, 0.0, Vector2(jung * (1.0 if get_instance_id() % 2 == 0 else -1.0), jung * atem))
 	_form(_oval(Vector2(0, -8), Vector2(14, 8.5)), f, 2)
 	draw_arc(Vector2(-1, -8), 8.0, PI * 1.05, PI * 1.85, 12, f.darkened(0.3), 1.2, true)
 	draw_arc(Vector2(-3, -7), 4.5, PI * 1.1, PI * 1.9, 10, f.darkened(0.3), 1.0, true)

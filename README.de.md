@@ -4,14 +4,14 @@ Ein kleines Künstliches-Leben-Spiel mit Godot 4. Auf zwei schwebenden Inseln mi
 Werkstube, Leiterschächte) leben Wesen mit Trieben, Körperchemie, Genen und einem lernenden Gehirn; im Hain wachsen
 Beerenbüsche und leben Wühler. Man steuert es nicht direkt, sondern streichelt (Linksklick), klapst (Rechtsklick) und gibt ihm Dinge.
 Die Welt nutzt warme Papierlasuren, Sepiakonturen, weiche organische Formen und verwitterten Stein; feine Linien werden ohne Pixelraster gezeichnet.
-Die Wesen haben einen gekrümmten Rücken, einen kleinen tief sitzenden Kopf, ungleiche Arme und gespreizte dreifingrige Hände. Ein langer Stützarm schwingt mit dem Gang, der kürzere Greifarm führt Nahrung zum beweglichen Kiefer. Hautfarbe, Rückenform und Pigmentierung sind erblich; Elfenbein-Lichter und dunkelrote Schatten betonen die asymmetrische Anatomie.
+Die Wesen haben einen birnenförmigen Körper mit hellem Bauch, einen großen Kopf mit runden Augen, zwei Blattohren und einen kleinen Blatttrieb, der im Alter herbstlich wird. Hautfarbe, Größe, Ohrenform und Flecken sind erblich.
 Taste B zeigt das Gehirn, K den Körper (Chemie, Gene), T den Stammbaum. Ausführliche Beschreibung auf Englisch: [README.md](README.md).
 
 Verwitterte Leitern mit abgetretenen Holzsprossen, Eisenbändern, Steinlaibungen und kleinen Kerzennischen verbinden die Stockwerke. Beim Klettern greifen Hände und Füße abwechselnd auf die Sprossen.
 
 Der Grummel ist ein schwerer, gekrümmter Aasfresser mit tiefem Gesicht und langen Greifarmen. Wesen äußern sich mit rauen Lauten und knappen Sätzen wie „Es zehrt.“ oder „Nicht näher.“, der Grummel mit „Meins.“ und „WEG.“. Selbst beigebrachte Wörter bleiben unverändert und werden weitergelernt; angeborene Rufe schenken kein zusätzliches Vokabular.
 
-Die Nahrung besteht aus faserigen Fruchtkapseln, dunklen runzeligen Beeren, ledrigen Lamellenpilzen und Heilkraut. Nachwuchs liegt mit sichtbarer Haut und angezogenen Gliedmaßen in einer durchscheinenden Fruchtblase (englisch „Translucent birth sac“). Die weiche Membran bewegt sich leicht, bevor das Junge seinen ersten Atemzug nimmt. „Neue Fruchtblase“ fügt Nachwuchs mit zufälligen Genen hinzu; die Wärmelampe beschleunigt die Entwicklung.
+Die Nahrung besteht aus faserigen Fruchtkapseln, dunklen runzeligen Beeren, ledrigen Lamellenpilzen und Heilkraut. Nachwuchs liegt zusammengerollt und schlafend in einer durchscheinenden Fruchtblase (englisch „Translucent birth sac“). Die weiche Membran bewegt sich leicht, bevor das Junge seinen ersten Atemzug nimmt. „Neue Fruchtblase“ fügt Nachwuchs mit zufälligen Genen hinzu; die Wärmelampe beschleunigt die Entwicklung.
 
 Die Karte reicht jetzt rund 2.000 Weltpixel weiter nach Osten: eine Zisterne mit Steinübergang und eine verfallene Zuflucht
 mit Vorräten und Ruhestatt. Das Haus ist breiter und besitzt drei Liegen, Herd, Waschbecken, Vorratsschrank, Werkbank und Glocke.
@@ -19,10 +19,12 @@ Wesen können ihre Nutzung lernen: Nahrung nehmen, an Wärme ruhen, Gift abwasch
 Möbel anklicken, um selbst einzugreifen; beim Zeigen erscheint ein Hinweis. Alte Namen/Befehle bleiben gültig.
 
 Esc öffnet das pausierende Menü mit Fortsetzen, Speichern/Laden, Sprache, Musik- und Klanglautstärke, Nachwuchs, Neustart und Beenden.
-Alle Klänge und Lieder entstehen im Code (Glocke, Trommel, Axt, Wasser, Klangkugel, Stimmen, vier eigene Lieder für Tag, Abend, Nacht und Morgen); zufriedene Wesen summen manchmal mit. Wind, Vögel, Grillen, knisternde Herde, der Teich und Schritte bilden die Umgebung.
+Alle Klänge und Lieder entstehen im Code (Glocke, Trommel, Axt, Wasser, Klangkugel, Stimmen, acht eigene Lieder, je zwei für Tag, Abend, Nacht und Morgen, mit Akkorden, Bass und Flöte); zufriedene Wesen summen manchmal mit. Wind, Vögel, Grillen, knisternde Herde, der Teich und Schritte bilden die Umgebung.
 **Wörter beibringen:** Mit der Maus auf etwas zeigen und Enter drücken – ein gestrichelter Ring markiert das Ding, das getippte Wort wird sein Name für die Wesen in der Nähe, das nächste spricht es nach („Ap…?“, später „Apfel!“). Über dem Eingabefeld stehen Vorschläge aus einer eingebauten Liste von rund 1250 deutsch-englischen Wörtern (Tab ergänzt, Klick lehrt sofort). Listenwörter versteht ein Wesen in beiden Sprachen und spricht sie in der Spielsprache; eigene Namen gehen weiterhin. Streicheln gleich nach einem gesagten Wort lobt es, ein Klaps berichtigt es. Die Statustafel zeigt die bekannten Wörter.
 „Orte“ springt mit der Kamera zu Hain, Haus, Zisterne oder Ruinen; F folgt wieder dem Wesen.
 Alte Spielstände erhalten die neue Einrichtung und behalten ihr gelerntes Wissen.
+
+Neu in v0.7: Aus zwei Bienenkörben fliegen tagsüber bei trockenem, mildem Wetter Bienen zu Büschen, Fruchtbäumen und Wiesenblumen. Beeren reifen dadurch etwas früher, und volle Waben tragen vier Bienen zu einem hungrigen Wesen im Freien oder vor die Haustür. Ein Klick auf den Korb schickt Honig zum ausgewählten Wesen. Dazu kommen Sonnenauf- und -untergang, ein Mond mit wechselnder Gestalt, Regen (gießt die Beete), Schnee bei Frost, Schmetterlinge und Glühwürmchen.
 
 Neu in v0.6.0: Wühler graben ihre Baue in Stufen (Gang, Nest, Vorratskammer, Hinterausgang – im Erdschnitt sichtbar), schlafen eingerollt und horten überzählige Früchte; Brückengeländer liegt vor den Wesen, Möbel bekommen Gelände-Sockel. Grummel kommt beim Neustart frühestens nach 15 Spielminuten und frisst mit eigener Animation. Klangkugeln fallen durch Leiterschächte. Wesen auswählen, Kugel mit links halten, dann rechts klicken: gezielter Wurf auf derselben Etage mit Flugbahn-Vorschau.
 

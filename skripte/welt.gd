@@ -965,23 +965,23 @@ func _hoehlen_zeichnen(ci: CanvasItem) -> void:
 		# mouth hollow, then the tunnel growing towards the nest
 		var weg: PackedVector2Array = f.weg
 		if bau < 1.0 or tief <= 0.0:  # just the scraped mouth
-			_hohlraum(ci, _band(PackedVector2Array([weg[0], weg[0].lerp(weg[2], 0.3 + 0.7 * bau)]), 5.5), erde)
+			_hohlraum(ci, _band(PackedVector2Array([weg[0], weg[0].lerp(weg[2], 0.3 + 0.7 * bau)]), 8.0), erde)
 		else:
-			_hohlraum(ci, _band(weg, 6.6, minf(tief * 1.4, 1.0)), erde)
+			_hohlraum(ci, _band(weg, 9.5, minf(tief * 1.4, 1.0)), erde)
 			if tief >= 0.55:
 				var g := clampf((tief - 0.55) / 0.45, 0.3, 1.0)
 				var nest: Vector2 = f.nest
-				_hohlraum(ci, _ellipse(nest, Vector2(19, 12) * g), erde)
+				_hohlraum(ci, _ellipse(nest, Vector2(24, 14) * g), erde)
 				# bedding of dry grass on the chamber floor
 				for i in int(9 * g) + 3:  # loose straw, single stalks at varied angles
-					var bx: float = nest.x - 14.0 * g + i * 28.0 * g / (int(9 * g) + 3)
-					var by: float = nest.y + 10.5 * g * sqrt(maxf(0.0, 1.0 - pow((bx - nest.x) / (19.0 * g), 2.0))) - 1.0
+					var bx: float = nest.x - 18.0 * g + i * 36.0 * g / (int(9 * g) + 3)
+					var by: float = nest.y + 12.5 * g * sqrt(maxf(0.0, 1.0 - pow((bx - nest.x) / (24.0 * g), 2.0))) - 1.0
 					var kipp := (S.rausch(h.x + i * 1.7) - 0.5) * 1.4
 					ci.draw_line(Vector2(bx, by), Vector2(bx + 6.0 * cos(kipp), by - 2.2 - 2.0 * sin(kipp)), Color("a89466"), 0.9, true)
 			if tief >= 1.15:
 				var g2 := clampf((tief - 1.15) / 0.45, 0.25, 1.0)
 				var seiten: PackedVector2Array = f.seiten
-				_hohlraum(ci, _band(seiten, 4.4, g2), erde)
+				_hohlraum(ci, _band(seiten, 5.6, g2), erde)
 				if tief >= 1.45:
 					var lager: Vector2 = f.lager
 					_hohlraum(ci, _ellipse(lager, Vector2(13, 8.5) * g2), erde)
@@ -993,7 +993,7 @@ func _hoehlen_zeichnen(ci: CanvasItem) -> void:
 						ci.draw_line(fp + Vector2(-1.2, -1.2), fp + Vector2(0.4, -1.6), Color("c4a774"), 0.8, true)
 			var ausgang: PackedVector2Array = f.ausgang
 			if tief >= 1.7 and ausgang.size() > 1:
-				_hohlraum(ci, _band(ausgang, 4.2, clampf((tief - 1.7) / 0.3, 0.15, 1.0)), erde)
+				_hohlraum(ci, _band(ausgang, 7.0, clampf((tief - 1.7) / 0.3, 0.15, 1.0)), erde)
 			# fine roots hanging into the tunnel roof
 			for i in 2:
 				var w := auf_weg(weg, 0.45 + i * 0.3)

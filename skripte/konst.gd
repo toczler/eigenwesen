@@ -44,7 +44,7 @@ const GLUECK := 3  # petting, playing, cuddling; eases pain and boredom
 const ABWEHR := 4  # immune response; rises during an illness and ends it
 const STOFFE := 5
 const STOFF_NAMEN := ["Zucker", "Gift", "Adrenalin", "Glückshormon", "Abwehrstoff"]
-const STOFF_FARBEN := [Color("ffb347"), Color("9be564"), Color("ff6b6b"), Color("ff9ad5"), Color("6fd3ff")]
+const STOFF_FARBEN := [Color("b87f2a"), Color("6c8538"), Color("b04f42"), Color("a3608a"), Color("4c7d9c")]  # inks that read on paper
 
 # Actions
 const A_WARTEN := 0
