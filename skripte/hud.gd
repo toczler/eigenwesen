@@ -345,15 +345,17 @@ func _gehirn(w) -> void:
 	var r := Rect2(x0, 12, 548, 548)
 	_box(r)
 	_text(Vector2(x0 + 16, 38), tr("Gehirn – was würde es jetzt tun?"), 18)
-	var zelle := 51.0
-	var ox := x0 + 166.0
+	var zelle := 60.0
+	var ox := x0 + 114.0
 	var oy := 70.0
 	for a in C.AKTIONEN:
-		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), 10, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
+		var g := 10
+		while g > 7 and ThemeDB.fallback_font.get_string_size(tr(C.AKT_NAMEN[a]), HORIZONTAL_ALIGNMENT_LEFT, -1, g).x > zelle - 2.0: g -= 1
+		_text(Vector2(ox + a * zelle, oy - 6), tr(C.AKT_NAMEN[a]), g, TEXT, zelle, HORIZONTAL_ALIGNMENT_CENTER)
 	var zh := 18.0
 	var start := gehirn_seite * 15
 	var anzahl := mini(15, C.KATEGORIEN - start)
-	_text(Vector2(x0 + 300, 38), tr("Bild ↑ / ↓: Kategorien %d–%d") % [start + 1, start + anzahl], 11, GEDIMMT)
+	_text(Vector2(x0 + 332, 38), tr("Bild ↑ / ↓: Kategorien %d–%d") % [start + 1, start + anzahl], 11, GEDIMMT, 200, HORIZONTAL_ALIGNMENT_RIGHT)
 	for zeile in anzahl:
 		var k := start + zeile
 		_text(Vector2(x0 + 16, oy + zeile * zh + 13), tr(C.KAT_NAMEN[k]), 11)
