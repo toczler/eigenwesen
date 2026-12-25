@@ -1618,7 +1618,7 @@ func _pflanzenplatz_frei(x: float, ausnahme: Node2D = null) -> bool:
 
 
 func _pflanzenplatz(x: float, ausnahme: Node2D = null) -> float:
-	for schritt in 7:
+	for schritt in 30:  # across the island if everything near is taken
 		for seite in [-1,1]:
 			var kandidat: float = x+schritt*90.0*seite
 			if _pflanzenplatz_frei(kandidat,ausnahme): return kandidat

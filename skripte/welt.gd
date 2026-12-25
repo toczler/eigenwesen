@@ -111,6 +111,7 @@ func pflanze_erlaubt(x: float) -> bool:
 		return false
 	if x > HAUS_A - 40.0 and x < HAUS_B + 40.0:
 		return false
+	if absf(x - HOEHLE_X) < 125.0: return false  # the eyes in the cave mouth stay visible
 	return absf(x - BAUM_X) > 90.0
 
 

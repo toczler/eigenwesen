@@ -43,6 +43,13 @@ func lauf() -> void:
 	var n: int = m.pflanzen.size()
 	m.samen(platz("woodcut").position.x)
 	pruefe(m.pflanzen.size()==n,"new seeds cannot sprout inside a workplace")
+	m.samen(m.welt.HOEHLE_X + 20.0)
+	pruefe(m.pflanzen.size()==n and m.moebel.all(func(o): return o.ebene!=0 or absf(o.position.x-m.welt.HOEHLE_X)>100),"nothing grows or stands in front of the Grummel's cave")
+	var davor = m._neue_pflanze(m.welt.HOEHLE_X - 10.0)
+	m._pflanzen_entzerren()
+	pruefe(absf(davor.position.x-m.welt.HOEHLE_X)>=125,"a bush from an old save moves away from the cave")
+	m.pflanzen.erase(davor)
+	davor.free()
 	# Recreate actual legacy coordinates and progress, then load through the real file path.
 	var regeln := [[C.K_BECKEN,1550,1570,0],[C.K_BECKEN,2845,2820,0],[C.K_GLOCKE,1330,1420,2],[C.K_GLOCKE,4220,3990,0],
 		[H.kategorie("filter"),2740,2670,0],[H.kategorie("mill"),1170,1190,2],[H.kategorie("tea"),1480,1470,1],[H.kategorie("eat_soup"),4040,3870,0]]
