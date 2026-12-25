@@ -4,6 +4,8 @@ extends Node2D
 
 const S = preload("res://skripte/stimmung.gd")
 
+const BASIS: Array[float] = [430.0, 500.0, 580.0]
+
 var nacht := 0.0
 var frost := 0.0  # cools the sky (the world itself is tinted by the canvas colour)
 var regen := 0.0
@@ -29,11 +31,21 @@ func _ready() -> void:
 		n.light_mask = 2  # room lamps and hearths do not shine on distant hills
 		n.draw.connect(_berge_zeichnen.bind(n, i))
 		add_child(n)
+		for j in 7: _teil(n, _ruine_zeichnen.bind(i, j))
+		_teil(n, _dunst_zeichnen.bind(i))
 		schichten.append([n, [0.15, 0.3, 0.5][i]])
 	wolken = Node2D.new()
 	wolken.z_index = -5
-	wolken.draw.connect(_wolken_zeichnen)
 	add_child(wolken)
+	for i in 14: _teil(wolken, _wolke_zeichnen.bind(i))
+
+
+## A child canvas item with its own drawing, culled by the renderer when it is off screen.
+func _teil(eltern: Node2D, malen: Callable) -> void:
+	var n := Node2D.new()
+	n.light_mask = 2
+	n.draw.connect(func(): malen.call(n))
+	eltern.add_child(n)
 
 
 func _process(_delta: float) -> void:
@@ -66,17 +78,17 @@ func _himmel_zeichnen() -> void:
 		himmel.draw_circle(mond,19,Color(0.88,0.84,0.68,nacht),true,-1,true)
 		himmel.draw_circle(mond+Vector2(7,-4),17,Color(0.17,0.21,0.30,nacht),true,-1,true)
 	# Warm paper fibres, fixed to the page rather than crawling across the scene.
+	var fasern := PackedVector2Array()
 	for i in 1100:
-		var x := fmod(float(i * 347),maxf(1,g.x))
-		var y := fmod(float(i * 173),maxf(1,g.y))
-		himmel.draw_line(Vector2(x,y),Vector2(x+2+(i%3),y+0.4),Color(S.UMRISS,0.035),1)
-
+		var von := Vector2(fmod(float(i * 347),maxf(1,g.x)),fmod(float(i * 173),maxf(1,g.y)))
+		fasern.append_array([von,von+Vector2(2+(i%3),0.4)])
+	himmel.draw_multiline(fasern,Color(S.UMRISS,0.035),1)
 
 
 func _berge_zeichnen(n: Node2D, i: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7 + i
-	var basis: float = [430.0, 500.0, 580.0][i]
+	var basis := BASIS[i]
 	var hoehe: float = [170.0, 140.0, 110.0][i]
 	var pts := PackedVector2Array()
 	var x := -3200.0
@@ -98,29 +110,37 @@ func _berge_zeichnen(n: Node2D, i: int) -> void:
 		var los := p + Vector2(0, 7.0 + S.rausch(p.x) * 16.0)
 		hang.append_array([los, los + d * (9.0 + S.rausch(p.y) * 14.0)])
 	n.draw_multiline(hang, Color(S.UMRISS, 0.05 + i * 0.035), 0.9, true)
-	# Ruined towers and arcades. 25.12.2026: spires, broken walls and window slits; the plain
-	# round-headed shafts looked like capsules
-	for j in 7:
-		var px := -2600.0 + j * 1020.0 + i * 190.0
-		var h := 105.0 + float((j * 47 + i * 31) % 130)
-		var farbe: Color = S.BERGE[i].lerp(S.HIMMEL[4],0.30).darkened(0.045)
-		var tinte := Color(S.UMRISS, 0.10 + i * 0.05)
-		for k in 3:
-			var ax := px + 26 + k * 34
-			var ay := basis - h * 0.55
-			if k > 0: n.draw_colored_polygon(PackedVector2Array([Vector2(ax - 1, ay), Vector2(ax + 6, ay), Vector2(ax + 7, basis + 60), Vector2(ax - 2, basis + 60)]), farbe)
-			if (j + k + i) % 5 == 4: continue  # a fallen arch
-			var bogen := PackedVector2Array()
-			for v in 25:
-				var a := PI + PI * v / 24.0
-				bogen.append(Vector2(ax+18,ay+2)+Vector2(cos(a)*16,sin(a)*22))
-			n.draw_polyline(bogen,farbe,6.0,true)
-		for turm in 2:
-			_turm(n, px + 126.0 * turm, basis + 60.0, h * (0.80 + 0.12 * ((j + turm + i) % 3)) + 60.0, (j * 2 + turm + i) % 3, farbe, tinte)
+
+
+func _dunst_zeichnen(n: Node2D, i: int) -> void:
+	var basis := BASIS[i]
 	# haze in front of the range, rising softly (a plain rectangle showed a straight edge)
 	n.draw_polygon(PackedVector2Array([Vector2(-3200, basis - 130), Vector2(4200, basis - 130), Vector2(4200, basis + 90), Vector2(-3200, basis + 90)]),
 		PackedColorArray([Color(S.HIMMEL[2], 0.0), Color(S.HIMMEL[2], 0.0), Color(S.HIMMEL[2], 0.34), Color(S.HIMMEL[2], 0.34)]))
 	n.draw_rect(Rect2(-3200, basis + 90, 7400, 1500), Color(S.HIMMEL[2], 0.34))
+
+
+## Ruined towers and arcades. 25.12.2026: spires, broken walls and window slits; the plain
+## round-headed shafts looked like capsules. Each group is its own canvas item, so groups outside
+## the camera cost nothing.
+func _ruine_zeichnen(n: Node2D, i: int, j: int) -> void:
+	var basis := BASIS[i]
+	var px := -2600.0 + j * 1020.0 + i * 190.0
+	var h := 105.0 + float((j * 47 + i * 31) % 130)
+	var farbe: Color = S.BERGE[i].lerp(S.HIMMEL[4],0.30).darkened(0.045)
+	var tinte := Color(S.UMRISS, 0.10 + i * 0.05)
+	for k in 3:
+		var ax := px + 26 + k * 34
+		var ay := basis - h * 0.55
+		if k > 0: n.draw_colored_polygon(PackedVector2Array([Vector2(ax - 1, ay), Vector2(ax + 6, ay), Vector2(ax + 7, basis + 60), Vector2(ax - 2, basis + 60)]), farbe)
+		if (j + k + i) % 5 == 4: continue  # a fallen arch
+		var bogen := PackedVector2Array()
+		for v in 25:
+			var a := PI + PI * v / 24.0
+			bogen.append(Vector2(ax+18,ay+2)+Vector2(cos(a)*16,sin(a)*22))
+		n.draw_polyline(bogen,farbe,6.0,true)
+	for turm in 2:
+		_turm(n, px + 126.0 * turm, basis + 60.0, h * (0.80 + 0.12 * ((j + turm + i) % 3)) + 60.0, (j * 2 + turm + i) % 3, farbe, tinte)
 
 
 ## One distant tower on its foot line: 0 = pointed roof, 1 = broken wall, 2 = open belfry.
@@ -149,23 +169,22 @@ func _turm(n: Node2D, x: float, fuss: float, h: float, art: int, farbe: Color, t
 
 
 ## Clouds: a billowed top over a flat base with a few engraved strokes (were plain flat ovals).
-func _wolken_zeichnen() -> void:
-	for i in 14:
-		var p := Vector2(-2800.0 + i * 460.0 + S.rausch(i) * 260.0, 40.0 + S.rausch(i * 3.3) * 190.0)
-		var b := 90.0 + S.rausch(i * 5.1) * 130.0
-		var ballen := 4 + int(S.rausch(i * 2.2) * 3.0)
-		var rand := PackedVector2Array([p + Vector2(4, 0)])
-		for k in ballen:
-			var r := b / ballen * 0.5
-			var hoch := r * (0.8 + 1.0 * sin(PI * (k + 0.5) / ballen)) * (0.8 + S.rausch(i * 9.0 + k) * 0.4)
-			for v in 9:
-				var a := PI * 1.12 + PI * 0.76 * v / 8.0  # neighbouring billows meet above the base
-				rand.append(p + Vector2((k * 2 + 1) * r + cos(a) * r, sin(a) * hoch - 1.0))
-		rand.append(p + Vector2(b - 4, 0))
-		S.lasur(wolken, rand, Color(S.HIMMEL[0].lightened(0.35), 0.55))
-		wolken.draw_polyline(rand, Color(S.UMRISS, 0.22), 1.0, true)
-		var striche := PackedVector2Array()
-		for k in 4:
-			var x0 := b * (0.1 + S.rausch(i + k * 1.3) * 0.35)
-			striche.append_array([p + Vector2(x0, -2.5 - k * 3.0), p + Vector2(x0 + b * (0.5 - k * 0.09), -2.5 - k * 3.0)])
-		wolken.draw_multiline(striche, Color(S.UMRISS, 0.13), 0.8, true)
+func _wolke_zeichnen(n: Node2D, i: int) -> void:
+	var p := Vector2(-2800.0 + i * 460.0 + S.rausch(i) * 260.0, 40.0 + S.rausch(i * 3.3) * 190.0)
+	var b := 90.0 + S.rausch(i * 5.1) * 130.0
+	var ballen := 4 + int(S.rausch(i * 2.2) * 3.0)
+	var rand := PackedVector2Array([p + Vector2(4, 0)])
+	for k in ballen:
+		var r := b / ballen * 0.5
+		var hoch := r * (0.8 + 1.0 * sin(PI * (k + 0.5) / ballen)) * (0.8 + S.rausch(i * 9.0 + k) * 0.4)
+		for v in 9:
+			var a := PI * 1.12 + PI * 0.76 * v / 8.0  # neighbouring billows meet above the base
+			rand.append(p + Vector2((k * 2 + 1) * r + cos(a) * r, sin(a) * hoch - 1.0))
+	rand.append(p + Vector2(b - 4, 0))
+	S.lasur(n, rand, Color(S.HIMMEL[0].lightened(0.35), 0.55))
+	n.draw_polyline(rand, Color(S.UMRISS, 0.22), 1.0, true)
+	var striche := PackedVector2Array()
+	for k in 4:
+		var x0 := b * (0.1 + S.rausch(i + k * 1.3) * 0.35)
+		striche.append_array([p + Vector2(x0, -2.5 - k * 3.0), p + Vector2(x0 + b * (0.5 - k * 0.09), -2.5 - k * 3.0)])
+	n.draw_multiline(striche, Color(S.UMRISS, 0.13), 0.8, true)

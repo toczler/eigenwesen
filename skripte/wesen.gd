@@ -1045,7 +1045,7 @@ func _greifer(p: Vector2, winkel: float, haut: Color, licht: Color, greift := fa
 		if greift:
 			knick = Vector2(-5 + i * 4.5, 5).rotated(winkel) + p
 			ende = Vector2(-2.6 + i * 2.6, 6.5).rotated(winkel) + p
-		finger.append(S.kurve(PackedVector2Array([basis, knick, ende]), 2))
+		finger.append(S.kurve(PackedVector2Array([basis, knick, ende]), 1))
 	var ballen := PackedVector2Array()
 	for v in _oval(Vector2.ZERO, Vector2(4.0, 4.4), 16): ballen.append(v.rotated(winkel) + p)
 	S.pfote(self, ballen, finger, 2.7, haut, haut.lerp(licht, 0.45), arm.normalized() * 5.5 if arm != Vector2.ZERO else Vector2(0, -4).rotated(winkel), 3.2)
@@ -1055,7 +1055,7 @@ func _greifer(p: Vector2, winkel: float, haut: Color, licht: Color, greift := fa
 func _fuss(f: Vector2, haut: Color, licht: Color) -> void:
 	var zehen := []
 	for i in 3:
-		zehen.append(S.kurve(PackedVector2Array([f + Vector2(0, 0.6), f + Vector2(3 + i * 2.2, 0.4 + i * 0.3), f + Vector2(5.0 + i * 3.0, 2.6)]), 2))
+		zehen.append(S.kurve(PackedVector2Array([f + Vector2(0, 0.6), f + Vector2(3 + i * 2.2, 0.4 + i * 0.3), f + Vector2(5.0 + i * 3.0, 2.6)]), 1))
 	var ferse := PackedVector2Array()
 	for v in _oval(Vector2(-0.2, 0.6), Vector2(3.4, 2.4), 14): ferse.append(f + v)
 	S.pfote(self, ferse, zehen, 2.3, haut, haut.lerp(licht, 0.45), Vector2(0.4, -3.6), 3.0)
@@ -1105,7 +1105,7 @@ func _gesicht(k: Vector2, g: float, haut: Color, schatten: Color, licht: Color, 
 			draw_polyline(lid, S.UMRISS, 1.4, true)
 			continue
 		var weiss := _oval(m, r, 24)
-		S.lasur(self, weiss, Color("fbf4e2"))
+		draw_colored_polygon(weiss, Color("fbf4e2"))
 		var blickpunkt := m + Vector2(0.9 + sin(alter * 0.31 + id) * 0.5, 0.5 if not leidet else 1.1) * g
 		draw_circle(blickpunkt, r.x * 0.74, auge, true, -1.0, true)
 		draw_circle(blickpunkt, r.x * 0.46, Color("2a1d1a"), true, -1.0, true)
@@ -1117,7 +1117,7 @@ func _gesicht(k: Vector2, g: float, haut: Color, schatten: Color, licht: Color, 
 			var deckel := PackedVector2Array()
 			for v in weiss:
 				if v.y <= kante + 0.01: deckel.append(v)
-			if deckel.size() > 2: S.lasur(self, deckel, haut.lerp(schatten, 0.2))
+			if deckel.size() > 2: draw_colored_polygon(deckel, haut.lerp(schatten, 0.2))
 		draw_polyline(weiss + PackedVector2Array([weiss[0]]), S.UMRISS, 1.0, true)
 		if r.x > 4.0 * g or leidet:  # the far brow would stand out beyond the face
 			var bx := r.x * (0.8 if r.x > 4.0 * g else 0.5)

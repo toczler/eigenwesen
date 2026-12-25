@@ -14,17 +14,28 @@ const EINSTELLUNGEN := "user://einstellungen.cfg"
 const PENTA := [0, 2, 4, 7, 9]
 const D4 := 293.66
 
-## Original tunes: [scale step, beats]; step -99 = rest. One per part of the day.
+## Original tunes: [scale step, beats]; step -99 = rest; `akkorde` = one chord per bar of four beats.
+## Two per part of the day, taken in turn. Melodies stay pentatonic, the chords add colour below.
 const LIEDER := {
-	"Tag": {"bpm": 96.0, "noten": [[2, 1], [3, 1], [4, 1], [3, 1], [2, 1], [1, 1], [0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [4, 3], [-99, 1],
-		[5, 1], [4, 1], [3, 1], [2, 1], [3, 1], [2, 1], [1, 1], [0, 1], [1, 1], [2, 1], [0, 2], [-99, 2]]},
-	"Abend": {"bpm": 74.0, "noten": [[4, 2], [3, 1], [2, 1], [3, 3], [1, 1], [2, 2], [1, 1], [0, 1], [1, 4],
+	"Tag": {"bpm": 96.0, "akkorde": ["D", "Bm", "D", "G", "D", "Bm", "A", "D"], "noten": [[2, 1], [3, 1], [4, 1], [3, 1], [2, 1], [1, 1], [0, 2], [2, 1], [3, 1], [4, 1], [5, 1], [4, 3], [-99, 1],
+		[5, 1], [4, 1], [3, 1], [2, 1], [3, 1], [2, 1], [1, 1], [0, 1], [1, 1], [2, 1], [0, 2], [-99, 4]]},
+	"Tag2": {"bpm": 104.0, "akkorde": ["Bm", "D", "A", "D", "Bm", "G", "A", "D"], "noten": [[4, 1], [5, 1], [4, 1], [2, 1], [3, 2], [2, 2], [1, 1], [2, 1], [3, 1], [1, 1], [2, 3], [-99, 1],
+		[4, 1], [5, 1], [7, 1], [5, 1], [4, 2], [3, 2], [2, 1], [1, 1], [0, 1], [1, 1], [0, 4]]},
+	"Abend": {"bpm": 74.0, "akkorde": ["Bm", "D", "Bm", "A", "G", "D", "G", "D"], "noten": [[4, 2], [3, 1], [2, 1], [3, 3], [1, 1], [2, 2], [1, 1], [0, 1], [1, 4],
 		[0, 1], [1, 1], [2, 1], [4, 1], [3, 2], [2, 2], [1, 1], [0, 1], [-1, 1], [0, 1], [-99, 4]]},
-	"Nacht": {"bpm": 56.0, "noten": [[0, 3], [2, 1], [1, 4], [-1, 2], [0, 2], [-99, 4],
+	"Abend2": {"bpm": 68.0, "akkorde": ["D", "G", "A", "Bm", "A", "D", "G", "D"], "noten": [[2, 3], [3, 1], [4, 2], [3, 2], [2, 2], [1, 2], [0, 4],
+		[1, 3], [2, 1], [3, 2], [1, 2], [0, 1], [-1, 1], [0, 2], [-99, 4]]},
+	"Nacht": {"bpm": 56.0, "akkorde": ["D", "A", "G", "D", "D", "Bm", "G", "D"], "noten": [[0, 3], [2, 1], [1, 4], [-1, 2], [0, 2], [-99, 4],
 		[2, 2], [1, 2], [0, 3], [-2, 1], [-1, 4], [-99, 4]]},
-	"Morgen": {"bpm": 84.0, "noten": [[0, 1], [1, 1], [2, 1], [3, 1], [4, 2], [5, 2], [6, 1], [5, 1], [4, 2], [3, 4],
+	"Nacht2": {"bpm": 52.0, "akkorde": ["Bm", "D", "Bm", "A", "G", "D", "D", "D"], "noten": [[4, 2], [2, 2], [3, 4], [2, 2], [0, 2], [1, 4],
+		[-1, 3], [0, 1], [2, 2], [1, 2], [0, 4], [-99, 4]]},
+	"Morgen": {"bpm": 84.0, "akkorde": ["D", "G", "G", "D", "Bm", "D", "D"], "noten": [[0, 1], [1, 1], [2, 1], [3, 1], [4, 2], [5, 2], [6, 1], [5, 1], [4, 2], [3, 4],
 		[4, 1], [3, 1], [2, 1], [1, 1], [2, 2], [0, 2], [-99, 4]]},
+	"Morgen2": {"bpm": 90.0, "akkorde": ["D", "G", "Bm", "D", "G", "A", "D", "D"], "noten": [[0, 1], [2, 1], [3, 1], [2, 1], [4, 3], [3, 1], [5, 1], [4, 1], [3, 1], [2, 1], [3, 4],
+		[4, 1], [3, 1], [2, 1], [0, 1], [1, 2], [2, 2], [0, 4], [-99, 4]]},
 }
+## Chord tones in semitones from D4: the bass note, then the broken chord above it.
+const AKKORDE := {"D": [-12, -5, 0, 4], "Bm": [-15, -3, 0, 4], "G": [-7, -5, -1, 2], "A": [-17, -5, -1, 2]}
 
 static var ich: Node2D = null
 
@@ -47,7 +58,9 @@ var _durchgang := 0
 var _bis_note := 0.0
 var _stille := 6.0  # first song after a few seconds
 var _summ_pause := 45.0
-var _summ: Array = []  # pending hummed notes: [time, pitch, position]
+var _summ: Array = []  # pending hummed notes: [time, pitch, creature]
+var _plan: Array = []  # pending music notes: [time, sample, semitones, volume, length or 0]
+var _takt := 0.0  # beats since the song started, for the chords
 # 13.12.2026 ambience: wind and crickets follow the time of day, birds call now and then by day,
 # fires crackle and the pond laps where they are
 var umgebung := {}  # name -> AudioStreamPlayer (loops)
@@ -86,12 +99,12 @@ func _ready() -> void:
 		p.attenuation = 1.6
 		add_child(p)
 		welt_spieler.append(p)
-	for i in 8:
+	for i in 18:  # melody, chords and bass overlap; eight voices cut ringing notes off
 		var p := AudioStreamPlayer.new()
 		p.bus = "Musik"
 		add_child(p)
 		musik_spieler.append(p)
-	for name in ["wind", "grillen"]:
+	for name in ["wind", "grillen", "regen"]:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Klang"
 		p.stream = proben[name]
@@ -171,13 +184,22 @@ func _spiele(name: String, wo: Vector2, hoehe: float, lautst: float) -> void:
 	p.play()
 
 
-func _musik(name: String, halbtoene: float, lautst: float) -> void:
+## `halbtoene` from D4. The samples are tuned to A4: without that factor the songs sounded in A,
+## a fifth above the creatures humming along (25.12.2026). `laenge` > 0 fades a held note out.
+func _musik(name: String, halbtoene: float, lautst: float, laenge := 0.0) -> void:
 	var p := musik_spieler[naechster_musik]
 	naechster_musik = (naechster_musik + 1) % musik_spieler.size()
+	if p.has_meta("blende") and is_instance_valid(p.get_meta("blende")): p.get_meta("blende").kill()
 	p.stream = proben[name]
-	p.pitch_scale = pow(2.0, halbtoene / 12.0)
+	p.pitch_scale = pow(2.0, halbtoene / 12.0) * D4 / 440.0
 	p.volume_db = linear_to_db(maxf(lautst, 0.001))
 	p.play()
+	if laenge > 0.0:
+		var blende := create_tween()
+		blende.tween_interval(laenge)
+		blende.tween_property(p, "volume_db", -60.0, 0.35)
+		blende.tween_callback(p.stop)
+		p.set_meta("blende", blende)
 
 
 static func halbtoene(stufe: int) -> int:
@@ -188,6 +210,7 @@ static func halbtoene(stufe: int) -> int:
 func _process(delta: float) -> void:
 	_uhr += delta
 	_summen_spielen()
+	_plan_spielen()
 	_umgebung(delta)
 	if musik_lautst <= 0.0 or spiel == null: return
 	if _lied.is_empty():
@@ -203,7 +226,7 @@ func _process(delta: float) -> void:
 func _umgebung(delta: float) -> void:
 	if spiel == null or spiel.welt == null: return
 	var nacht := Tageslicht.nacht(spiel.zeit)
-	var ziele := {"wind": lerpf(0.22, 0.12, nacht), "grillen": nacht * 0.3}
+	var ziele := {"wind": lerpf(0.22, 0.12, nacht), "grillen": nacht * 0.3, "regen": spiel.wetter.staerke() * 0.42 if spiel.wetter else 0.0}
 	for name in umgebung:
 		var p: AudioStreamPlayer = umgebung[name]
 		if not p.playing: p.play(randf() * 3.0)
@@ -215,7 +238,7 @@ func _umgebung(delta: float) -> void:
 	_vogel_in -= delta
 	if _vogel_in <= 0.0:
 		_vogel_in = randf_range(4.0, 13.0)
-		if nacht < 0.3 and not spiel.pause:
+		if nacht < 0.3 and not spiel.pause and float(ziele["regen"]) < 0.05:
 			var orte: Array = [Vector2(spiel.welt.BAUM_X, spiel.welt.boden_y(spiel.welt.BAUM_X) - 120.0)]
 			for pf in spiel.pflanzen: orte.append(pf.position + Vector2(0, -30))
 			var mitte: Vector2 = spiel.kamera.get_screen_center_position()
@@ -263,41 +286,65 @@ func _umgebung(delta: float) -> void:
 var _summ_vogel: Array = []
 
 
+var _zweites := false  # the two songs of a part of the day take turns
+
 func _lied_waehlen() -> void:
 	_lied_name = Tageslicht.phase_name(spiel.zeit)
+	_zweites = not _zweites
+	if not _zweites: _lied_name += "2"
 	_lied = LIEDER[_lied_name]
 	_note = 0
+	_takt = 0.0
 	_durchgang = 0
 	_bis_note = 0.0
 
 
+## Plucked melody first, then a flute takes it over; a broken chord and a bass note carry each bar.
 func _note_spielen() -> void:
 	var noten: Array = _lied.noten
 	var schlag := 60.0 / float(_lied.bpm)
 	var n: Array = noten[_note]
 	var stufe: int = n[0]
+	if is_zero_approx(fmod(_takt, 4.0)): _begleitung(int(_takt / 4.0), schlag)
 	if stufe != -99:
-		# second time through: an octave lift on some notes and a passing note now and then
-		var st := stufe + (5 if _durchgang == 1 and _note % 7 == 3 else 0)
-		_musik("zupf", halbtoene(st), randf_range(0.5, 0.65))
-		if _takt_anfang(noten, _note):
-			_musik("zupf", halbtoene(stufe) - 24, 0.42)  # bass, two octaves down
-		if _durchgang == 1 and n[1] >= 2 and randf() < 0.4:
-			_summ.append([_uhr + schlag, halbtoene(stufe + 1), Vector2.INF])  # passing note
+		var betont := 1.0 if is_zero_approx(fmod(_takt, 2.0)) else 0.85
+		if _durchgang == 0:
+			_musik("zupf", halbtoene(stufe), randf_range(0.52, 0.6) * betont)
+		else:
+			_musik("floete", halbtoene(stufe), randf_range(0.36, 0.42) * betont, schlag * float(n[1]) * 0.92)
+			if n[1] >= 2 and randf() < 0.4:  # an answering grace note from the plucked voice
+				_plan.append([_uhr + schlag, "zupf", halbtoene(stufe + 1), 0.26, 0.0])
 	_bis_note += schlag * float(n[1])
+	_takt += float(n[1])
 	_note += 1
 	if _note >= noten.size():
 		_note = 0
+		_takt = 0.0
 		_durchgang += 1
 		if _durchgang >= 2:
+			_musik("zupf", AKKORDE["D"][0], 0.4)
 			_lied = {}
 			_stille = randf_range(25.0, 55.0)
 
 
-func _takt_anfang(noten: Array, idx: int) -> bool:
-	var beats := 0.0
-	for i in idx: beats += float(noten[i][1])
-	return is_zero_approx(fmod(beats, 4.0))
+func _begleitung(takt: int, schlag: float) -> void:
+	var akkorde: Array = _lied.akkorde
+	var toene: Array = AKKORDE[akkorde[takt % akkorde.size()]]
+	_musik("zupf", toene[0], 0.42)
+	# calm songs leave more room between the chord notes
+	var muster: Array = [[1.0, 1], [2.0, 2], [3.0, 3]] if float(_lied.bpm) > 70.0 else [[1.0, 1], [2.5, 3]]
+	for m in muster:
+		_plan.append([_uhr + schlag * float(m[0]) + randf_range(0.0, 0.012), "zupf", toene[m[1]], randf_range(0.17, 0.23), 0.0])
+
+
+func _plan_spielen() -> void:
+	var i := 0
+	while i < _plan.size():
+		var p: Array = _plan[i]
+		if _uhr >= float(p[0]):
+			_musik(p[1], p[2], p[3], p[4])
+			_plan.remove_at(i)
+		else: i += 1
 
 
 ## Now and then a contented creature on screen hums the start of the current song.
@@ -329,9 +376,7 @@ func _summen_spielen() -> void:
 		var s: Array = _summ[i]
 		if _uhr >= float(s[0]):
 			var wer = s[2]
-			if wer is Vector2:
-				_musik("zupf", float(s[1]), 0.35)
-			elif is_instance_valid(wer) and not wer.tot:
+			if is_instance_valid(wer) and not wer.tot:
 				_spiele_frei("summen", wer.position + Vector2(0, -24), pow(2.0, float(s[1]) / 12.0) * D4 / 440.0, 0.5)
 			_summ.remove_at(i)
 		else:
@@ -353,6 +398,8 @@ func _proben() -> void:
 	proben["tropfen"] = _tropfen()
 	proben["kugel"] = _kugel()
 	proben["zupf"] = _zupf()
+	proben["floete"] = _floete()
+	proben["regen"] = _regen()
 	proben["stimme"] = _stimme(false)
 	proben["frage"] = _stimme(true)
 	proben["summen"] = _summ_ton()
@@ -424,6 +471,23 @@ func _kugel() -> AudioStreamWAV:
 func _zupf() -> AudioStreamWAV:
 	# the song instrument: a soft plucked tone around A4 (pitched per note)
 	return _wav(_teiltoene(440.0, [[1.0, 1.0, 1.2], [2.0, 0.3, 0.5], [3.0, 0.1, 0.25], [4.02, 0.04, 0.12]], 2.2, 0.006))
+
+
+## A soft wooden flute at A4: few overtones, a breath of noise, vibrato that sets in late.
+func _floete() -> AudioStreamWAV:
+	var n := int(4.4 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var ph := 0.0
+	var hauch := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var vib := 0.006 * smoothstep(0.35, 0.9, t) * sin(TAU * 4.9 * t)
+		ph += TAU * 440.0 * (1.0 + vib - 0.012 * exp(-t / 0.03)) / RATE
+		hauch = lerpf(hauch, randf_range(-1.0, 1.0), 0.22)
+		var huelle := smoothstep(0.0, 0.07, t) * (0.82 + 0.18 * exp(-t / 0.5)) * (1.0 - smoothstep(3.6, 4.4, t))
+		s[i] = (sin(ph) + 0.16 * sin(ph * 2.0) + 0.07 * sin(ph * 3.0) + hauch * (0.05 + 0.18 * exp(-t / 0.04))) * huelle
+	return _wav(s)
 
 
 func _tock() -> AudioStreamWAV:
@@ -561,6 +625,29 @@ func _wind() -> AudioStreamWAV:
 		b = lerpf(b, a, 0.08)
 		s[i] = b * (0.55 + 0.45 * sin(t * 0.61 + 0.4) * sin(t * 0.23))
 	return _schleife(s, 0.6)
+
+
+## Rain on leaves: a soft rush with many small separate drops.
+func _regen() -> AudioStreamWAV:
+	var n := int(5.0 * RATE)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var a := 0.0
+	var b := 0.0
+	for i in n:
+		var r := randf_range(-1.0, 1.0)
+		a = lerpf(a, r, 0.30)
+		b = lerpf(b, r, 0.03)
+		s[i] = (a - b) * 0.34
+	for k in 260:
+		var start := randi_range(0, n - 500)
+		var f0 := randf_range(900.0, 2600.0)
+		var laut := randf_range(0.08, 0.4)
+		var ph := 0.0
+		for j in 420:
+			ph += TAU * f0 * (1.0 + j * 0.0006) / RATE
+			s[start + j] += sin(ph) * laut * exp(-j / 90.0) * minf(j / 12.0, 1.0)
+	return _schleife(s, 0.5)
 
 
 ## Two crickets with their own rhythm and pitch.

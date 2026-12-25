@@ -451,7 +451,7 @@ static func glied(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, wa: float,
 	var mitte := kurve(PackedVector2Array([a + n1 * wa * 0.1, m1, b + nb * wb * 0.1, m2, c]), 2)
 	var ton := haut.lerp(Color("e9ddbd"), 0.10)  # same paper mix as form(), so the open root blends in
 	# quads along the limb: never self-intersecting for the triangulator, however far it is bent
-	ci.draw_circle(a, wa * 0.96, ton, true, -1.0, true)  # rounded root under the first segment
+	ci.draw_circle(a, wa * 0.96, ton)  # rounded root under the first segment
 	_streifen(ci, eine, mitte, ton)
 	_streifen(ci, mitte, andere, ton.lerp(dunkel, 0.72), ton)
 	ci.draw_polyline(eine, UMRISS, 1.25, true)
@@ -487,7 +487,7 @@ static func pfote(ci: CanvasItem, ballen: PackedVector2Array, finger: Array, bre
 	for f in finger: ci.draw_polyline(f, UMRISS, breite + 2.0, true)
 	ci.draw_polyline(ballen + PackedVector2Array([ballen[0]]), UMRISS, 2.0, true)
 	for f in finger: ci.draw_polyline(f, ton, breite, true)
-	lasur(ci, ballen, ton)
+	ci.draw_colored_polygon(ballen, ton)
 	if wurzel != Vector2.ZERO:
 		var m := Vector2.ZERO
 		for p in ballen: m += p
@@ -498,10 +498,12 @@ static func pfote(ci: CanvasItem, ballen: PackedVector2Array, finger: Array, bre
 		var los: Vector2 = f[0]
 		sehnen.append_array([los, los.lerp(f[f.size() / 2], 0.55)])
 	ci.draw_multiline(sehnen, Color(UMRISS, 0.38), 0.7, true)
+	var naegel := PackedVector2Array()
 	for f in finger:  # a small nail continues each digit
 		var n: int = f.size()
 		var d: Vector2 = (f[n - 1] - f[n - 2]).normalized()
-		ci.draw_line(f[n - 1] - d * 0.6, f[n - 1] + d * 1.6, licht, breite * 0.62, true)
+		naegel.append_array([f[n - 1] - d * 0.6, f[n - 1] + d * 1.6])
+	ci.draw_multiline(naegel, licht, breite * 0.62, true)
 
 
 ## Speech bubble on field-guide paper, its tail pointing down to `p` + 17. Shared by all figures.
@@ -530,7 +532,7 @@ static func blatt(ci: CanvasItem, von: Vector2, bis: Vector2, breite: float, far
 	var rand := kurve(PackedVector2Array([von, von + d * 0.22 + n * 0.95, von + d * 0.58 + n * 0.85, bis]), 2)
 	var zurueck := kurve(PackedVector2Array([bis, von + d * 0.58 - n * 0.85, von + d * 0.22 - n * 0.95, von]), 2)
 	for i in range(1, zurueck.size() - 1): rand.append(zurueck[i])
-	lasur(ci, rand, farbe)
+	ci.draw_colored_polygon(rand, farbe)  # the outline covers the edge, no soft wash edge needed
 	ci.draw_polyline(rand + PackedVector2Array([rand[0]]), UMRISS, 1.1, true)
 	var adern := PackedVector2Array([von + d * 0.08, von + d * 0.88])
 	if breite > 4.0:
@@ -553,8 +555,10 @@ static func feuer(ci: CanvasItem, p: Vector2, breite: float, hoehe: float, zeit:
 			var f := p + Vector2(x * (0.55 + 0.45 * g), 0)
 			var zunge := weich(PackedVector2Array([f + Vector2(-b * 0.7, 0), f + Vector2(-b, -h * 0.26), f + Vector2(-b * 0.42 + neig * 0.3, -h * 0.62), f + Vector2(neig, -h * 1.12),
 				f + Vector2(b * 0.5 + neig * 0.4, -h * 0.55), f + Vector2(b, -h * 0.24), f + Vector2(b * 0.7, 0)]), 2)
-			lasur(ci, zunge, lage[1])
-			if g == 1.0: ci.draw_polyline(zunge + PackedVector2Array([zunge[0]]), Color("7c3b22"), 0.9, true)
+			if g < 1.0: lasur(ci, zunge, lage[1])
+			else:
+				ci.draw_colored_polygon(zunge, lage[1])
+				ci.draw_polyline(zunge + PackedVector2Array([zunge[0]]), Color("7c3b22"), 0.9, true)
 	for i in 3:
 		var t := fposmod(zeit * 0.55 + i * 0.37, 1.0)
 		ci.draw_circle(p + Vector2(sin(zeit * 2.0 + i * 2.4) * breite * 0.6, -hoehe * (0.5 + t * 0.75)), 0.9, Color(0.97, 0.78, 0.42, 1.0 - t), true, -1.0, true)
