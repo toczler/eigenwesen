@@ -5,11 +5,6 @@ const S = preload("res://skripte/stimmung.gd")
 const Nahrung = preload("res://skripte/nahrung.gd")
 
 
-static func _form(ci: CanvasItem, p: PackedVector2Array, f: Color) -> void:
-	ci.draw_colored_polygon(p, f)
-	ci.draw_polyline(p + PackedVector2Array([p[0]]), S.UMRISS, 2, true)
-
-
 static func _bogen(ci: CanvasItem, p: Vector2, breite: float, hoehe: float, farbe: Color, gebrochen := false) -> void:
 	# 12.12.2026 field-book pass: separate wedge stones instead of one thick dark band
 	# 13.12.2026: each leg reaches down to the real ground at its own x (they ended in mid-air on slopes)
@@ -49,8 +44,10 @@ static func zeichnen(ci: Node2D) -> void:
 	# Two fruit-bearing roots match the extra food source used by the simulation.
 	for x in ci.FRUCHTWURZELN:
 		var by: float = ci.boden_y(x)
-		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.UMRISS, 12, true)
-		ci.draw_polyline(S.kurve(PackedVector2Array([Vector2(x - 26, by), Vector2(x - 7, by - 24), Vector2(x + 1, by - 69), Vector2(x + 17, by - 113)])), S.STAMM.lightened(0.13), 7, true)
-		ci.draw_line(Vector2(x, by - 58), Vector2(x - 26, by - 90), S.STAMM, 5, true)
+		# 25.12.2026: a leaning old fruit bough with bark, side shoots and leaves (was a bare cut pole)
+		S.ast(ci, PackedVector2Array([Vector2(x - 4, by - 52), Vector2(x - 14, by - 68), Vector2(x - 25, by - 92)]), 3.2, 1.4)
+		S.ast(ci, PackedVector2Array([Vector2(x - 28, by + 3), Vector2(x - 8, by - 24), Vector2(x + 1, by - 69), Vector2(x + 19, by - 122)]), 6.5, 2.2)
+		for b in [[-25, -92, -40, -100], [-25, -92, -24, -109], [-15, -70, -32, -72], [19, -122, 33, -131], [19, -122, 14, -139], [19, -122, 2, -130], [9, -92, 25, -99], [0, -60, 17, -64]]:
+			S.blatt(ci, Vector2(x + b[0], by + b[1]), Vector2(x + b[2], by + b[3]), 4.4, S.LAUB[0].lerp(S.LAUB[1], S.rausch(b[2] + x)), Color(S.UMRISS, 0.4))
 		Nahrung.frucht(ci, Vector2(x + 15, by - 98), 0.7)
 		Nahrung.frucht(ci, Vector2(x - 23, by - 85), 0.65)

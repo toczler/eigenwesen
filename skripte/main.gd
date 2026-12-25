@@ -58,6 +58,7 @@ var frost_naechster := 1500.0
 var frost_rest := 0.0
 var tageslicht: Node2D
 var frost_farbe: CanvasModulate
+var wetter: Node2D  # snow and rain on screen
 var zaun := 0.0  # fence condition 0..1 (0 = not built); wears out, creatures repair it with timber
 var vorratslager: Dictionary = Handwerk.startvorrat()
 var arbeitsfenster: Control
@@ -153,6 +154,10 @@ func _ready() -> void:
 	tageslicht.spiel = self
 	tageslicht.kulisse = kulisse
 	add_child(tageslicht)
+	wetter = preload("res://skripte/wetter.gd").new()
+	wetter.spiel = self
+	wetter.welt = welt
+	add_child(wetter)
 	_oberflaeche()
 	var vorherige_sprache := TranslationServer.get_locale()
 	if not (speichern_an and _laden()):

@@ -5,6 +5,8 @@ extends Node2D
 const S = preload("res://skripte/stimmung.gd")
 
 var nacht := 0.0
+var frost := 0.0  # cools the sky (the world itself is tinted by the canvas colour)
+var regen := 0.0
 var kamera: Camera2D
 var himmel: Control
 var schichten: Array = []  # [node, parallax factor]
@@ -24,6 +26,7 @@ func _ready() -> void:
 	for i in 3:
 		var n := Node2D.new()
 		n.z_index = -9 + i
+		n.light_mask = 2  # room lamps and hearths do not shine on distant hills
 		n.draw.connect(_berge_zeichnen.bind(n, i))
 		add_child(n)
 		schichten.append([n, [0.15, 0.3, 0.5][i]])
@@ -52,6 +55,7 @@ func _himmel_zeichnen() -> void:
 		var index := mini(int(stufe),n-2)
 		var farbe: Color = S.HIMMEL[index].lerp(S.HIMMEL[index+1],stufe-index)
 		var dunkel := Color("202b43").lerp(Color("3b4759"),t)
+		farbe = farbe.lerp(Color("cfdbe2").lerp(Color("e9ecea"),t),frost*0.85).lerp(Color("b9bdb4").lerp(Color("d6d2c1"),t),regen*0.75)
 		himmel.draw_rect(Rect2(0,g.y*i/96.0,g.x,g.y/96.0+1),farbe.lerp(dunkel,nacht))
 	if nacht > 0.01:
 		# Sparse engraved stars; fixed positions never consume the world's RNG.
@@ -85,43 +89,83 @@ func _berge_zeichnen(n: Node2D, i: int) -> void:
 	pts.append(Vector2(4200, 1600))
 	pts.append(Vector2(-3200, 1600))
 	S.lasur(n,pts, S.BERGE[i])
-	# Broken arcades and narrow towers sit in the existing parallax layers.
+	# a few pen strokes follow the slopes, fading into the distance with each range
+	var hang := PackedVector2Array()
+	for k in range(6, pts.size() - 8, 3):
+		var p: Vector2 = pts[k]
+		var d := (pts[k + 1] - pts[k - 1]).normalized()
+		if absf(d.y) < 0.12: continue
+		var los := p + Vector2(0, 7.0 + S.rausch(p.x) * 16.0)
+		hang.append_array([los, los + d * (9.0 + S.rausch(p.y) * 14.0)])
+	n.draw_multiline(hang, Color(S.UMRISS, 0.05 + i * 0.035), 0.9, true)
+	# Ruined towers and arcades. 25.12.2026: spires, broken walls and window slits; the plain
+	# round-headed shafts looked like capsules
 	for j in 7:
 		var px := -2600.0 + j * 1020.0 + i * 190.0
 		var h := 105.0 + float((j * 47 + i * 31) % 130)
 		var farbe: Color = S.BERGE[i].lerp(S.HIMMEL[4],0.30).darkened(0.045)
-		for turm in 2:
-			var tx := px+126.0*turm
-			var th := h*(0.76+0.10*((j+turm+i)%3))
-			var y := basis-th
-			# Tapered shoulders and low cupolas vary the distant silhouette.
-			var profil := PackedVector2Array([Vector2(tx,basis+40),Vector2(tx,y+8)])
-			for v in 17:
-				var a := PI+PI*v/16.0
-				profil.append(Vector2(tx+13,y+8)+Vector2(cos(a)*13,sin(a)*(14+float((j+turm)%3)*6)))
-			profil.append(Vector2(tx+26,basis+40))
-			S.lasur(n,profil,farbe)
+		var tinte := Color(S.UMRISS, 0.10 + i * 0.05)
 		for k in 3:
 			var ax := px + 26 + k * 34
 			var ay := basis - h * 0.55
-			n.draw_rect(Rect2(ax, ay, 5, h * 0.55 + 40), farbe)
+			if k > 0: n.draw_colored_polygon(PackedVector2Array([Vector2(ax - 1, ay), Vector2(ax + 6, ay), Vector2(ax + 7, basis + 60), Vector2(ax - 2, basis + 60)]), farbe)
+			if (j + k + i) % 5 == 4: continue  # a fallen arch
 			var bogen := PackedVector2Array()
 			for v in 25:
 				var a := PI + PI * v / 24.0
 				bogen.append(Vector2(ax+18,ay+2)+Vector2(cos(a)*16,sin(a)*22))
-			n.draw_polyline(bogen,farbe,5.0,true)
-	# haze in front of the range
-	n.draw_rect(Rect2(-3200, basis - 30, 7400, 1700), S.DUNST)
+			n.draw_polyline(bogen,farbe,6.0,true)
+		for turm in 2:
+			_turm(n, px + 126.0 * turm, basis + 60.0, h * (0.80 + 0.12 * ((j + turm + i) % 3)) + 60.0, (j * 2 + turm + i) % 3, farbe, tinte)
+	# haze in front of the range, rising softly (a plain rectangle showed a straight edge)
+	n.draw_polygon(PackedVector2Array([Vector2(-3200, basis - 130), Vector2(4200, basis - 130), Vector2(4200, basis + 90), Vector2(-3200, basis + 90)]),
+		PackedColorArray([Color(S.HIMMEL[2], 0.0), Color(S.HIMMEL[2], 0.0), Color(S.HIMMEL[2], 0.34), Color(S.HIMMEL[2], 0.34)]))
+	n.draw_rect(Rect2(-3200, basis + 90, 7400, 1500), Color(S.HIMMEL[2], 0.34))
 
 
+## One distant tower on its foot line: 0 = pointed roof, 1 = broken wall, 2 = open belfry.
+func _turm(n: Node2D, x: float, fuss: float, h: float, art: int, farbe: Color, tinte: Color) -> void:
+	var oben := fuss - h
+	var b := 15.0
+	var umriss := PackedVector2Array([Vector2(x - b - 3, fuss), Vector2(x - b, oben + 34)])
+	match art:
+		0: umriss.append_array([Vector2(x - b, oben + 26), Vector2(x - b - 4, oben + 24), Vector2(x - 2, oben - 16), Vector2(x, oben - 24), Vector2(x + 2, oben - 16), Vector2(x + b + 4, oben + 24), Vector2(x + b, oben + 26)])
+		1: umriss.append_array([Vector2(x - b, oben + 6), Vector2(x - 9, oben + 3), Vector2(x - 6, oben + 13), Vector2(x, oben + 16), Vector2(x + 3, oben + 28), Vector2(x + 9, oben + 31), Vector2(x + b, oben + 44)])
+		2: umriss.append_array([Vector2(x - b, oben + 8), Vector2(x - b - 3, oben + 8), Vector2(x - b - 3, oben), Vector2(x - 8, oben), Vector2(x - 8, oben + 4), Vector2(x - 3, oben + 4), Vector2(x - 3, oben), Vector2(x + 3, oben), Vector2(x + 3, oben + 4), Vector2(x + 8, oben + 4), Vector2(x + 8, oben), Vector2(x + b + 3, oben), Vector2(x + b + 3, oben + 8), Vector2(x + b, oben + 8)])
+	umriss.append_array([Vector2(x + b, oben + 46), Vector2(x + b + 3, fuss)])
+	S.lasur(n, umriss, farbe)
+	n.draw_polyline(umriss, tinte, 0.9, true)
+	# window slits and a little shade on one side
+	for k in 2:
+		var y := oben + 44.0 + k * 38.0
+		if y < fuss - 60.0:
+			S.lasur(n, S.bogen(Vector2(x - 3, y + 13), 6, 13), farbe.darkened(0.16))
+	var schatten := PackedVector2Array()
+	var y := oben + 50.0
+	while y < fuss - 60.0:
+		schatten.append_array([Vector2(x + 6, y + 5), Vector2(x + b, y)])
+		y += 6.0
+	if schatten.size() > 1: n.draw_multiline(schatten, tinte, 0.7, true)
+
+
+## Clouds: a billowed top over a flat base with a few engraved strokes (were plain flat ovals).
 func _wolken_zeichnen() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 3
-	for i in 16:
-		var p := Vector2(r.randf_range(-2800, 3600), r.randf_range(40, 260))
-		var b := r.randf_range(120, 320)
-		var rand := PackedVector2Array()
-		for j in 40:
-			var a := TAU*j/40.0
-			rand.append(p+Vector2(b*0.5,4)+Vector2(cos(a)*b*0.5,sin(a)*5))
-		S.lasur(wolken,rand,Color(S.HIMMEL[5],0.35))
+	for i in 14:
+		var p := Vector2(-2800.0 + i * 460.0 + S.rausch(i) * 260.0, 40.0 + S.rausch(i * 3.3) * 190.0)
+		var b := 90.0 + S.rausch(i * 5.1) * 130.0
+		var ballen := 4 + int(S.rausch(i * 2.2) * 3.0)
+		var rand := PackedVector2Array([p + Vector2(4, 0)])
+		for k in ballen:
+			var r := b / ballen * 0.5
+			var hoch := r * (0.8 + 1.0 * sin(PI * (k + 0.5) / ballen)) * (0.8 + S.rausch(i * 9.0 + k) * 0.4)
+			for v in 9:
+				var a := PI * 1.12 + PI * 0.76 * v / 8.0  # neighbouring billows meet above the base
+				rand.append(p + Vector2((k * 2 + 1) * r + cos(a) * r, sin(a) * hoch - 1.0))
+		rand.append(p + Vector2(b - 4, 0))
+		S.lasur(wolken, rand, Color(S.HIMMEL[0].lightened(0.35), 0.55))
+		wolken.draw_polyline(rand, Color(S.UMRISS, 0.22), 1.0, true)
+		var striche := PackedVector2Array()
+		for k in 4:
+			var x0 := b * (0.1 + S.rausch(i + k * 1.3) * 0.35)
+			striche.append_array([p + Vector2(x0, -2.5 - k * 3.0), p + Vector2(x0 + b * (0.5 - k * 0.09), -2.5 - k * 3.0)])
+		wolken.draw_multiline(striche, Color(S.UMRISS, 0.13), 0.8, true)

@@ -221,12 +221,8 @@ func _draw() -> void:
 			S.feder(self, herd, S.UMRISS, 1.2, true)
 			draw_polyline(S.kurve(PackedVector2Array([Vector2(-21, -8), Vector2(0, -11), Vector2(18, -13)]), 1), holz, 5.0, true)
 			if aktiv:
-				for i in 3:
-					var x := -13.0 + i * 12
-					var h := 22.0 + sin(phase * 5 + i) * 5
-					S.lasur(self,S.kurve(PackedVector2Array([Vector2(x - 7, -13), Vector2(x - 4, -13 - h * 0.5), Vector2(x + 1, -13 - h), Vector2(x + 3, -13 - h * 0.45), Vector2(x + 6, -13)]), 2), Color("b66b3c"))
-					draw_line(Vector2(x, -15), Vector2(x, -22), Color("e4b46a"), 3, true)
 				S.glimmen(self, Vector2(0, -25), 27, Color("d78a45"))
+				S.feuer(self, Vector2(0, -11), 19.0, 31.0, phase)
 		C.K_BECKEN:
 			# 12.12.2026: a stone pedestal of three courses instead of a dark block.
 			var fuss := S.kurve(PackedVector2Array([Vector2(-22,0),Vector2(-19,-22),Vector2(-16,-25),Vector2(16,-25),Vector2(19,-22),Vector2(22,0)]), 2)  # flat base

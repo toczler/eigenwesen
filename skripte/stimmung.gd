@@ -538,3 +538,46 @@ static func blatt(ci: CanvasItem, von: Vector2, bis: Vector2, breite: float, far
 			for seite in [-1.0, 1.0]:
 				adern.append_array([von + d * t, von + d * (t + 0.13) + n * seite * 0.52])
 	ci.draw_multiline(adern, ader, 0.9, true)
+
+
+## A living fire on its base point: three nested tongues leaning in the draught, embers rising.
+## 25.12.2026, replaces three flat triangles with a bar in each.
+static func feuer(ci: CanvasItem, p: Vector2, breite: float, hoehe: float, zeit: float) -> void:
+	for lage in [[1.0, Color("b9602f")], [0.70, Color("dd9140")], [0.40, Color("f6d483")]]:
+		var g: float = lage[0]
+		for i in 3:
+			var x := (i - 1.0) * breite * 0.62
+			var h := hoehe * g * (1.0 if i == 1 else 0.68) * (1.0 + 0.16 * sin(zeit * 5.3 + i * 2.1) + 0.08 * sin(zeit * 9.7 + i))
+			var b := breite * 0.48 * (0.35 + 0.65 * g)
+			var neig := sin(zeit * 3.1 + i * 1.7) * 3.2
+			var f := p + Vector2(x * (0.55 + 0.45 * g), 0)
+			var zunge := weich(PackedVector2Array([f + Vector2(-b * 0.7, 0), f + Vector2(-b, -h * 0.26), f + Vector2(-b * 0.42 + neig * 0.3, -h * 0.62), f + Vector2(neig, -h * 1.12),
+				f + Vector2(b * 0.5 + neig * 0.4, -h * 0.55), f + Vector2(b, -h * 0.24), f + Vector2(b * 0.7, 0)]), 2)
+			lasur(ci, zunge, lage[1])
+			if g == 1.0: ci.draw_polyline(zunge + PackedVector2Array([zunge[0]]), Color("7c3b22"), 0.9, true)
+	for i in 3:
+		var t := fposmod(zeit * 0.55 + i * 0.37, 1.0)
+		ci.draw_circle(p + Vector2(sin(zeit * 2.0 + i * 2.4) * breite * 0.6, -hoehe * (0.5 + t * 0.75)), 0.9, Color(0.97, 0.78, 0.42, 1.0 - t), true, -1.0, true)
+
+
+## A bough along a curved line, tapering from `von` to `bis` half width, with bark strokes.
+static func ast(ci: CanvasItem, linie: PackedVector2Array, von: float, bis: float) -> void:
+	var weg := kurve(linie, 3)
+	var links_ := PackedVector2Array()
+	var rechts_ := PackedVector2Array()
+	var n := weg.size()
+	for i in n:
+		var d := (weg[mini(i + 1, n - 1)] - weg[maxi(i - 1, 0)]).normalized().orthogonal()
+		var w := lerpf(von, bis, float(i) / (n - 1)) * (1.0 + 0.10 * sin(i * 1.3)) * (1.35 if i == 0 else 1.0)
+		links_.append(weg[i] - d * w)
+		rechts_.append(weg[i] + d * w)
+	_streifen(ci, links_, rechts_, STAMM.lerp(Color("e9ddbd"), 0.13))
+	var rand := links_.duplicate()
+	rechts_.reverse()
+	rand.append_array(rechts_)
+	ci.draw_polyline(rand, UMRISS, 1.15, true)
+	rechts_.reverse()
+	for t in [0.28, 0.5, 0.74]:
+		var strich := PackedVector2Array()
+		for i in range(int(rausch(t * 9.0) * 5.0), n - int(rausch(t * 4.0) * 6.0)): strich.append(links_[i].lerp(rechts_[i], t))
+		if strich.size() > 1: ci.draw_polyline(strich, Color(UMRISS, 0.32), 0.7, true)

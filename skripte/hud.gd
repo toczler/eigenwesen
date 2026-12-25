@@ -40,7 +40,8 @@ func _ready() -> void:
 	papier.content_margin_left = 10
 	papier.content_margin_right = 10
 	tagesanzeige.add_theme_stylebox_override("normal",papier)
-	tagesanzeige.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tagesanzeige.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tagesanzeige.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tagesanzeige.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(tagesanzeige)
 
@@ -118,10 +119,12 @@ func _process(delta: float) -> void:
 	detail_flaeche.visible = is_instance_valid(w) and (gehirn_sichtbar or koerper_sichtbar)
 	detail_flaeche.position = Vector2(size.x-560,60)
 	detail_flaeche.size = Vector2(548,548 if gehirn_sichtbar else size.y-178)
-	tagesanzeige.position = Vector2(maxf(870,size.x-320),12)
-	tagesanzeige.size = Vector2(maxf(0,size.x-tagesanzeige.position.x-14),30)
 	var sekunden := int(fposmod(spiel.zeit,Tageslicht.DAUER))
 	tagesanzeige.text = (tr("Pause")+" · " if spiel.pause else "")+tr(Tageslicht.phase_name(spiel.zeit))+" · %02d:%02d" % [sekunden/60,sekunden%60]
+	# 25.12.2026: the label is as wide as its text, centred in its frame
+	var tb := ThemeDB.fallback_font.get_string_size(tagesanzeige.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32.0
+	tagesanzeige.size = Vector2(tb,30)
+	tagesanzeige.position = Vector2(maxf(870,size.x-tb-14),12)
 	tagesanzeige.tooltip_text = tr("Tag %d · Ein Tag dauert 30 Spielminuten.") % (int(spiel.zeit/Tageslicht.DAUER)+1)
 	meldung_zeit -= delta
 	queue_redraw()
@@ -255,7 +258,10 @@ func _draw() -> void:
 	var g = w.genom
 	_text(Vector2(24, gy + 42), tr("Gen. %d · lebt ca. %.1f h · Stoffwechsel %.2f") % [w.generation, g.gene["lebensdauer"] / 3600.0, g.gene["stoffwechsel"]], 13, GEDIMMT)
 	_text(Vector2(24, gy + 60), tr("Kennt %d Wörter · Gehorsam %d %%") % [w.woerter(), int(w.gehorsam * 100.0)], 13, GEDIMMT)
-	_text(Vector2(24, gy + 77), _wortzeile(w), 13, TEXT)
+	var worte := _wortzeile(w)
+	var wg := 13
+	while wg > 10 and ThemeDB.fallback_font.get_string_size(worte, HORIZONTAL_ALIGNMENT_LEFT, -1, wg).x > 304.0: wg -= 1
+	_text(Vector2(24, gy + 77), worte, wg, TEXT)
 	gy += 17.0
 	var zeilen := zustandszeilen(w)
 	for i in zeilen.size():

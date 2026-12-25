@@ -137,7 +137,7 @@ func _draw() -> void:
 		oben.append(Vector2(x, _boden_a(x)))
 		x += 20.0
 	var koerper := oben.duplicate()
-	koerper.append_array(S.kurve(PackedVector2Array([Vector2(rechts + 60, 610), Vector2(rechts - 30, 740), Vector2(1960, 800), Vector2(1700, 930),
+	koerper.append_array(_rau(PackedVector2Array([Vector2(rechts + 60, 610), Vector2(rechts - 30, 740), Vector2(1960, 800), Vector2(1700, 930),
 			Vector2(1420, 1010), Vector2(1260, 1180), Vector2(1110, 1020), Vector2(820, 950), Vector2(520, 850),
 			Vector2(260, 740), Vector2(A_LINKS - 60, 610)])))
 	S.lasur(self, koerper, S.FELS.lerp(Color("e9ddbd"), 0.12))
@@ -182,6 +182,7 @@ func _draw() -> void:
 			var neig := (k - 1.0) * 2.5 + (S.rausch(gx + k) - 0.5) * 3.0
 			var hoch := 7.0 + S.rausch(gx * 0.5 + k) * 5.0
 			draw_polyline(S.kurve(PackedVector2Array([p + Vector2(k * 2.0 - 2.0, 1), p + Vector2(k * 2.0 - 2.0 + neig * 0.3, -hoch * 0.6), p + Vector2(k * 2.0 - 2.0 + neig, -hoch)]), 2), Color(S.GRAS_DUNKEL, 0.75), 0.9, true)
+	_wiese(A_LINKS - 40.0, rechts + 40.0, 1.0)
 	for gx in [300.0, 1650.0]:
 		var p := Vector2(gx, boden_y(gx))
 		S.feder(self, S.kurve(PackedVector2Array([p, p + Vector2(1, -9), p + Vector2(-1, -17)]), 2), S.GRAS_DUNKEL, 1.4)
@@ -354,6 +355,57 @@ func _schichten(koerper: PackedVector2Array, oben: PackedVector2Array, baender: 
 			S.feder(self, stueck, Color(S.UMRISS, 0.45), 0.8)
 
 
+## The island's flanks and underside as broken rock: ledges and notches along the smooth curve.
+func _rau(punkte: PackedVector2Array) -> PackedVector2Array:
+	var glatt := S.kurve(punkte)
+	var aus := PackedVector2Array([glatt[0]])
+	var weg := 0.0
+	for i in range(1, glatt.size()):
+		var a := glatt[i - 1]
+		var b := glatt[i]
+		var n := (b - a).normalized().orthogonal()
+		var teile := maxi(1, int(a.distance_to(b) / 26.0))
+		for k in range(1, teile + 1):
+			var p := a.lerp(b, float(k) / teile)
+			weg += a.distance_to(b) / teile
+			if i == glatt.size() - 1 and k == teile: aus.append(p)
+			else: aus.append(p + n * (S.rausch(weg * 0.173) - 0.5) * 17.0)
+	return S.kurve(aus, 1)
+
+
+## 25.12.2026: small meadow plants along an island, denser in patches, none in the house or the pond.
+func _wiese(von: float, bis: float, saat: float) -> void:
+	var x := von
+	while x < bis:
+		var n := S.rausch(x * 0.71 + saat)
+		var dicht := 0.5 + 0.5 * sin(x * 0.013 + saat) * sin(x * 0.0047)
+		x += 6.0 + n * 17.0
+		if (x > HAUS_A - 22 and x < HAUS_B + 22) or (x > TEICH_A - 24 and x < TEICH_B + 24) or absf(x - HOEHLE_X) < 80: continue
+		if S.rausch(x * 1.9) > dicht: continue
+		var p := Vector2(x, boden_y(x) + 1.0)
+		var h := 6.0 + S.rausch(x * 0.37) * 8.0
+		var neig := (S.rausch(x * 2.3) - 0.5) * 6.0
+		var art := int(S.rausch(x * 3.1) * 6.0)
+		if art <= 2:  # grass tuft
+			for k in 5:
+				var dx := (k - 2) * 1.6
+				draw_polyline(S.kurve(PackedVector2Array([p + Vector2(dx, 0), p + Vector2(dx * 1.4 + neig * 0.3, -h * 0.6), p + Vector2(dx * 2.6 + neig, -h * (1.1 - absf(k - 2) * 0.18))]), 1), Color(S.GRAS_DUNKEL.lerp(S.GRAS, S.rausch(x + k) * 0.6), 0.95), 1.1, true)
+			continue
+		var spitze := p + Vector2(neig, -h - 5.0)
+		draw_polyline(S.kurve(PackedVector2Array([p, p + Vector2(neig * 0.2, -h * 0.6), spitze]), 1), S.GRAS_DUNKEL, 1.0, true)
+		S.blatt(self, p + Vector2(0, -2), p + Vector2(6, -5.5), 1.6, S.LAUB[0], Color(S.UMRISS, 0.3))
+		S.blatt(self, p + Vector2(0, -3), p + Vector2(-5.5, -7), 1.6, S.LAUB[0].lightened(0.1), Color(S.UMRISS, 0.3))
+		if art == 5:  # seed head
+			for k in 4: draw_line(spitze + Vector2(0, k * 2.0), spitze + Vector2(2.6 if k % 2 == 0 else -2.6, k * 2.0 - 2.4), Color("b99a5f"), 1.2, true)
+		else:  # daisy or bellflower
+			var farbe: Color = [Color("f4ecd8"), Color("8f8fb4")][art - 3]
+			for k in 6:
+				var a := TAU * k / 6.0 + n
+				draw_circle(spitze + Vector2(cos(a), sin(a)) * 2.1, 1.35, farbe, true, -1.0, true)
+			draw_arc(spitze, 3.5, 0, TAU, 14, Color(S.UMRISS, 0.55), 0.7, true)
+			draw_circle(spitze, 1.2, Color("d9a441"), true, -1.0, true)
+
+
 func _ellipse(m: Vector2, r: Vector2, n := 40) -> PackedVector2Array:
 	var p := PackedVector2Array()
 	for i in n:
@@ -364,9 +416,9 @@ func _ellipse(m: Vector2, r: Vector2, n := 40) -> PackedVector2Array:
 
 # ---------------------------------------------------------------- the grove (left island)
 
-const MOOS := Color("414a43")
-const MOOS_HELL := Color("929781")
-const MOOS_DUNKEL := Color("2c3531")
+const MOOS := Color("66755a")
+const MOOS_HELL := Color("a9b087")
+const MOOS_DUNKEL := Color("4a5741")
 const GLIMMER := Color("aba18a")
 
 
@@ -379,7 +431,7 @@ func _hain() -> void:
 		oben.append(Vector2(x, _boden_b(x)))
 		x += 20.0
 	var koerper := oben.duplicate()
-	koerper.append_array(S.kurve(PackedVector2Array([Vector2(B_RECHTS + 50, 640), Vector2(B_RECHTS - 60, 760), Vector2(-560, 860), Vector2(-820, 1040),
+	koerper.append_array(_rau(PackedVector2Array([Vector2(B_RECHTS + 50, 640), Vector2(B_RECHTS - 60, 760), Vector2(-560, 860), Vector2(-820, 1040),
 			Vector2(-1000, 900), Vector2(-1300, 960), Vector2(-1560, 820), Vector2(links - 50, 650)])))
 	S.lasur(self, koerper, S.FELS.lerp(Color("e9ddbd"), 0.12))
 	_schichten(koerper, oben, [[80.0, 58.0, S.FELS_HELL], [200.0, 58.0, S.FELS_DUNKEL]], 2.0)
@@ -428,8 +480,8 @@ func _hain() -> void:
 		var spitze := p + Vector2(r.randf_range(-20, 20), -h)
 		# curved, tapering stalk with two budding side shoots (was a straight stake with diamonds)
 		var mitte := p.lerp(spitze, 0.5) + Vector2((S.rausch(gx) - 0.5) * 14.0, 0)
-		var halm := S.kurve(PackedVector2Array([p + Vector2(-3, 0), mitte + Vector2(-1.5, 0), spitze, mitte + Vector2(1.5, 0), p + Vector2(3, 0)]), 2)
-		S.lasur(self, halm, MOOS_DUNKEL.lerp(S.GRAS_DUNKEL, 0.3))
+		var halm := S.kurve(PackedVector2Array([p + Vector2(-6, 1), mitte + Vector2(-3, 0), spitze + Vector2(-1, 0), spitze + Vector2(1, 0), mitte + Vector2(3, 0), p + Vector2(6, 1)]), 2)
+		S.lasur(self, halm, S.LAUB[0].lerp(S.LAUB[1], 0.35))
 		S.feder(self, halm, S.UMRISS, 0.9)
 		for seite in [-1.0, 1.0]:
 			var ab := spitze.lerp(p, 0.15)
@@ -592,12 +644,19 @@ func _kueche() -> void:
 func _schlafzimmer() -> void:
 	var y := HAUS_Y - STOCK
 	_schild(Vector2(HAUS_A + 160, y - 112), ZIMMER[1])
+	# the large warming lamp over a woven rug
 	var p := Vector2(BRUT_X, y - STOCK)
-	draw_line(p, p + Vector2(0, 47), S.UMRISS, 3, true)
-	_form(PackedVector2Array([p + Vector2(-17, 47), p + Vector2(17, 47), p + Vector2(21, 59), p + Vector2(-21, 59)]), S.HOLZ_DUNKEL, 2)
-	draw_circle(p + Vector2(0, 61), 5, Color("d7ac70"), true, -1.0, true)
-	S.lasur(self,PackedVector2Array([p + Vector2(-12, 64), p + Vector2(12, 64), p + Vector2(62, STOCK), p + Vector2(-62, STOCK)]), Color(0.8, 0.55, 0.3, 0.06))
-	draw_rect(Rect2(BRUT_X - 58, y - 6, 116, 8), Color("59403e"))
+	draw_polygon(PackedVector2Array([p + Vector2(-20, 70), p + Vector2(20, 70), p + Vector2(64, STOCK), p + Vector2(-64, STOCK)]),
+		PackedColorArray([Color(1.0, 0.80, 0.45, 0.20), Color(1.0, 0.80, 0.45, 0.20), Color(1.0, 0.80, 0.45, 0.03), Color(1.0, 0.80, 0.45, 0.03)]))
+	_lampe(p, 42.0, 1.6)
+	var teppich := S.quader(Rect2(BRUT_X - 58, y - 5, 116, 6))
+	S.lasur(self, teppich, Color("8c4f46"))
+	for i in 14:
+		var tx := BRUT_X - 52.0 + i * 8.0
+		S.lasur(self, PackedVector2Array([Vector2(tx - 3, y - 2), Vector2(tx, y - 4.4), Vector2(tx + 3, y - 2), Vector2(tx, y + 0.4)]), Color("d2ac72") if i % 2 == 0 else Color("5f7272"))
+	draw_polyline(teppich + PackedVector2Array([teppich[0]]), S.UMRISS, 1.0, true)
+	for seite in [-1.0, 1.0]:
+		for i in 4: draw_line(Vector2(BRUT_X + seite * 58, y - 4 + i * 1.5), Vector2(BRUT_X + seite * 63, y - 3.6 + i * 1.5), Color("d2ac72"), 0.9, true)
 	_lampe(Vector2(1490, y - STOCK))
 
 
@@ -638,11 +697,19 @@ func _spielzimmer() -> void:
 	_lampe(Vector2(1300, y - STOCK))
 
 
-func _lampe(p: Vector2) -> void:
-	draw_line(p, p + Vector2(0, 26), S.UMRISS, 3.0, true)
-	S.glimmen(self, p + Vector2(0, 32), 10.0, Color("ffd36b"))
-	S.lasur(self,PackedVector2Array([p + Vector2(-12, 26), p + Vector2(12, 26), p + Vector2(7, 36), p + Vector2(-7, 36)]), S.UMRISS)
-	draw_circle(p + Vector2(0, 34), 4.0, Color("ffd36b"), true, -1.0, true)
+## Hanging lamp: cord, brass cap, curved enamel shade and a glowing bulb below its rim.
+func _lampe(p: Vector2, kabel := 20.0, g := 1.0) -> void:
+	draw_line(p, p + Vector2(0, kabel), S.UMRISS, 1.6, true)
+	var m := p + Vector2(0, kabel)
+	S.glimmen(self, m + Vector2(0, 15) * g, 11.0 * g, Color("ffd36b"))
+	draw_circle(m + Vector2(0, 13.5) * g, 4.2 * g, Color("ffe09a"), true, -1.0, true)
+	draw_arc(m + Vector2(0, 13.5) * g, 4.2 * g, 0, PI, 12, S.UMRISS, 0.9, true)
+	var schirm := PackedVector2Array()
+	for v in S.kurve(PackedVector2Array([Vector2(-14, 13), Vector2(-12, 7), Vector2(-5, 3), Vector2(-3, 0), Vector2(3, 0), Vector2(5, 3), Vector2(12, 7), Vector2(14, 13)]), 2): schirm.append(m + v * g)
+	S.lasur(self, schirm, Color("8d6a48"))
+	S.schraffur(self, schirm, 1.2, 2.6, 0.28)
+	draw_polyline(schirm + PackedVector2Array([schirm[0]]), S.UMRISS, 1.2, true)
+	draw_line(m + Vector2(-12, 11.6) * g, m + Vector2(12, 11.6) * g, Color("e0bd86"), 1.0, true)
 
 
 ## Persistent entrances are shared by nearby animals; terrain remains walkable.
