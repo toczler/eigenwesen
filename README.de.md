@@ -30,7 +30,7 @@ Neu in v0.7: Aus zwei Bienenkörben fliegen tagsüber bei trockenem, mildem Wett
 
 ![Die zwölf Entdeckungen im Okular](docs/v0.7/astronomy-de.png)
 
-**Lokale KI als Geist der Wesen (freiwillig):** Läuft [Ollama](https://ollama.com) auf demselben Rechner, lässt sich im Menü unter „KI-Geist“ ein Modell wählen. Es ist dann reihum jeweils ein Wesen und erfährt nur, was dieses sieht, hört, riecht, fühlt, schmeckt und selbst erlebt oder bei anderen beobachtet hat. Unbekannte Dinge kennt es nur vom Aussehen; Nutzen und Wörter muss es lernen. Hunger, Schreck und Erschöpfung behalten Vorrang. Taste **N** zeigt die Sinne. Standardmäßig aus, nur lokale Adressen, nichts geht ins Netz.
+**Lokale KI als Geist der Wesen (freiwillig):** Läuft [Ollama](https://ollama.com) auf demselben Rechner, lässt sich im Menü unter „KI-Geist“ ein Modell wählen. Es ist dann reihum jeweils ein Wesen und erfährt nur, was dieses sieht, hört, riecht, fühlt, schmeckt und selbst erlebt oder bei anderen beobachtet hat. Unbekannte Dinge kennt es nur vom Aussehen; Nutzen und Wörter muss es lernen. Hunger, Schreck und Erschöpfung behalten Vorrang. Taste **N** zeigt die Sinne. Das Spiel fragt Ollama nach den installierten Modellen; ist die Liste leer, hilft zum Beispiel `ollama pull qwen3:8b`. Neben der Uhr stehen Laden, Denken und Token pro Sekunde. Das Modell teilt sich die Grafikkarte mit dem Spiel: etwa 3 GB frei lassen, sonst ruckelt es. Ohne Ollama läuft alles andere wie gewohnt. Standardmäßig aus, nur lokale Adressen, nichts geht ins Netz.
 
 Außerdem neu: Eichhörnchen, Eule, Falke und Fuchs.
 

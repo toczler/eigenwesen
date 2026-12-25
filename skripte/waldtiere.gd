@@ -203,6 +203,8 @@ func _falke_sim(dt: float, nacht: float) -> void:
 	falke.x += signf(dx) * minf(absf(dx), 42.0 * dt)
 	var a: float = spiel.zeit * 0.55
 	var kreis: Vector2 = Vector2(falke.x + cos(a) * 130.0, 118.0 + sin(a) * 26.0)
+	var wl = spiel.welt
+	if kreis.x > wl.HAUS_A - 140.0 and kreis.x < wl.HAUS_B + 140.0: kreis.y = minf(kreis.y, wl.HAUS_Y - wl.EBENEN * wl.STOCK - 75.0)  # over the roof
 	falke.blick = -signf(sin(a)) if sin(a) != 0.0 else 1.0
 	falke.ort = falke.ort.move_toward(kreis, dt * 170.0)
 

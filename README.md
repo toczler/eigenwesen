@@ -190,6 +190,10 @@ There are **25 activities**, including woodcutting and boiling plus 23 others:
 ![The senses view](docs/v0.7/senses.png)
 
 With [Ollama](https://ollama.com) running on the same computer, choose a model at **AI mind** in the pause menu.
+The game asks Ollama which models are installed; none is built in or downloaded. If the list is empty, install Ollama and run
+for example `ollama pull qwen3:8b`. A port set in `OLLAMA_HOST` is respected. Other model servers are not supported.
+The label beside the clock shows loading, thinking and tokens per second. The model shares the graphics card with the game:
+if it leaves less than about 3 GB free, the game stutters, so pick a smaller one. Without Ollama everything else works as usual.
 The model then does not play the game from above: it *is* one creature at a time and gets only what that creature can know.
 
 - **Senses:** it sees less far at night and in rain and never through walls. It hears sounds and speech with their direction,
@@ -203,7 +207,7 @@ The model then does not play the game from above: it *is* one creature at a time
 
 **N** shows the senses, and the status panel quotes the current thought. The AI mind is off by default, accepts only addresses on this computer
 (`127.0.0.1`, `localhost`) and sends nothing over the network. Tested with `qwen3:14b` (about 10 GB of graphics memory,
-some two seconds per thought). For a different port, set `adresse` in `ki.cfg` in the save folder.
+some two seconds per thought).
 `-- --ki=<model>` selects a model at start.
 
 ## Controls

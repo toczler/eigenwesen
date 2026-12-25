@@ -14,6 +14,7 @@ func hoert(w, teil: String) -> bool: return w.eindruecke.any(func(e): return tei
 func lauf() -> void:
 	for u in ["http://127.0.0.1:11434", "http://localhost:80", "http://[::1]:11434"]: pruefe(Geist.lokal(u), "local: " + u)
 	for u in ["http://example.org", "http://127.0.0.1.example.org", "http://localhost@example.org", "https://example.org:11434", "http://192.168.0.5:11434", "http://127.0.0.1:1/x"]: pruefe(not Geist.lokal(u), "refused: " + u)
+	pruefe(Geist.standard("") == "http://127.0.0.1:11434" and Geist.standard("0.0.0.0:11500") == "http://127.0.0.1:11500" and Geist.standard("http://box:8080/") == "http://127.0.0.1:8080", "the port follows OLLAMA_HOST, always on this computer")
 	var m = load("res://main.tscn").instantiate()
 	root.add_child(m)
 	m.speichern_an = false
@@ -25,6 +26,7 @@ func lauf() -> void:
 	g.spiel = m
 	m.add_child(g)
 	g.modell = "test"
+	g.geladen = true
 	m.geist = g
 	Sinne.an = true
 	Sinne.spiel = m
@@ -99,6 +101,12 @@ func lauf() -> void:
 		if g._wer == null: break
 		await create_timer(0.02).timeout
 	pruefe(g._wer == null and g.status != "" and g._pause >= 10.0, "without a connection it waits before asking again")
+	pruefe(g.anzeige() == "KI: keine Verbindung", "the label says so")
+	g._laedt_seit = Time.get_ticks_msec()
+	pruefe(g.anzeige().begins_with("KI lädt"), "loading is shown")
+	g._laedt_seit = -1
+	g._modelle_antwort(0, 200, [], JSON.stringify({"models": [{"name": "big-coder", "size": 5e9}, {"name": "large", "size": 2e10}, {"name": "embed", "size": 1e9}, {"name": "small", "size": 9e9}]}).to_utf8_buffer())
+	pruefe(g.modelle == PackedStringArray(["small", "large", "big-coder"]), "small general models come first")
 	w.aktion = -1
 	w.vorsatz = {}
 	w._entscheiden()

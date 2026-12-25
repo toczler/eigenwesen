@@ -15,6 +15,7 @@ var koerper_sichtbar := false
 var status_flaeche: Control
 var detail_flaeche: Control
 var tagesanzeige: Label
+var ki_anzeige: Label  # what the local model is doing: loading, thinking, no connection
 const Tageslicht = preload("res://skripte/tageslicht.gd")
 const Sternkunde = preload("res://skripte/sternkunde.gd")
 var meldung := ""
@@ -48,6 +49,8 @@ func _ready() -> void:
 	tagesanzeige.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tagesanzeige.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(tagesanzeige)
+	ki_anzeige = tagesanzeige.duplicate()
+	add_child(ki_anzeige)
 
 
 static func namenszeile(name_text: String) -> String:
@@ -128,6 +131,14 @@ func _process(delta: float) -> void:
 	var tb := ThemeDB.fallback_font.get_string_size(tagesanzeige.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+32.0
 	tagesanzeige.size = Vector2(tb,30)
 	tagesanzeige.position = Vector2(maxf(870,size.x-tb-14),12)
+	ki_anzeige.text = spiel.geist.anzeige() if spiel.geist else ""
+	ki_anzeige.visible = ki_anzeige.text != ""
+	if ki_anzeige.visible:
+		var kb := ThemeDB.fallback_font.get_string_size(ki_anzeige.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+28.0
+		ki_anzeige.size = Vector2(kb,30)
+		var kx := tagesanzeige.position.x-kb-8
+		ki_anzeige.position = Vector2(kx,12) if kx > 820.0 else Vector2(tagesanzeige.position.x+tb-kb,46)  # below the clock in small windows
+		ki_anzeige.tooltip_text = spiel.geist.modell
 	tagesanzeige.tooltip_text = tr("Tag %d · Ein Tag dauert 30 Spielminuten.") % (int(spiel.zeit/Tageslicht.DAUER)+1)
 	meldung_zeit -= delta
 	queue_redraw()

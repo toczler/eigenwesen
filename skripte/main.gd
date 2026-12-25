@@ -1484,12 +1484,14 @@ func _ki_auswahl(eltern: Node) -> void:
 		if not is_instance_valid(wahl): return
 		wahl.clear()
 		wahl.add_item(tr("aus"))
+		wahl.tooltip_text = tr("Das Modell teilt sich die Grafikkarte mit dem Spiel. Lass ihr etwa 3 GB frei, sonst ruckelt es.")
 		for m in geist.modelle:
-			wahl.add_item(m)
+			wahl.add_item("%s · %.0f GB" % [m, geist.groessen.get(m, 0.0)])
 			if m == geist.modell: wahl.select(wahl.item_count - 1)
 		if geist.modelle.is_empty():
 			wahl.add_item(tr("kein lokales Modell (Ollama)"))
 			wahl.set_item_disabled(1, true)
+			wahl.tooltip_text = tr("Ollama von ollama.com installieren und ein Modell laden, zum Beispiel: ollama pull qwen3:8b")
 	fuellen.call()
 	geist.modelle_da.connect(fuellen)
 	wahl.tree_exiting.connect(func(): if geist.modelle_da.is_connected(fuellen): geist.modelle_da.disconnect(fuellen))
